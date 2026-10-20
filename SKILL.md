@@ -75,6 +75,13 @@ $py="C:\Users\Kimia Farma\.local\bin\python3.14.exe"; $s="C:\Users\Kimia Farma\.
 - **Mode tanpa Stockbit (default bila token EXPIRED):** jangan paksa login; jalankan `analyze` tanpa `--broker-days`, tandai modul broker "belum terverifikasi", lalu tambah lapisan live dari Pluang MCP: `indo_stocks_get_price` (harga, IEP/IEV pre-opening), `indo_stocks_get_order_config` (orderbook bid/ask → imbalance antrean), `indo_stocks_get_ohlc` interval FIVE_MINUTES/HOURLY (volume intraday, VSA), `indo_stocks_get_technicals`. Pluang **tidak** menyediakan kode broker/asing — bukan pengganti broker summary.
 - Kelompok broker di `brokers.json` (heuristik) — sesuaikan dengan materi workshop user bila ia memberi daftar.
 
+## Dokumentasi Sistem (`/docs`) — WAJIB disinkronkan
+
+Halaman `scripts/templates/docs.html` (route `/docs`, ikon buku di rail) adalah referensi lengkap untuk awam–profesional: peta menu, glosarium, sumber data, tiap fitur, referensi rumus, dan kerangka keputusan. **Setiap kali menambah fitur/halaman/tab, mengubah rumus, ambang, preset, atau label vonis**, dalam perubahan yang sama:
+1. Perbarui bagian terkait di `docs.html` (dan tabel *Referensi Rumus* bila menyentuh rumus) — angka harus persis sama dengan kode.
+2. Tambah baris di *Riwayat Perubahan* (`#clog`) dan ubah `DOC_VERSION` ke tanggal hari ini.
+3. Halaman baru: tambah ikon `/docs` di rail-nya + section baru di `docs.html` (TOC dibuat otomatis dari `<section>`/`<h3 id>`).
+
 ## Indikator
 
 | Fitur Foreign Flow Pro | Versi lokal | Sumber |

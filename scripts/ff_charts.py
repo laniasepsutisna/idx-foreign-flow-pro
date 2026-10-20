@@ -812,6 +812,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
                 return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
+            if path == "docs":
+                return self.send(200, html_of("docs.html", {"asof": dates[-1], "n": len(tickers)}))
             if path == "mmd-explorer":
                 return self.send(200, html_of("mmd_explorer.html", {**mmdx().meta(), "tickers": tickers}))
             if path == "mmdx":

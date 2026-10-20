@@ -237,6 +237,7 @@ Untuk memakai `http://foreign-flow.test/`:
 | `/why/{TICKER}` | Data "Why & How" (fundamental + mekanisme broker) |
 | `/mmd/{TICKER}` | MM Detector Pro (tambahkan `?quick=1` untuk Quick Analysis) |
 | `/mmd-explorer` | Explorer Bandarmologi |
+| `/docs` | Dokumentasi sistem lengkap (fitur, rumus, kerangka keputusan) — wajib diupdate tiap ada fitur/rumus baru |
 | `/mmdx?mode=normal\|advanced\|bigplayer&tier=low\|mid\|high&from&to&cond&brokers` | API Explorer Bandarmologi |
 
 ### Kontrol di chart
