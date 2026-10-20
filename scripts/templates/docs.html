@@ -210,7 +210,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <div class="callout tip"><b class="t"><i class="ic" data-i="bulb"></i>Kapan data "hari ini" muncul?</b>
 Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</code> me-restart server otomatis setiap 17:30 WIB. Jika Anda membuka sebelum itu, yang tampil adalah data hari bursa sebelumnya. Data broker harian hanya disimpan permanen setelah 16:15 WIB (setelah sesi tutup).</div>
 <h3>Antrean data broker</h3>
-<p>Saat membuka chart/MMD, hari broker yang belum ada di cache diambil di <b>background</b> (1 saham sekali, ±3 request/detik). Banner progres menampilkan posisi antrean &amp; ETA dan halaman auto-refresh. Stockbit kadang membalas "sukses tapi kosong" (throttle) — balasan kosong <b>tidak</b> disimpan dan dicoba lagi setelah ±10 menit. Hari yang gagal ditandai <i class="ic" data-i="alert"></i>di Highlight.</p>
+<p>Saat membuka chart/MMD, hari broker yang belum ada di cache diambil di <b>background</b> (1 saham sekali, kuota Stockbit ±3 hari/menit). Urutan antrean: saham dengan <b>sisa hari paling sedikit</b> dikerjakan lebih dulu, supaya saham kecil cepat siap; total waktu semua antrean tetap sama karena kuota dibagi bersama. Banner progres menampilkan posisi antrean &amp; ETA dan halaman auto-refresh. Stockbit kadang membalas "sukses tapi kosong" (throttle) — balasan kosong <b>tidak</b> disimpan dan dicoba lagi setelah ±10 menit. Hari yang gagal ditandai <i class="ic" data-i="alert"></i>di Highlight.</p>
 </section>
 
 <!-- ======================================================= -->
@@ -677,6 +677,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><th style="width:110px">Tanggal</th><th>Perubahan</th></tr>
 <tr><td>2026-10-20</td><td>Halaman Dokumentasi (<code>/docs</code>) dibuat: seluruh fitur (Explorer, Chart, Why &amp; How, MMD, Explorer Bandarmologi, BEI 1 Persen, Konglo, CLI), referensi rumus, dan kerangka keputusan.</td></tr>
 <tr><td>2026-10-20</td><td>Tampilan dokumentasi disamakan dengan design system Konglo/Own (header, tab kelompok, kartu, tabel, badge level); ikon memakai flat icon SVG; ikon dokumentasi dipindah ke bawah rail.</td></tr>
+<tr><td>2026-10-20</td><td>Antrean broker Stockbit: saham dengan sisa hari paling sedikit didahulukan (sebelumnya urut waktu masuk).</td></tr>
 <tr><td>2026-10-20</td><td>Halaman Chart: nominal net flow ≥ 1.000 M (miliar) ditampilkan dalam T (triliun, 2 desimal), contoh −9.026,8 M → −9,03 T; di bawah itu tetap M.</td></tr>
 <tr><td>2026-10-20</td><td>Halaman baru <b>Pre-Market Watchlist</b> (<code>/premarket</code>, CLI <code>premarket</code>): mode pasar, gerbang gugur, skor 0–100 (Flow/Broker/Valuasi/Timing), grade A/B/C, zona entry/stop/target/R/R/lot, Checklist Pagi berbasis IEP, tab Tersaring. Ikon baru di rail semua halaman.</td></tr>
 <tr><td>2026-10-20</td><td>Urutan rail diubah mengikuti alur kerja: <b>Cari Ide</b> (Pre-Market → Stock Explorer → Explorer Bandarmologi → Konglo) │ <b>Bedah Saham</b> (MM Detector → BEI 1 Persen) │ Reload, Tema, Dokumentasi. Peta Menu disesuaikan.</td></tr>
@@ -692,7 +693,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-20.6';
+const DOC_VERSION = '2026-10-20.7';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

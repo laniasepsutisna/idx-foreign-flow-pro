@@ -609,11 +609,11 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     lock = threading.Lock()
     import queue
     jobs: dict[str, dict] = {}
-    q: queue.Queue = queue.Queue()
+    q: queue.PriorityQueue = queue.PriorityQueue()
 
     def worker():
         while True:
-            sym, ds = q.get()
+            *_, sym, ds = q.get()
             j = jobs[sym]
             j.update(state="running", started=time.time())
 
@@ -722,13 +722,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         if not (j and j["state"] in ("queued", "running")):
             jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time(),
                          "queued": time.time(), "ds": ds}
-            q.put((sym, ds))
+            q.put((len(miss), time.time(), sym, ds))
         return len(miss)
 
     def queue_status():
         now, ahead, rows = time.time(), 0.0, []
         rank = {"running": 0, "queued": 1, "done": 2}
-        for sym, j in sorted(list(jobs.items()), key=lambda x: (rank.get(x[1]["state"], 3), x[1].get("queued", 0))):
+        for sym, j in sorted(list(jobs.items()), key=lambda x: (rank.get(x[1]["state"], 3),
+                                                             x[1]["total"] if x[1]["state"] == "queued" else 0,
+                                                             x[1].get("queued", 0))):
             if j["state"] == "done" and now - j["ts"] > 1800:
                 continue
             miss = len(broker_missing(sym, j.get("ds", [])))
