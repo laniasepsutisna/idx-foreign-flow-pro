@@ -10,6 +10,9 @@ Fitur utama:
 - **Chart interaktif HTML** (candlestick + garis flow + indikator) dan **Stock Explorer**.
 - **MM Detector** (bandarmologi) dan **Explorer Bandarmologi**.
 - **Why & How**: alasan akumulasi/distribusi dari sisi fundamental (valuasi 5 tahun) dan mekanisme broker/VSA.
+- **BEI 1 Persen**: dashboard kepemilikan saham dari data KSEI/IDX (asing named/hidden, ritel, big player, konglomerasi, investor, orang terkaya, transaksi ≥5%).
+- **Konglo Screener**: rekap harian grup konglomerasi (rotasi grup, sympathy & risk, fundamental grup).
+- **Dokumentasi Sistem** (`/docs`): referensi lengkap seluruh fitur, rumus, dan kerangka keputusan untuk awam hingga profesional.
 - **Server lokal** untuk membuka chart ticker apa saja secara on-demand.
 
 > Bukan rekomendasi investasi. Kode broker ≠ identitas investor; kepemilikan asing di sini adalah proxy dari flow, bukan data KSEI.
@@ -30,7 +33,8 @@ Fitur utama:
 10. [Cache dan lokasi output](#cache-dan-lokasi-output)
 11. [Kustomisasi kelompok broker](#kustomisasi-kelompok-broker)
 12. [Troubleshooting](#troubleshooting)
-13. [Update ke GitHub](#update-ke-github)
+13. [Dokumentasi & standar UI](#dokumentasi--standar-ui)
+14. [Update ke GitHub](#update-ke-github)
 
 ---
 
@@ -41,16 +45,25 @@ idx-foreign-flow-pro/
 ├── SKILL.md                 # Instruksi skill untuk agent Cursor
 ├── README.md
 ├── brokers.json             # Daftar kode broker per kelompok (heuristik)
+├── konglo.json              # Daftar grup konglomerasi → ticker (heuristik)
+├── .cursor/rules/
+│   └── docs-sync.mdc        # Rule agent: /docs wajib diupdate + standar desain
 └── scripts/
-    ├── ff_pro.py            # CLI utama: analyze, screen, broker-screen, chart, explorer, serve
+    ├── ff_pro.py            # CLI utama: analyze, screen, broker-screen, chart, explorer, serve, own, konglo
     ├── ff_charts.py         # Pembuat chart/explorer HTML + server HTTP + data Stockbit/valuasi
     ├── mmd.py               # MM Detector & Explorer Bandarmologi
+    ├── own.py               # BEI 1 Persen (kepemilikan KSEI/IDX)
+    ├── konglo.py            # Konglo Screener
     ├── start_server.ps1     # Start/restart server (dipakai Task Scheduler)
     └── templates/
         ├── chart.html        # Chart foreign flow
         ├── explorer.html     # Stock Explorer
         ├── mmd.html          # MM Detector
-        └── mmd_explorer.html # Explorer Bandarmologi
+        ├── mmd_explorer.html # Explorer Bandarmologi
+        ├── own.html          # BEI 1 Persen
+        ├── konglo.html       # Konglo Screener
+        ├── docs.html         # Dokumentasi Sistem (/docs)
+        └── _queue.html       # Popup antrean broker Stockbit
 ```
 
 ## Prasyarat
@@ -59,7 +72,7 @@ idx-foreign-flow-pro/
 |---|---|
 | Windows + PowerShell | Skrip `start_server.ps1` dan path default memakai Windows |
 | Python 3.11+ | Dikembangkan dengan Python 3.14 |
-| Paket Python | `numpy`, `pandas`, `curl_cffi`, `yfinance` |
+| Paket Python | `numpy`, `pandas`, `curl_cffi`, `yfinance`, `openpyxl` (BEI 1 Persen) |
 | Internet | Data IDX, Stockbit, Yahoo Finance, dan library chart dari unpkg |
 | Skill `idx-bandarmologi` (opsional) | Wajib untuk data broker Stockbit; harus ada di folder sejajar: `..\idx-bandarmologi\scripts` |
 | Laragon Apache (opsional) | Hanya untuk domain lokal `http://foreign-flow.test/` |
@@ -69,7 +82,7 @@ idx-foreign-flow-pro/
 ```powershell
 git clone https://github.com/laniasepsutisna/idx-foreign-flow-pro.git "$env:USERPROFILE\.cursor\skills\idx-foreign-flow-pro"
 cd "$env:USERPROFILE\.cursor\skills\idx-foreign-flow-pro"
-python -m pip install numpy pandas curl_cffi yfinance
+python -m pip install numpy pandas curl_cffi yfinance openpyxl
 ```
 
 Supaya perintah di bawah lebih ringkas, set variabel ini dulu di setiap sesi PowerShell (sesuaikan path Python Anda):
@@ -172,6 +185,29 @@ Ringkasan JSON juga dicetak ke stdout (berguna untuk narasi laporan).
 
 Berisi preset (HFP, Inflow Hari Ini > 50 M, Inflow 1 Minggu & Harga < 2%, Inflow 2 Hari > 100 M, Top Foreign Buy/Sell, Gainer/Loser, dll.), custom search, sparkline NF 20 hari, dan badge HFP/MFP/LFP.
 
+### `own` — BEI 1 Persen (kepemilikan KSEI)
+
+```powershell
+& $py $s own                              # ringkasan IHSG
+& $py $s own --symbol BREN                # per emiten
+& $py $s own --investor "lo kheng hong"   # per investor
+& $py $s own --group all                  # konglomerasi (atau --group "Barito Group")
+& $py $s own --rich                       # orang terkaya
+```
+
+### `konglo` — Konglo Screener
+
+```powershell
+& $py $s konglo --period 1H --top 5 [--date 2026-10-20] [--fund]
+```
+
+| Opsi | Keterangan |
+|---|---|
+| `--period` | `1H`, `5H`, atau `20H` |
+| `--top` | Jumlah gainer/loser per daftar |
+| `--date` | Tanggal bursa (default terakhir) |
+| `--fund` | Sertakan ringkasan fundamental grup |
+
 ### `serve` — server lokal
 
 ```powershell
@@ -239,6 +275,9 @@ Untuk memakai `http://foreign-flow.test/`:
 | `/mmd-explorer` | Explorer Bandarmologi |
 | `/docs` | Dokumentasi sistem lengkap (fitur, rumus, kerangka keputusan) — wajib diupdate tiap ada fitur/rumus baru |
 | `/mmdx?mode=normal\|advanced\|bigplayer&tier=low\|mid\|high&from&to&cond&brokers` | API Explorer Bandarmologi |
+| `/own` | BEI 1 Persen — dashboard kepemilikan (API `/ownapi/{status\|summary\|konglo\|group\|stock\|investor\|search\|rich\|stocks\|feed\|reload}`) |
+| `/konglo` | Konglo Screener (API `/kongloapi?date=&period=1H\|5H\|20H&top=`) |
+| `/queue` | Status antrean pengambilan broker Stockbit (JSON) |
 
 ### Kontrol di chart
 
@@ -254,6 +293,18 @@ Untuk memakai `http://foreign-flow.test/`:
 ### MM Detector
 
 Bandarmologi dari broker summary Stockbit per hari. Periode dipilih lewat tanggal, preset, atau klik 2 titik di chart. Menampilkan Buyer×Seller (rata-rata Top 3/5/10), Retail Action, Broker Pengendali, label Small/Normal/Big/Massive, korelasi, AI Score 0–100 (aturan lokal, bukan LLM), AI Commentary, Historical Weekly/Monthly, dan tab Big Player. Broker ritel bisa ditandai sebagai BANDAR lewat checkbox, dan hasil dihitung ulang langsung.
+
+### BEI 1 Persen
+
+Kepemilikan saham dari IDX *Pemegang Saham di Atas 1%* (bulanan), KSEI *Balancepos* (bulanan), dan IDX *Pemegang Saham di Atas 5%* (harian). Halaman: Ringkasan IHSG, Konglomerasi, Emiten, Investor, Orang Terkaya, Screener Kepemilikan, Transaksi Big Player ≥5%. Rumus (% saham scripless): Foreign Hidden = asing total − asing ≥1%; Retail = individu lokal − individu lokal ≥1%; Free Float = 100 − Σ pemegang ≥5%. Run pertama ±3 menit; tombol ⟳ di rail = cek bulan baru.
+
+### Konglo Screener
+
+Rekap EOD per grup `konglo.json`: kartu grup terbaik/terburuk, tab Top Gainer & Loser, Rotasi Grup (Δ market cap, RS vs IHSG proxy, breadth, value share), Sympathy & Risk (kandidat lagging, flag ARA/ARB, VOL3x), Funda Report (median PER/PBV/ROE/DER/DY + band 5Y). Δ MC = (Close − base) × ListedShares.
+
+### Dokumentasi Sistem (`/docs`)
+
+Ikon buku di bagian bawah rail. Berisi peta menu, glosarium, sumber data, penjelasan tiap fitur, referensi rumus lengkap, kerangka keputusan (checklist beli/jual), batasan, dan riwayat perubahan. Dilengkapi pencarian istilah, filter tingkat bahasan (Awam/Profesional), daftar isi, dan cetak/PDF.
 
 ## Indikator
 
@@ -329,6 +380,14 @@ Daftar kode broker per kelompok ada di `brokers.json`. Daftar ini heuristik; ses
 | Data hari ini belum ada | Tunggu ±17:00 WIB lalu restart server |
 | Chart kosong / tidak ter-render | Butuh internet untuk library lightweight-charts dari unpkg |
 | Valuasi 5Y kosong | `yfinance` belum terpasang atau data Yahoo tidak tersedia |
+| BEI 1 Persen tidak memuat | `openpyxl` belum terpasang; run pertama ±3 menit |
+
+## Dokumentasi & standar UI
+
+- Setiap fitur baru, perubahan rumus, ambang, preset, atau label vonis **wajib** ikut diperbarui di `scripts/templates/docs.html` (section terkait + tabel *Referensi Rumus* + *Riwayat Perubahan* + `DOC_VERSION`). Aturan ini juga ada di `.cursor/rules/docs-sync.mdc` agar agent Cursor menjalankannya otomatis.
+- Halaman baru memakai design system `konglo.html`/`own.html` (token warna, `.top`, `.nav`, `.card`, tabel, `.badge`, `.seg`, `.warn`).
+- Ikon = flat icon SVG garis (`stroke="currentColor" stroke-width="2"`, ujung bulat), bukan emoji.
+- Rail identik di semua halaman: lebar 52px (`flex-shrink:0`), tombol 34×34, ikon 17×17 (logo 22×22); urutan menu → garis → ⟳ → ☀ → Dokumentasi di paling bawah.
 
 ## Update ke GitHub
 
