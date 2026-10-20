@@ -638,6 +638,34 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     own = own_mod.Own(df)
     threading.Thread(target=own.load, daemon=True).start()
 
+    import konglo as kg
+    kpv: list = []
+    fq: queue.Queue = queue.Queue()
+    fq_set: set[str] = set()
+
+    def fund_worker():
+        while True:
+            sym = fq.get()
+            try:
+                fund_data(sym, fetch=True)
+            finally:
+                fq_set.discard(sym)
+
+    threading.Thread(target=fund_worker, daemon=True).start()
+
+    def konglo_api(p):
+        if not kpv:
+            kpv.append(kg.pivots(df))
+        r = kg.konglo_data(None, None, p.get("date"), p.get("period", "1H"), own,
+                           lambda s: fund_data(s, fetch=False), kpv[0], int(p.get("top", 5)))
+        for s in r["fund_pending"]:
+            if s not in fq_set and time.time() - fund_tried.get(s, 0) > 600:
+                fund_tried[s] = time.time()
+                fq_set.add(s)
+                fq.put(s)
+        r["fund_queue"] = len(fq_set)
+        return r
+
     def enqueue(sym, ds):
         miss = broker_missing(sym, ds)
         j = jobs.get(sym)
@@ -727,6 +755,12 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                         threading.Thread(target=own.load, args=(True,), daemon=True).start()
                     return self.send(200, json.dumps({"state": "reloading"}), "application/json")
                 return self.send(200, json.dumps(own.api(path[7:], p), default=float), "application/json")
+            if path == "konglo":
+                return self.send(200, html_of("konglo.html", {"tickers": tickers, "dates": dates[-60:]}))
+            if path == "kongloapi":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
             if path == "mmd-explorer":
                 return self.send(200, html_of("mmd_explorer.html", {**mmdx().meta(), "tickers": tickers}))
             if path == "mmdx":

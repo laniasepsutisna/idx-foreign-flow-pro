@@ -8,7 +8,7 @@ description: >-
   Screener seluruh saham IDX. Use when user asks foreign flow, aliran asing,
   net buy/sell asing, saham yang dibandari asing, Foreign & Co, Korban Flow,
   Batalion XL, semi ritel, partisipasi asing, kepemilikan asing, atau screener
-  akumulasi/distribusi asing.
+  akumulasi/distribusi asing, atau Konglo Screener (grup konglomerasi harian).
 ---
 
 # IDX Foreign Flow Pro (lokal)
@@ -37,6 +37,7 @@ $py="C:\Users\Kimia Farma\.local\bin\python3.14.exe"; $s="C:\Users\Kimia Farma\.
 & $py $s explorer --days 25                                       # Stock Explorer HTML (preset + custom search)
 & $py -u $s serve --days 120 --broker-days 60 --port 8765        # server lokal: cari ticker apa saja → chart on-demand
 & $py $s own --symbol BREN                                        # BEI 1 Persen: kepemilikan KSEI (UI: http://127.0.0.1:8765/own)
+& $py $s konglo --period 1H --top 5 [--date 2026-10-20] [--fund]  # Konglo Screener: rekap harian grup konglo (UI: /konglo)
 ```
 
 **Mode `serve` (disarankan untuk eksplor banyak saham):** jalankan di background (`block_until_ms: 0`), buka `http://127.0.0.1:8765/` (Explorer) atau `/chart/{TICKER}`. Kotak "Cari ticker" di chart (autocomplete semua ticker IDX) dan Enter di kotak cari Explorer langsung membuka chart; klik ticker di tabel → chart di tab baru. Chart tampil instan dari cache; hari broker yang belum ada diambil di **background** (antrean 1 saham, 1 request sekaligus — Stockbit men-throttle request harian dan membalas "sukses" tapi kosong) dengan banner progres + auto-refresh; endpoint `/status/{TICKER}`. Balasan kosong tidak pernah di-cache; hari yang tetap gagal muncul sebagai ⚠ di Highlight dan dicoba lagi setelah 10 menit (refresh). Data IDX dimuat sekali saat start → restart server setelah 17:00 untuk data hari ini. **Domain lokal:** `http://foreign-flow.test/` (hosts → 127.0.0.1, Laragon Apache reverse proxy `C:\laragon\etc\apache2\sites-enabled\manual.foreign-flow.test.conf` → :8765). Butuh Laragon Apache aktif; chart: `http://foreign-flow.test/chart/BMRI`. **Autostart:** Task Scheduler "FF Pro Server" menjalankan `scripts/start_server.ps1` saat logon + harian 17:30 (restart → data hari ini); log `%LOCALAPPDATA%\ff-pro\server.log`. Restart manual: `Start-ScheduledTask "FF Pro Server"`; nonaktifkan: `Disable-ScheduledTask "FF Pro Server"`. Jika port bentrok, matikan proses python lama (`http.server`/`ff_pro.py serve`) atau pakai `--port` lain.
@@ -61,6 +62,11 @@ $py="C:\Users\Kimia Farma\.local\bin\python3.14.exe"; $s="C:\Users\Kimia Farma\.
 - Halaman: Ringkasan IHSG (scripless vs total, foreign/lokal/ritel, saham foreign ≥50%, tren bulanan, top Δ asing/ritel), Konglomerasi (`konglo.json` heuristik, bisa diedit; Mcap & avg price MTD/5H/20H/60H, Δ big/hidden/retail MoM, detail grup + pemegang utama), Emiten (donut, tren, pemegang ≥1% bulan lalu vs kini, komposisi tipe, transaksi ≥5%), Investor (portofolio, buy/sell/net bulanan estimasi, histori nilai, transaksi T5), Orang Terkaya (individu/korporasi/reksa dana, lokal/asing), Screener Kepemilikan (asing akumulasi/distribusi, hidden naik, ritel naik/turun, big player baru/keluar, konsentrasi, free float rendah), Transaksi Big Player ≥5% (feed + net per investor).
 - CLI: `& $py $s own --symbol BREN`, `own --investor "lo kheng hong"`, `own --group all|"Barito Group"`, `own --rich`, `own` (ringkasan IHSG) → JSON untuk narasi.
 - Caveat: hanya posisi ≥1% yang bernama; KELUAR = turun di bawah 1% (belum tentu jual habis); Buy/Sell bulanan = Δ saham × harga akhir bulan (estimasi); klasifikasi investor dari KSEI (Feb–Mar 2026 diisi dari bulan lain).
+
+**Konglo Screener — Daily Konglo Report (`scripts/konglo.py` + `templates/konglo.html`, route `/konglo`, API `/kongloapi?date=&period=1H|5H|20H&top=`):** rekap EOD IDX per grup `konglo.json` (dipakai juga oleh `/own`). Periode 1H/5H/20H, pilih tanggal (60 hari bursa terakhir), filter grup (klik badge/kartu).
+- Kartu: grup terbaik/terburuk menurut Δ market cap (Rp) & rata-rata % harga. Tab **Top Gainer & Loser** (+ Kenaikan/Penurunan MC terbesar, badge grup & flag). Tab **Rotasi Grup**: Δ MC, % tertimbang MC 1H/5H/20H, RS vs IHSG proxy, breadth naik/flat/turun, streak, value share hari ini vs rata-rata 20H (≥1,5× = uang masuk ke grup), net foreign 1H/5H; klik baris = saham anggota. Tab **Sympathy & Risk**: induk (MC terbesar / top gainer grup) naik ≥5%, saudara −3% s/d ⅓ kenaikan induk & value ≥ Rp1 M = kandidat lagging; flag ARA/ARB (heuristik tier 35/25/20%, ARB ~15%, close = high/low), VOL3x (volume ≥3× avg 20H), FF<15 & BIG≥80 (dari `own`, bila data KSEI siap). Tab **Funda Report**: median PER/PBV/ROE/DER/DY per grup + band 5Y per saham (harga @avg = 2·px1 − px2, 1 SD = px1 − px2 dari `fund_data`; ≤−2 SD Deep Value, ≤−1 Murah, ≥+1 Premium); fundamental yang belum ada di cache diambil di background (1 worker) — refresh beberapa menit. Rasio Yahoo tak masuk akal (emiten berlaporan USD: PBV ≥100, PER ≥1000) dikosongkan. Tab **Konglo Report** → `/own#/konglo` (kepemilikan bulanan).
+- Rumus: Δ MC = (Close − base) × ListedShares hari ini (base 1H = Previous IDX); % grup = ΣΔMC / ΣMC base; IHSG proxy = perubahan total market cap seluruh saham IDX (bukan indeks resmi).
+- Caveat: grup heuristik (edit `konglo.json`); EOD (data hari ini ±17:00, restart server); bukan rekomendasi.
 
 `broker-screen`: 1 request Stockbit (rentang gabungan) per saham likuid (`--min-value`, default Rp30 M/hari). Korban net BELI besar + Foreign&Co net JUAL = distribusi ke ritel (hindari); Korban net JUAL + Foreign&Co net BELI = kandidat akumulasi.
 

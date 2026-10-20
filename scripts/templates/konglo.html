@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Konglo Screener — Daily Konglo Report</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#0f1115;--line:#252a33;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#f97316;--blue:#2563eb;--in:#0f1115;
+  --c-fn:#3b82f6;--c-hid:#1e40af;--c-ret:#22c55e;--c-lnr:#334155;--c-f:#8b5cf6;color-scheme:dark}
+body.light{--bg:#ffffff;--panel:#f5f6f8;--panel2:#ffffff;--line:#e2e5ea;--txt:#1f2937;--mut:#6b7280;--in:#ffffff;--c-lnr:#cbd5e1;color-scheme:light}
+*{box-sizing:border-box}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--mut)}::-webkit-scrollbar-corner{background:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif;display:flex;height:100vh;overflow:hidden}
+a{color:inherit}
+.rail{width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.rail .logo{width:34px;height:34px;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
+.ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:var(--blue);border-color:var(--blue);color:#fff}.ri svg{width:17px;height:17px}
+.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
+main{flex:1;overflow-y:auto;padding:16px 20px 30px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
+.pro{font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle;margin-left:6px}
+.nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+.nav a{color:var(--mut);padding:7px 11px;text-decoration:none;font-weight:600;letter-spacing:.04em;border-bottom:2px solid transparent;text-transform:uppercase;font-size:11px;white-space:nowrap}
+.nav a.on{color:var(--txt);border-color:var(--acc)}.nav a:hover{color:var(--txt)}
+.srch{position:relative;margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select{background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 8px;font:inherit;color-scheme:dark}
+body.light input,body.light select{color-scheme:light}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi .l{color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-family:Consolas,monospace}
+.kpi .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--mut);font-size:11px}
+.title{font-size:26px;font-weight:800;margin:0}.title small{font-size:12px;color:var(--mut);font-weight:400;margin-left:6px}
+.uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1100px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{color:var(--mut);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;user-select:none;background:color-mix(in srgb,var(--panel) 85%,var(--bg))}
+th.s{cursor:pointer}th.s:hover{color:var(--txt)}
+td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.l,td.l{text-align:left}th.c,td.c{text-align:center}
+tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
+.tk{font-weight:700;font-family:Consolas,monospace;text-decoration:none;border-bottom:1px dashed var(--mut);cursor:pointer}
+.tk:hover{color:var(--c-fn);border-color:var(--c-fn)}
+.nm{color:var(--mut);font-size:12px;display:block;white-space:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.b{font-weight:700}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
+.bF{color:#fb923c;border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)}
+.bL{color:#60a5fa;border-color:#1d4ed8;background:color-mix(in srgb,#1d4ed8 18%,transparent)}
+.bB{color:#4ade80;border-color:#15803d;background:color-mix(in srgb,#15803d 22%,transparent)}
+.bS{color:#f87171;border-color:#b91c1c;background:color-mix(in srgb,#b91c1c 22%,transparent)}
+.chip{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--mut);margin-left:4px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+.seg button.on{border-color:var(--blue);color:#fff;background:var(--blue)}
+.empty{color:var(--mut);text-align:center;padding:36px 10px}
+.warn{background:#3b2a12;border:1px solid #b45309;color:#fbbf24;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px}
+body.light .warn{background:#fffbeb;color:#92400e}
+.note{color:var(--mut);font-size:11px;margin-top:10px}
+.prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px auto;width:260px}.prog i{display:block;height:100%;width:40%;background:var(--acc);animation:pg 1.2s infinite ease-in-out}
+@keyframes pg{0%{margin-left:-40%}100%{margin-left:100%}}
+.lnk{color:var(--c-fn);text-decoration:none;font-size:12px}.lnk:hover{text-decoration:underline}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex;min-width:90px}.bar i{display:block;height:100%}
+/* konglo */
+.kpi{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2)}
+.kpi:hover{border-color:var(--mut)}.kpi.sel{border-color:var(--blue)}
+.kpi .l{display:flex;align-items:center;gap:6px}.kpi .l svg{width:14px;height:14px;flex:none}
+.kpi .s b{color:var(--txt);font-size:13px}
+.grp{cursor:pointer}.grp:hover{color:var(--txt)}
+.gh td{cursor:pointer}.gh.open td{background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
+.sub2 td{background:var(--panel2);font-size:12px}
+.badge.sm{padding:1px 6px;font-size:10px;margin-left:4px}
+</style>
+</head>
+<body>
+<nav class="rail">
+  <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ri" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
+  <a class="ri" id="navMMD" href="/mmd/BBRI" title="MM Detector Pro (Bandarmologi)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></a>
+  <a class="ri" href="/mmd-explorer" title="Screener &amp; Radar Bandarmologi (Pro Max)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13l2-2.5 2 1.5 2.5-3.5"/></svg></a>
+  <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
+  <a class="ri on" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
+  <hr>
+  <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</nav>
+<main>
+  <div class="top">
+    <div><h1>KONGLO SCREENER <span class="pro">DAILY REPORT</span></h1>
+      <div class="sub" id="meta">Rekap harian grup konglomerasi — IDX Ringkasan Saham (EOD, tersedia ±17:00 WIB) · grup dari konglo.json</div></div>
+    <div class="srch">
+      <span id="filt"></span>
+      <select id="gsel" title="Filter grup"><option value="">Semua grup</option></select>
+      <div class="seg" id="per"><button data-p="1H">1H</button><button data-p="5H">5H</button><button data-p="20H">20H</button></div>
+      <select id="date" title="Tanggal"></select>
+    </div>
+  </div>
+  <div class="nav" id="nav">
+    <a data-t="top" href="#top">Top Gainer &amp; Loser</a><a data-t="rot" href="#rot">Rotasi Grup</a><a data-t="sym" href="#sym">Sympathy &amp; Risk</a>
+    <a data-t="funda" href="#funda">Funda Report</a><a href="/own#/konglo">Konglo Report (Kepemilikan)</a>
+  </div>
+  <div id="warn"></div>
+  <div id="cards"></div>
+  <div id="view"><div class="card empty"><div class="prog"><i></i></div>Memuat…</div></div>
+  <div class="note">Keanggotaan grup heuristik (<code>konglo.json</code>, bisa diedit) · IHSG = proxy perubahan total market cap seluruh saham IDX · ARA/ARB = heuristik tier harga (35/25/20%, ARB ~15%) · Funda dari Yahoo Finance (bisa tertinggal) · bukan rekomendasi.</div>
+</main>
+<script>
+const D = /*__DATA__*/null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d=2,suf='')=>v==null||isNaN(v)?'—':(v>0?'+':'')+nf(v,d)+suf;
+const cl=v=>v>0?'up':v<0?'dn':'mut';
+const pct=(v,d=2)=>v==null?'—':nf(v,d)+'%';
+const rp=(v,sign)=>{if(v==null)return'—';const a=Math.abs(v),p=sign&&v>0?'+':v<0?'-':'';return a>=1000?`${p}Rp ${nf(a/1000,2)} T`:`${p}Rp ${nf(a,1)} M`};
+const IC={up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--up)"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+  dn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dn)"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>'};
+const FB={ARA:'bB',ARB:'bS','VOL3x':'bF','FF<15':'bS','BIG≥80':'bL'};
+let R=null,tab=location.hash.slice(1)||localStorage.kgTab||'top',per=localStorage.kgPer||'1H',gF='',rotK='dmc1',rotAsc=false,openG=new Set();
+const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>`;
+const grp=g=>`<span class="chip grp" data-g="${esc(g)}" title="Filter ${esc(g)}">${esc(g.replace(/ Group$/,''))}</span>`;
+const flags=f=>(f||[]).map(x=>`<span class="badge sm ${FB[x]||'bL'}">${esc(x)}</span>`).join('');
+const code=(c,g)=>tk(c)+(g?grp(g):'')+flags(R.stocks[c]?.flags);
+const inG=c=>!gF||(R.stocks[c]?.groups||[]).includes(gF);
+const heat=v=>{if(v==null)return'';const a=Math.min(Math.abs(v)/(per==='1H'?4:per==='5H'?8:15),1)*18;return `background:color-mix(in srgb,${v>0?'var(--up)':'var(--dn)'} ${a}%,transparent)`};
+
+// ---------- sortable table (sama dengan /own) ----------
+const TS={};
+function table(id,cols,rows,opt={}){
+  const st=TS[id]||(TS[id]={k:opt.sort||null,asc:!!opt.asc});
+  let r=rows.slice();
+  if(st.k){const c=cols.find(c=>c.k===st.k);const g=c&&(c.sv||(x=>x[c.k]));
+    r.sort((a,b)=>{const A=g(a),B=g(b);if(A==null&&B==null)return 0;if(A==null)return 1;if(B==null)return -1;
+      return (typeof A==='string'?A.localeCompare(B):A-B)*(st.asc?1:-1)})}
+  if(opt.limit)r=r.slice(0,opt.limit);
+  const head=(opt.idx?'<th class="l">#</th>':'')+cols.map(c=>`<th class="${c.a||''} ${c.k&&c.sort!==false?'s':''}" data-k="${c.k||''}" title="${esc(c.t||'')}">${c.l}${st.k===c.k&&c.k?(st.asc?' ▲':' ▼'):''}</th>`).join('');
+  const body=r.length?r.map((x,i)=>`<tr>${opt.idx?`<td class="l mut">${i+1}</td>`:''}${cols.map(c=>`<td class="${c.a||''} ${c.cls?c.cls(x):''}">${c.f?c.f(x):esc(x[c.k])}</td>`).join('')}</tr>`).join('')
+    :`<tr><td colspan="${cols.length+(opt.idx?1:0)}" class="empty">${opt.empty||'Tidak ada data'}</td></tr>`;
+  setTimeout(()=>{const t=$(id);if(!t)return;t.querySelectorAll('th.s').forEach(th=>th.onclick=()=>{const k=th.dataset.k;
+    st.asc=st.k===k?!st.asc:false;st.k=k;t.outerHTML=table(id,cols,rows,opt)})});
+  return `<table id="${id}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`}
+
+// ---------- KPI ----------
+function cards(){const c=R.cards;
+  const one=(x,lab,mode,ic)=>{if(!x)return `<div class="kpi"><div class="l">${ic}${lab}</div><div class="v mut">—</div></div>`;
+    const v=mode==='mc'?x.dmc:x.avg;
+    return `<div class="kpi${gF===x.g?' sel':''}" data-g="${esc(x.g)}" title="Filter ${esc(x.g)}"><div class="l">${ic}${lab}</div>
+      <div class="v ${cl(v)}">${mode==='mc'?rp(v,1):sg(v,1,'%')}</div><div class="s"><b>${esc(x.g)}</b> · ${mode==='mc'?x.n+' saham':'avg. '+x.n+' saham'}</div></div>`};
+  $('cards').innerHTML=`<div class="card"><div class="title">Daily Konglo Report<small>${R.date} · periode ${per} · IHSG proxy <span class="${cl(R.mkt[R.k])}">${sg(R.mkt[R.k],2,'%')}</span></small></div><div class="uline"></div>
+    <div class="kpis">${one(c.best_mc,'Konglo terbaik — market cap','mc',IC.up)}${one(c.best_chg,'Konglo terbaik — price change','chg',IC.up)}
+    ${one(c.worst_mc,'Konglo terburuk — market cap','mc',IC.dn)}${one(c.worst_chg,'Konglo terburuk — price change','chg',IC.dn)}</div></div>`}
+
+// ---------- tabs ----------
+function vTop(){const t=R.tops,f=a=>a.filter(r=>inG(r.code)).slice(0,gF?10:5);
+  const chgC={k:'chg',l:`Change % (${per})`,cls:x=>cl(x.chg)+' b',f:x=>sg(x.chg,2,'%')},dmcC={k:'dmc',l:`Δ Market Cap (${per})`,cls:x=>cl(x.dmc),f:x=>rp(x.dmc,1)};
+  const base=[{k:'code',l:'Kode — Konglo',a:'l',f:x=>code(x.code,x.g)}];
+  const tail=[{k:'px',l:'Harga',f:x=>nf(x.px)},{k:'val',l:'Value (M)',f:x=>nf(x.val,1)}];
+  const box=(id,title,rows,cols)=>`<div class="card"><h3>${title}</h3><div class="tw" style="margin-top:8px">${table(id,cols,rows,{idx:true})}</div></div>`;
+  return `<div class="g2">${box('t_g','Top Gainer',f(t.gainer),[...base,chgC,dmcC,...tail])}${box('t_l','Top Loser',f(t.loser),[...base,chgC,dmcC,...tail])}</div>
+  <div class="g2">${box('t_mu','Kenaikan Market Cap Terbesar',f(t.mc_up),[...base,dmcC,chgC,...tail])}${box('t_md','Penurunan Market Cap Terbesar',f(t.mc_dn),[...base,dmcC,chgC,...tail])}</div>`}
+
+function vRot(){const k=R.k,m=R.mkt;
+  const rows=R.groups.filter(r=>!gF||r.g===gF).sort((a,b)=>{const x=a[rotK],y=b[rotK];if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*(rotAsc?1:-1)});
+  const th=(key,lab,a='')=>`<th class="s ${a}" data-rk="${key}">${lab}${rotK===key?(rotAsc?' ▲':' ▼'):''}</th>`;
+  return `<div class="card"><h3>Rotasi &amp; Relative Strength Grup <small>(IHSG proxy 1H ${sg(m[1],2,'%')} · 5H ${sg(m[5],2,'%')} · 20H ${sg(m[20],2,'%')} · klik baris = saham anggota)</small></h3>
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">#</th>${th('g','Nama Konglomerasi','l')}${th('mc','Market Cap')}${th('dmc'+k,'Δ MC ('+per+')')}
+  ${th('w1','1H %')}${th('w5','5H %')}${th('w20','20H %')}${th('rs1','RS 1H')}${th('rs5','RS 5H')}${th('rs20','RS 20H')}
+  <th class="c">Breadth 1H</th>${th('streak','Streak')}${th('val','Value (M)')}${th('vshare','Share %')}${th('vshare_x','vs 20H')}${th('nf1','NF 1H')}${th('nf5','NF 5H')}</tr></thead><tbody>
+  ${rows.map((r,i)=>{const o=openG.has(r.g),w=r.n||1;
+    let h=`<tr class="gh${o?' open':''}" data-row="${esc(r.g)}"><td class="l mut">${i+1}</td><td class="l"><b>${esc(r.g)}</b> <span class="chip">${r.n}</span></td>
+    <td>${rp(r.mc)}</td><td class="b ${cl(r['dmc'+k])}">${rp(r['dmc'+k],1)}</td>
+    ${[1,5,20].map(x=>`<td class="${cl(r['w'+x])}" style="${heat(r['w'+x])}">${sg(r['w'+x],2,'%')}</td>`).join('')}
+    ${[1,5,20].map(x=>`<td class="${cl(r['rs'+x])}">${sg(r['rs'+x],2,'pp')}</td>`).join('')}
+    <td class="c" title="${r.up} naik · ${r.flat} flat · ${r.dn} turun"><div class="bar"><i style="width:${r.up/w*100}%;background:var(--up)"></i><i style="width:${r.flat/w*100}%;background:var(--c-lnr)"></i><i style="width:${r.dn/w*100}%;background:var(--dn)"></i></div><span class="mut" style="font-size:11px">${r.up}/${r.flat}/${r.dn}</span></td>
+    <td class="${cl(r.streak)}">${r.streak?(r.streak>0?'+':'')+r.streak+' H':'—'}</td>
+    <td>${nf(r.val,1)}</td><td>${pct(r.vshare)}</td><td class="${r.vshare_x>=1.5?'up b':r.vshare_x!=null&&r.vshare_x<0.7?'dn':''}">${r.vshare_x==null?'—':nf(r.vshare_x,2)+'×'}</td>
+    <td class="${cl(r.nf1)}">${sg(r.nf1,1)}</td><td class="${cl(r.nf5)}">${sg(r.nf5,1)}</td></tr>`;
+    if(o){const ss=Object.entries(R.stocks).filter(([,s])=>s.groups.includes(r.g)).sort((a,b)=>b[1].mc-a[1].mc);
+      h+=ss.map(([c,s])=>`<tr class="sub2"><td></td><td class="l" style="padding-left:22px">${tk(c)}${flags(s.flags)}${s.name?`<span class="nm">${esc(s.name)}</span>`:''}</td><td>${rp(s.mc)}</td><td class="${cl(s.dmc1)}">${rp(s.dmc1,1)}</td>
+        <td class="${cl(s.chg1)}">${sg(s.chg1,2,'%')}</td><td class="${cl(s.chg5)}">${sg(s.chg5,2,'%')}</td><td class="${cl(s.chg20)}">${sg(s.chg20,2,'%')}</td>
+        <td colspan="4" class="l mut">Harga ${nf(s.px)}${s.vol_x!=null?' · Vol '+nf(s.vol_x,1)+'× avg 20H':''}${s.ff!=null?' · Free float '+pct(s.ff,1):''}</td><td></td>
+        <td>${nf(s.val,1)}</td><td></td><td></td><td class="${cl(s.nf1)}">${sg(s.nf1,1)}</td><td class="${cl(s.nf5)}">${sg(s.nf5,1)}</td></tr>`).join('')}
+    return h}).join('')}</tbody></table></div>
+  <div class="note">Δ MC &amp; % tertimbang market cap (harga saja, saham beredar hari ini). RS = % grup − % IHSG proxy (pp). Share % = nilai transaksi grup / total pasar; vs 20H ≥1,5× = uang masuk ke grup (rotasi). NF = net foreign (Rp M). Streak = hari berturut-turut market cap grup naik (+) / turun (−).</div></div>`}
+
+function vSym(){const sy=R.sympathy.filter(s=>!gF||s.g===gF),rk=R.risk.filter(r=>inG(r.code));
+  const sc=[{k:'g',l:'Grup',a:'l',f:x=>grp(x.g)},{k:'leader',l:'Induk',a:'l',f:x=>tk(x.leader)+(x.anchor?'<span class="chip">anchor</span>':'')},
+    {k:'leader_chg',l:'Induk %',cls:()=>'up b',f:x=>sg(x.leader_chg,2,'%')},{k:'code',l:'Kandidat',a:'l',f:x=>tk(x.code)+flags(x.flags)},
+    {k:'chg1',l:'1H %',cls:x=>cl(x.chg1),f:x=>sg(x.chg1,2,'%')},{k:'chg5',l:'5H %',cls:x=>cl(x.chg5),f:x=>sg(x.chg5,2,'%')},{k:'chg20',l:'20H %',cls:x=>cl(x.chg20),f:x=>sg(x.chg20,2,'%')},
+    {k:'val',l:'Value (M)',f:x=>nf(x.val,1)},{k:'vol_x',l:'Vol ×20H',cls:x=>x.vol_x>=1.5?'up b':'',f:x=>x.vol_x==null?'—':nf(x.vol_x,1)+'×'},{k:'nf1',l:'NF 1H',cls:x=>cl(x.nf1),f:x=>sg(x.nf1,1)}];
+  const rc=[{k:'code',l:'Kode — Konglo',a:'l',f:x=>tk(x.code)+grp(x.g)},{l:'Flag',a:'l',f:x=>flags(x.flags)},{k:'px',l:'Harga',f:x=>nf(x.px)},
+    {k:'chg1',l:'1H %',cls:x=>cl(x.chg1),f:x=>sg(x.chg1,2,'%')},{k:'chg5',l:'5H %',cls:x=>cl(x.chg5),f:x=>sg(x.chg5,2,'%')},{k:'val',l:'Value (M)',f:x=>nf(x.val,1)},
+    {k:'vol_x',l:'Vol ×20H',f:x=>x.vol_x==null?'—':nf(x.vol_x,1)+'×'},{k:'ff',l:'Free Float',f:x=>pct(x.ff,1)},{k:'big',l:'% Big Player',f:x=>pct(x.big,1)}];
+  return `<div class="card"><h3>Sympathy Play — Saudara yang Belum Ikut Naik <small>(induk = market cap terbesar / top gainer grup naik ≥5%; saudara −3% s/d ⅓ kenaikan induk; value ≥ Rp1 M)</small></h3>
+  <div class="tw" style="margin-top:8px">${table('t_sy',sc,sy,{idx:true,empty:'Tidak ada induk grup yang naik ≥5% di tanggal ini.'})}</div>
+  <div class="note">Kandidat = potensi ikut naik bila narasi grup berlanjut. Konfirmasi volume (Vol ×20H ≥1,5) dan foreign/broker di chart; hindari bila ada flag FF&lt;15 / ARB.</div></div>
+  <div class="card"><h3>Tanda Bahaya ${R.own_ready?'':'<small>(free float &amp; big player menunggu data KSEI di /own)</small>'}</h3>
+  <div class="tw" style="margin-top:8px">${table('t_rk',rc,rk,{idx:true,empty:'Tidak ada flag'})}</div>
+  <div class="note">ARA/ARB = auto reject (rawan gap/antrean, likuiditas semu) · VOL3x = volume ≥3× rata-rata 20H · FF&lt;15 = free float &lt;15% (rawan dikeluarkan indeks MSCI/FTSE, mudah digerakkan) · BIG≥80 = pemegang ≥1% menguasai ≥80% saham.</div></div>`}
+
+function vFunda(){const fs=R.funda.filter(f=>!gF||f.g===gF);
+  const BB={'Deep Value':'bB','Murah':'bL','Wajar':'','Premium':'bS'};
+  const bd=(b,n)=>BB[b]?`<span class="badge sm ${BB[b]}">${b}${n!=null?' '+n:''}</span>`:`<span class="chip">${b}${n!=null?' '+n:''}</span>`;
+  const pend=R.fund_pending.length?`<div class="warn">Data fundamental ${R.fund_pending.length} saham sedang diambil di background (antrean ${R.fund_queue||0}) — refresh beberapa menit lagi.</div>`:'';
+  return pend+`<div class="card"><h3>Funda Report per Grup <small>(median PER/PBV/ROE/DER/DY · band = posisi harga vs rata-rata valuasi 5Y, PBV lalu PER · klik baris = detail saham)</small></h3>
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">#</th><th class="l">Nama Konglomerasi / Kode</th><th>Harga</th><th>PER</th><th>PER avg 5Y</th><th>PBV</th><th>PBV avg 5Y</th><th>ROE %</th><th>DER</th><th>DY %</th><th class="l">Band 5Y</th></tr></thead><tbody>
+  ${fs.map((f,i)=>{const o=openG.has('F:'+f.g);
+    let h=`<tr class="gh${o?' open':''}" data-row="F:${esc(f.g)}"><td class="l mut">${i+1}</td><td class="l"><b>${esc(f.g)}</b> <span class="chip">${f.n}</span></td><td></td><td>${nf(f.per,1)}</td><td></td><td>${nf(f.pbv,2)}</td><td></td><td>${nf(f.roe,1)}</td><td>${nf(f.der,2)}</td><td>${nf(f.dy,2)}</td>
+      <td class="l">${Object.entries(f.bands).filter(([,n])=>n).map(([b,n])=>bd(b,n)).join(' ')||'<span class="mut">—</span>'}</td></tr>`;
+    if(o)h+=f.rows.map(r=>`<tr class="sub2"><td></td><td class="l" style="padding-left:22px">${tk(r.code)}${r.sector?`<span class="nm">${esc(r.sector)}</span>`:''}</td><td>${nf(r.px)}</td>
+      ${r.pending?'<td colspan="8" class="l mut">Menunggu data…</td>':`<td>${nf(r.per,1)}</td><td class="mut">${nf(r.per_avg,1)}</td><td>${nf(r.pbv,2)}</td><td class="mut">${nf(r.pbv_avg,2)}</td><td class="${r.roe>=15?'up':r.roe!=null&&r.roe<5?'dn':''}">${nf(r.roe,1)}</td><td class="${r.der>2?'dn':''}">${nf(r.der,2)}</td><td>${nf(r.dy,2)}</td>
+      <td class="l">${r.band?bd(r.band)+` <span class="mut">z ${sg(r.z,2)}</span>`:'<span class="mut">—</span>'}</td>`}</tr>`).join('');
+    return h}).join('')||'<tr><td colspan="11" class="empty">Belum ada data</td></tr>'}
+  </tbody></table></div><div class="note">Deep Value = harga ≤ −2 SD band 5Y · Murah ≤ −1 SD · Premium ≥ +1 SD. Konglo sering diperdagangkan premium karena narasi — pakai band untuk sizing, bukan timing.</div></div>`}
+
+function render(){
+  document.querySelectorAll('#nav a[data-t]').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+  document.querySelectorAll('#per button').forEach(b=>b.classList.toggle('on',b.dataset.p===per));
+  $('filt').innerHTML=gF?`<span class="badge bL">${esc(gF)} <a href="#" id="clrF" style="text-decoration:none;margin-left:4px" title="Hapus filter">×</a></span>`:'';
+  $('gsel').value=gF;
+  cards();
+  $('view').innerHTML={top:vTop,rot:vRot,sym:vSym,funda:vFunda}[tab]();
+}
+
+async function load(){
+  $('view').innerHTML='<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
+  const d=$('date').value;
+  try{R=await (await fetch(`/kongloapi?period=${per}&top=500${d?'&date='+d:''}`,{cache:'no-store'})).json()}catch(e){$('view').innerHTML='<div class="warn">Server tidak merespons: '+esc(e)+'</div>';return}
+  $('meta').textContent=`Rekap harian grup konglomerasi · ${R.date} · ${R.groups.length} grup · ${Object.keys(R.stocks).length} saham · IDX EOD (±17:00 WIB)`;
+  $('gsel').innerHTML='<option value="">Semua grup</option>'+R.groups.map(g=>g.g).sort().map(g=>`<option>${esc(g)}</option>`).join('');
+  $('warn').innerHTML=R.own_ready?'':'<div class="warn">Data kepemilikan KSEI belum siap — flag free float/big player belum tampil (muat di halaman /own).</div>';
+  render();
+  if(R.fund_pending.length&&tab==='funda')setTimeout(()=>{if(tab==='funda')load()},60000);
+}
+
+$('date').innerHTML=[...D.dates].reverse().map(d=>`<option>${d}</option>`).join('');
+$('date').onchange=load;
+$('per').onclick=e=>{const p=e.target.dataset.p;if(p&&p!==per){per=localStorage.kgPer=p;if(rotK.startsWith('dmc'))rotK='dmc'+({'1H':1,'5H':5,'20H':20}[p]);load()}};
+$('gsel').onchange=e=>{gF=e.target.value;render()};
+$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=localStorage.kgTab=t;history.replaceState(null,'','#'+t);render();if(t==='funda'&&R.fund_pending.length)setTimeout(()=>{if(tab==='funda')load()},60000)}};
+document.addEventListener('click',e=>{
+  if(e.target.id==='clrF'){e.preventDefault();gF='';render();return}
+  const g=e.target.closest('[data-g]');if(g&&!e.target.closest('a')){gF=gF===g.dataset.g?'':g.dataset.g;render();return}
+  const th=e.target.closest('th[data-rk]');if(th){const k=th.dataset.rk;rotAsc=rotK===k?!rotAsc:false;rotK=k;render();return}
+  const tr=e.target.closest('tr[data-row]');if(tr&&!e.target.closest('a')){const k=tr.dataset.row;openG.has(k)?openG.delete(k):openG.add(k);render()}
+});
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
+$('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
+$('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
+if(localStorage.ffDark==='0')applyTheme(false);
+if(!['top','rot','sym','funda'].includes(tab))tab='top';
+rotK='dmc'+({'1H':1,'5H':5,'20H':20}[per]||1);
+load();
+</script>
+</body>
+</html>

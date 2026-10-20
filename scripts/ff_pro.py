@@ -360,6 +360,12 @@ def main():
     ow.add_argument("--group", help="nama grup konglo.json, atau 'all' untuk ranking")
     ow.add_argument("--rich", action="store_true", help="orang terkaya (investor individu)")
     ow.add_argument("--days", type=int, default=60)
+    kg = sp.add_parser("konglo", help="Konglo Screener: rekap harian per grup konglomerasi (EOD IDX)")
+    kg.add_argument("--date", help="YYYY-MM-DD (default: hari bursa terakhir)")
+    kg.add_argument("--period", default="1H", choices=["1H", "5H", "20H"])
+    kg.add_argument("--top", type=int, default=5)
+    kg.add_argument("--days", type=int, default=60)
+    kg.add_argument("--fund", action="store_true", help="sertakan Funda Report (cache; ambil Yahoo bila belum ada, lambat)")
     sv = sp.add_parser("serve")
     sv.add_argument("--days", type=int, default=120)
     sv.add_argument("--broker-days", type=int, default=60)
@@ -367,7 +373,22 @@ def main():
     sv.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
     {"analyze": cmd_analyze, "screen": cmd_screen, "broker-screen": cmd_broker_screen,
-     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own}[a.cmd](a)
+     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own, "konglo": cmd_konglo}[a.cmd](a)
+
+
+def cmd_konglo(a):
+    import ff_charts as fc
+    import konglo
+    fund = (lambda s: fc.fund_data(s, fetch=True)) if a.fund else None
+    r = konglo.konglo_data(load_idx(a.days), None, a.date, a.period, None, fund, top=a.top)
+    keep = ("g", "n", "mc", f"dmc{r['k']}", "w1", "w5", "w20", "rs1", "rs5", "rs20", "up", "dn", "streak",
+            "vshare", "vshare_x", "nf1", "nf5", "best")
+    out = {"date": r["date"], "period": r["period"], "ihsg_proxy": r["mkt"], "cards": r["cards"],
+           "groups": [{k: g.get(k) for k in keep} for g in sorted(r["groups"], key=lambda g: -(g[f"dmc{r['k']}"] or 0))],
+           "tops": r["tops"], "sympathy": r["sympathy"][:15], "risk": r["risk"][:20]}
+    if a.fund:
+        out["funda"] = [{k: f[k] for k in ("g", "n", "per", "pbv", "roe", "der", "dy", "bands")} for f in r["funda"]]
+    print(json.dumps(out, default=float, indent=1, ensure_ascii=False))
 
 
 def cmd_own(a):
