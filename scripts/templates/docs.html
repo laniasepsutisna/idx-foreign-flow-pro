@@ -682,6 +682,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-20</td><td>Halaman baru <b>Pre-Market Watchlist</b> (<code>/premarket</code>, CLI <code>premarket</code>): mode pasar, gerbang gugur, skor 0–100 (Flow/Broker/Valuasi/Timing), grade A/B/C, zona entry/stop/target/R/R/lot, Checklist Pagi berbasis IEP, tab Tersaring. Ikon baru di rail semua halaman.</td></tr>
 <tr><td>2026-10-20</td><td>Urutan rail diubah mengikuti alur kerja: <b>Cari Ide</b> (Pre-Market → Stock Explorer → Explorer Bandarmologi → Konglo) │ <b>Bedah Saham</b> (MM Detector → BEI 1 Persen) │ Reload, Tema, Dokumentasi. Peta Menu disesuaikan.</td></tr>
 <tr><td>2026-10-20</td><td>Daftar Isi: ikon dihapus, nama menu selalu satu baris (kolom 290px, terlalu panjang → "…" dengan tooltip nama lengkap).</td></tr>
+<tr><td>2026-10-20</td><td>MM Detector: baris Periode &amp; Price Change di panel Result dijadikan bar dua kolom (kiri Periode + jumlah hari broker, kanan Price Change sebagai chip hijau/merah).</td></tr>
 </table>
 </section>
 
@@ -693,7 +694,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-20.7';
+const DOC_VERSION = '2026-10-20.8';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

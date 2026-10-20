@@ -35,7 +35,11 @@ body.light input{color-scheme:light}
 h2{font-size:18px;margin:0 0 10px}h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}.tabs button{background:none;border:0;color:var(--mut);padding:6px 12px;cursor:pointer;font:inherit;border-bottom:2px solid transparent}
 .tabs button.on{color:var(--txt);font-weight:600;border-color:var(--acc)}
-.per{color:var(--mut);font-size:12px;text-align:center;margin-bottom:8px}
+.per{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.per small{display:block;color:var(--mut);font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.per .pv{font-size:12px;color:var(--txt);white-space:nowrap}.per .pv i{font-style:normal;color:var(--mut);font-size:11px}
+.per .pc{text-align:right}.per .chip{display:inline-block;font-size:15px;font-weight:700;padding:2px 8px;border-radius:5px;font-variant-numeric:tabular-nums}
+.per .chip.up{background:color-mix(in srgb,var(--up) 15%,transparent)}.per .chip.dn{background:color-mix(in srgb,var(--dn) 15%,transparent)}
 table{width:100%;border-collapse:collapse}td,th{padding:5px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 th{color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;text-align:right}th:first-child,td:first-child{text-align:left}td{text-align:right}
 .res td{padding:7px 4px;font-size:13px;border-bottom:1px solid var(--line)}.res td:nth-child(2){font-family:Consolas,monospace}
@@ -328,7 +332,7 @@ function render(a,b){
   if(!a||!b)return;
   BIG=bigPlayers();
   const R=compute(a,b), chg=priceChg(a,b), score=kpis(R);
-  $('per').innerHTML=`Periode : ${idDate(a)} – ${idDate(b)} (${R.days.length} hari broker) &nbsp; Price Change <b class="${cls(chg)}">${fmt(chg,2)}%</b>`;
+  $('per').innerHTML=`<div><small>Periode</small><div class="pv">${idDate(a)} – ${idDate(b)} <i>· ${R.days.length} hari broker</i></div></div><div class="pc"><small>Price Change</small><b class="chip ${cls(chg)}">${fmt(chg,2)}%</b></div>`;
   $('res').innerHTML=[['Buyer × Seller',R.bxsPct,badge(R.lB)],['Broker Pengendali',R.ctlPct,badge(R.lP)],
     ['Retail Action',R.retPct,badge(R.lR,'Buy','Sell',true)]].map(([k,v,bd])=>`<tr><td>${k}</td><td>${fmt(v)}%</td><td>${bd}</td></tr>`).join('')
     +`<tr class="tot"><td>Result</td><td></td><td>${badge(R.lRes)}</td></tr>`;
