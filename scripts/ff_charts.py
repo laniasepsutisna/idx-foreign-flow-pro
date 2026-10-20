@@ -1,0 +1,629 @@
+"""Chart interaktif (HTML, lightweight-charts) + Stock Explorer untuk ff_pro.py."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ff-pro"
+OUT = Path.home() / "Documents" / "ff-pro"
+BROKSUM = ROOT.parent / "idx-bandarmologi" / "scripts"
+SB_URL = ("https://exodus.stockbit.com/marketdetectors/{s}?from={a}&to={b}&transaction_type=TRANSACTION_TYPE_NET"
+          "&market_board=MARKET_BOARD_REGULER&investor_type=INVESTOR_TYPE_ALL&limit=25")
+GROUPS = ["FOREIGN_CO", "KORBAN", "BATALION_XL", "SEMI_RITEL"]
+LABEL = {"FF": "Foreign Flow", "FOREIGN_CO": "Foreign & Co", "KORBAN": "Korban Flow",
+         "BATALION_XL": "XL", "SEMI_RITEL": "Semi Ritel"}
+
+
+def broker_cfg() -> dict[str, set]:
+    cfg = {k: set(v) for k, v in json.loads((ROOT / "brokers.json").read_text()).items() if not k.startswith("_")}
+    cfg["FOREIGN_CO"] = cfg["FOREIGN"] | cfg["PARTNER"]
+    return cfg
+
+
+def sb_token() -> str | None:
+    sys.path.insert(0, str(BROKSUM))
+    try:
+        from stockbit_auth import get_token
+        return get_token(interactive=False)
+    except BaseException as e:  # noqa: BLE001
+        print(f"[broker] Stockbit tidak tersedia: {e}")
+        return None
+
+
+def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, float] | None:
+    req = urllib.request.Request(SB_URL.format(s=sym, a=a, b=b), headers={
+        "Authorization": f"Bearer {token}", "User-Agent": "Mozilla/5.0",
+        "Origin": "https://stockbit.com", "Referer": "https://stockbit.com/"})
+    for attempt in range(tries):
+        try:
+            bs = json.load(urllib.request.urlopen(req, timeout=30))["data"]["broker_summary"]
+            if bs.get("brokers_buy") or bs.get("brokers_sell"):
+                break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return None
+        except Exception:  # noqa: BLE001, S110
+            pass
+        if attempt < tries - 1:
+            time.sleep(2 * (attempt + 1))
+    else:
+        return None
+    net: dict[str, float] = {}
+    for r in bs.get("brokers_buy") or []:
+        net[r["netbs_broker_code"]] = net.get(r["netbs_broker_code"], 0) + float(r["bval"]) / 1e9
+    for r in bs.get("brokers_sell") or []:
+        net[r["netbs_broker_code"]] = net.get(r["netbs_broker_code"], 0) + float(r["sval"]) / 1e9
+    return net
+
+
+def _cached(sym: str, d: str) -> dict | None:
+    f = CACHE / "broker" / sym / f"{d}.json"
+    return (json.loads(f.read_text()) or None) if f.exists() else None
+
+
+def broker_missing(sym: str, dates: list[str]) -> list[str]:
+    return [d for d in dates if _cached(sym, d) is None]
+
+
+def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None) -> list[str]:
+    """Ambil hari yang belum ada di cache; kembalikan hari yang masih gagal."""
+    token = sb_token()
+    todo = broker_missing(sym, dates)
+    if not token or not todo:
+        return todo
+    folder = CACHE / "broker" / sym
+    folder.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now()
+    final = lambda d: d < now.date().isoformat() or now.hour * 60 + now.minute >= 16 * 60 + 15  # noqa: E731
+
+    def one(d):
+        net = sb_net(token, sym, d, d)
+        if net and final(d):
+            (folder / f"{d}.json").write_text(json.dumps(net))
+        if progress:
+            progress()
+        return d, net
+
+    with ThreadPoolExecutor(workers) as ex:
+        res = dict(ex.map(one, todo))
+    for d in [d for d in todo if not res.get(d)]:
+        time.sleep(1.0)
+        res[d] = one(d)[1]
+    return [d for d in todo if not res.get(d)]
+
+
+def broker_daily(sym: str, dates: list[str], fetch: bool = True) -> pd.DataFrame | None:
+    if fetch:
+        miss = broker_fetch(sym, dates)
+        if miss:
+            print(f"[broker] {len(miss)} hari gagal diambil (dilewati): {', '.join(miss[:5])}{'...' if len(miss) > 5 else ''}")
+    res = {d: _cached(sym, d) for d in dates}
+    cfg = broker_cfg()
+    rows = [{"date": d, **{g: sum(net.get(c, 0) for c in cfg[g]) for g in GROUPS}}
+            for d in dates if (net := res.get(d))]
+    return pd.DataFrame(rows).set_index("date") if rows else None
+
+
+def _ser(dates, vals, nd=2):
+    return [{"time": d, "value": round(float(v), nd)} for d, v in zip(dates, vals) if pd.notna(v)]
+
+
+def fund_data(sym: str, fetch: bool = True) -> dict | None:
+    """Ambil & cache 24 jam valuasi 5Y (PER/PBV band -1SD/-2SD, ROE, DER, DivYield, EPS trend) dari Yahoo Finance."""
+    f = CACHE / "fund" / f"{sym}.json"
+    if f.exists() and (time.time() - f.stat().st_mtime < 86400 or not fetch):
+        try:
+            return json.loads(f.read_text(encoding="utf-8")) or None
+        except Exception:  # noqa: BLE001
+            pass
+    if not fetch:
+        return None
+    try:
+        import yfinance as yf
+        tk = yf.Ticker(f"{sym}.JK")
+        h = tk.history(period="5y")["Close"]
+        if h.empty:
+            return None
+        h.index = h.index.tz_localize(None).astype("datetime64[ns]")
+        info = tk.info or {}
+        bs, inc = tk.balance_sheet, tk.income_stmt
+        bvn, epsn = info.get("bookValue"), info.get("trailingEps")
+        sh = info.get("sharesOutstanding")
+        eq = next((bs.loc[k] for k in ("Stockholders Equity", "Common Stock Equity",
+                                       "Total Equity Gross Minority Interest") if bs is not None and k in bs.index), None)
+        ni = next((inc.loc[k] for k in ("Net Income Common Stockholders", "Net Income")
+                   if inc is not None and k in inc.index), None)
+        debt = bs.loc["Total Debt"] if bs is not None and "Total Debt" in bs.index else None
+        per_avg = per_sd = pbv_avg = pbv_sd = px_pbv1 = px_pbv2 = px_per1 = px_per2 = None
+        eps_hist, fy = [], ""
+        if eq is not None and ni is not None:
+            eq_s = eq.dropna()
+            if bvn and bvn > 0 and len(eq_s) and ( not sh or abs((eq_s.iloc[0] / sh) / bvn - 1) > 0.35):
+                sh = float(eq_s.iloc[0] / bvn)
+            if sh and sh > 0:
+                df_b = pd.DataFrame({"bv": eq / sh, "eps": ni / sh}).dropna().sort_index()
+                if len(df_b):
+                    fy = f"FY{df_b.index[0].year}-FY{df_b.index[-1].year}"
+                    eps_hist = [round(float(x)) for x in df_b.eps]
+                    df_b.index = (pd.to_datetime(df_b.index) + pd.Timedelta(days=90)).astype("datetime64[ns]")
+                    m = pd.merge_asof(h.to_frame("p").sort_index(), df_b, left_index=True, right_index=True, direction="backward")
+                    m["bv"] = m["bv"].fillna(df_b["bv"].iloc[0])
+                    m["eps"] = m["eps"].fillna(df_b["eps"].iloc[0])
+                    pbv = (m.p / m.bv).replace([np.inf, -np.inf], np.nan).dropna()
+                    per = (m.p / m.eps).where(m.eps > 0).replace([np.inf, -np.inf], np.nan).dropna()
+                    if len(pbv) > 20 and bvn and bvn > 0:
+                        pbv_avg, pbv_sd = float(pbv.mean()), float(pbv.std())
+                        px_pbv1 = round((pbv_avg - pbv_sd) * bvn)
+                        px_pbv2 = round((pbv_avg - 2 * pbv_sd) * bvn)
+                    if len(per) > 20 and epsn and epsn > 0:
+                        per_avg, per_sd = float(per.mean()), float(per.std())
+                        px_per1 = round((per_avg - per_sd) * epsn)
+                        px_per2 = round((per_avg - 2 * per_sd) * epsn)
+        last_p = float(h.iloc[-1])
+        per_now = round(last_p / epsn, 2) if epsn and epsn > 0 else (round(float(info["trailingPE"]), 2) if info.get("trailingPE") else None)
+        pbv_now = round(last_p / bvn, 2) if bvn and bvn > 0 else (round(float(info["priceToBook"]), 2) if info.get("priceToBook") else None)
+        roe = round(float(info.get("returnOnEquity") or 0) * 100, 1) or None
+        der = round(float(debt.dropna().iloc[0] / eq.dropna().iloc[0]), 2) if debt is not None and eq is not None and len(debt.dropna()) and len(eq.dropna()) and eq.dropna().iloc[0] else (
+            round(float(info["debtToEquity"]) / 100, 2) if info.get("debtToEquity") else None)
+        dy = round(float(info.get("trailingAnnualDividendYield") or 0) * 100, 2) or (
+            round(float(info.get("dividendYield") or 0), 2) if (info.get("dividendYield") or 0) < 35 else None)
+        out = {
+            "sym": sym, "name": info.get("longName") or info.get("shortName") or sym,
+            "sector": info.get("sector") or "", "industry": info.get("industry") or "",
+            "fy": fy, "per_now": per_now, "per_avg": round(per_avg, 2) if per_avg else None,
+            "pbv_now": pbv_now, "pbv_avg": round(pbv_avg, 2) if pbv_avg else None,
+            "px_pbv1": px_pbv1, "px_pbv2": px_pbv2, "px_per1": px_per1, "px_per2": px_per2,
+            "roe": roe, "der": der, "dy": dy, "eps_hist": eps_hist,
+            "lo52": round(float(h.tail(252).min())), "hi52": round(float(h.tail(252).max())),
+            "ma50": round(float(h.tail(50).mean())), "ma200": round(float(h.tail(200).mean())),
+        }
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(out), encoding="utf-8")
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f"[fund] {sym} gagal: {e}")
+        return None
+
+
+def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None, fund: dict | None = None) -> dict:
+    """Sintesis alasan WHY (fundamental, valuasi, konteks indeks) & HOW (mekanisme bandar, VSA, broker)."""
+    g = g.sort_values("Date").reset_index(drop=True)
+    c, nf, vol = g.Close.astype(float), g.nf.astype(float), g.Volume.astype(float)
+    last_c = float(c.iloc[-1])
+    chg5 = float((last_c / c.iloc[max(-6, -len(c))] - 1) * 100)
+    chg20 = float((last_c / c.iloc[max(-21, -len(c))] - 1) * 100)
+    nf1, nf5, nf20 = float(nf.iloc[-1]), float(nf.tail(5).sum()), float(nf.tail(20).sum())
+    buy5 = int((nf.tail(5) > 0).sum())
+    fp20 = float(g.fp.tail(20).mean())
+    fbs5 = float(g.fbs.tail(5).mean())
+    lo20, hi20 = float(c.tail(20).min()), float(c.tail(20).max())
+    std = float(nf.iloc[:-1].std()) if len(nf) > 2 else 0.0
+    z = float((nf1 - nf.iloc[:-1].mean()) / std) if std else 0.0
+    corr_ff = float(nf.cumsum().corr(c) * 10) if len(c) > 10 else 0.0
+
+    # --- Broker 5H summary ---
+    fco5 = kor5 = xl5 = 0.0
+    has_b = broker is not None and len(broker) >= 3
+    if has_b:
+        b5 = broker.tail(5).sum()
+        fco5, kor5, xl5 = float(b5.FOREIGN_CO), float(b5.KORBAN), float(b5.BATALION_XL)
+
+    top_b, top_s, ret_net5, bxs_pct = [], [], 0.0, 0.0
+    if nets:
+        cfg = broker_cfg()
+        ret_set = set(cfg.get("MMD_RETAIL", []))
+        last_ds = sorted(nets.keys())[-5:]
+        agg: dict[str, float] = {}
+        for d in last_ds:
+            for k, v in (nets.get(d) or {}).items():
+                agg[k] = agg.get(k, 0.0) + v
+        denom = sum(max(0.0, v) for v in agg.values()) or 1.0
+        buyers = sorted((k for k, v in agg.items() if v > 0), key=lambda k: -agg[k])
+        sellers = sorted((k for k, v in agg.items() if v < 0), key=lambda k: agg[k])
+        top_b = [(k, round(agg[k], 1)) for k in buyers[:3]]
+        top_s = [(k, round(agg[k], 1)) for k in sellers[:3]]
+        ret_net5 = sum(agg.get(k, 0.0) for k in ret_set)
+        bxs_pct = sum((sum(agg[k] for k in buyers[:n]) + sum(agg[k] for k in sellers[:n])) / denom * 100 for n in (3, 5, 10)) / 3
+
+    # --- Verdict & Tone ---
+    acc_flow = nf5 > 0 and buy5 >= 3 and fbs5 >= 50
+    acc_brok = (has_b and fco5 > 0 > (kor5 + xl5)) or (bxs_pct >= 10 and ret_net5 < 0)
+    dist_flow = nf5 < 0 and buy5 <= 2 and fbs5 < 47
+    dist_brok = (has_b and fco5 < 0 < (kor5 + xl5)) or (bxs_pct <= -10 and ret_net5 > 0)
+
+    if acc_flow and acc_brok and (chg5 <= 1.5 or last_c <= lo20 * 1.05):
+        verdict, tone = "AKUMULASI DIVERGENSI+ — SIAP CICIL T1", "acc"
+    elif acc_flow and acc_brok:
+        verdict, tone = "AKUMULASI KUAT (FLOW + BANDAR SEARAH)", "acc"
+    elif acc_flow or acc_brok:
+        verdict, tone = "AKUMULASI SELEKTIF — PANTAU ENTRY", "acc"
+    elif dist_flow and dist_brok:
+        verdict, tone = "DISTRIBUSI KE RITEL — HINDARI / TUNGGU", "dist"
+    elif dist_flow or dist_brok:
+        verdict, tone = "TEKANAN DISTRIBUSI — TUNGGU REDA", "dist"
+    else:
+        verdict, tone = "FASE TRANSISI / NETRAL — PANTAU", "neu"
+
+    # --- WHY (Alasan Fundamental, Valuasi & Struktur Indeks) ---
+    why = []
+    if fund:
+        sec = f" ({fund['sector']} · {fund['industry']})" if fund.get("sector") else ""
+        pbv_n, pbv_a = fund.get("pbv_now"), fund.get("pbv_avg")
+        per_n, per_a = fund.get("per_now"), fund.get("per_avg")
+        p_pbv1, p_pbv2 = fund.get("px_pbv1"), fund.get("px_pbv2")
+        p_per1, p_per2 = fund.get("px_per1"), fund.get("px_per2")
+        v_parts = []
+        if pbv_n and pbv_a:
+            v_parts.append(f"PBV <b>{pbv_n:.2f}x</b> (avg 5Y {pbv_a:.2f}x)")
+        if per_n and per_a:
+            v_parts.append(f"PER <b>{per_n:.1f}x</b> (avg 5Y {per_a:.1f}x)")
+        zone_lbl = ""
+        if (p_pbv2 and last_c <= p_pbv2 * 1.03) or (p_per2 and last_c <= p_per2 * 1.03):
+            zone_lbl = ("Zona <b>Deep Value (≤ -2 SD)</b> — diskon ekstrem yang memicu institusi/value fund menyerap supply bawah"
+                        if tone == "acc" else
+                        "Zona <b>Deep Value (≤ -2 SD)</b> — secara historis murah, namun tertekan outflow/distribusi institusi yang belum reda")
+        elif (p_pbv1 and last_c <= p_pbv1 * 1.02) or (p_per1 and last_c <= p_per1 * 1.02):
+            zone_lbl = "Zona <b>Undervalued (-1 s/d -2 SD)</b> — harga sudah terdiskon di bawah pita wajar historis"
+        elif (pbv_n and pbv_a and pbv_n < pbv_a) or (per_n and per_a and per_n < per_a):
+            zone_lbl = "Diperdagangkan <b>di bawah rata-rata 5 tahun</b>"
+        else:
+            zone_lbl = "Valuasi <b>di atas rata-rata 5 tahun (Premium)</b> — butuh pertumbuhan laba kuat"
+        band_info = []
+        if p_pbv1 and p_pbv2:
+            band_info.append(f"PBV -1SD/-2SD: <b>Rp{p_pbv1:,} / Rp{p_pbv2:,}</b>")
+        if p_per1 and p_per2:
+            band_info.append(f"PER -1SD/-2SD: <b>Rp{p_per1:,} / Rp{p_per2:,}</b>")
+        why.append(f"<b>Valuasi 5Y{sec}:</b> {zone_lbl}. {' · '.join(v_parts)}"
+                   + (f" ({' | '.join(band_info)})." if band_info else "."))
+
+        roe, der, dy, eps_h = fund.get("roe"), fund.get("der"), fund.get("dy"), fund.get("eps_hist") or []
+        f_parts = []
+        if roe is not None:
+            f_parts.append(f"ROE <b>{roe:.1f}%</b> ({'tinggi/efisien' if roe >= 15 else 'solid' if roe >= 10 else 'rendah'})")
+        if der is not None:
+            f_parts.append(f"DER <b>{der:.2f}x</b> ({'neraca benteng/tahan bunga tinggi' if der <= 0.45 else 'moderat' if der <= 1.1 else 'leverage tinggi/sensitif bunga & kurs'})")
+        if dy:
+            f_parts.append(f"Div Yield <b>{dy:.1f}%</b>{' (penahan downside kuat)' if dy >= 5 else ''}")
+        if len(eps_h) >= 2:
+            e0, e1 = eps_h[0], eps_h[-1]
+            tr = "tumbuh stabil" if e1 >= e0 and e1 >= eps_h[-2] else "fluktuatif/melambat" if e1 > 0 else "tertekan"
+            f_parts.append(f"EPS Tahunan {eps_h} ({tr})")
+        if f_parts:
+            why.append(f"<b>Daya Tahan Fundamental:</b> {' · '.join(f_parts)}.")
+
+    # Struktur Partisipasi Asing & MSCI/Index Flow
+    p_tier = "High Foreign Power (HFP)" if fp20 >= 45 else "Medium Foreign Power (MFP)" if fp20 >= 25 else "Low Foreign Power (LFP)"
+    if fp20 >= 45 and nf20 < 0 and nf5 < 0:
+        why.append(f"<b>Faktor Struktural Indeks ({p_tier}, FP {fp20:.1f}%):</b> Kepemilikan & partisipasi asing sangat gemuk sehingga menjadi sasaran utama <b>de-risking / rebalancing pasif & aktif (MSCI)</b>; NF 20H keluar <b>Rp{nf20:,.1f} M</b> (5H: <b>Rp{nf5:,.1f} M</b>, z={z:.1f}).")
+    elif fp20 >= 45 and nf5 > 0 and chg20 < -3:
+        why.append(f"<b>Rotasi Selektif Institusi ({p_tier}, FP {fp20:.1f}%):</b> Di tengah koreksi pasar ({chg20:+.1f}% 20H), dana asing justru melakukan <b>selective accumulation</b> (NF 5H <b>+Rp{nf5:,.1f} M</b>, 20H <b>{nf20:+,.1f} M</b>, {buy5}/5 hari beli) karena saham sudah mendiskon risiko outflow indeks.")
+    else:
+        why.append(f"<b>Struktur Partisipasi ({p_tier}, FP {fp20:.1f}%):</b> Porsi beli asing 5H (FBS) <b>{fbs5:.1f}%</b> dengan Korelasi FF-Harga <b>{corr_ff:+.1f}/10</b> "
+                   f"({'harga sangat dikendalikan asing' if corr_ff >= 5 else 'divergensi akumulasi saat harga turun' if corr_ff < 0 and nf20 > 0 else 'pergerakan lebih banyak digerakkan broker lokal/bandar'}).")
+
+    # --- HOW (Mekanisme Eksekusi Bandar, Broker & VSA) ---
+    how = []
+    if nf5 > 0 and chg5 < -1:
+        how.append(f"<b>Passive Absorption (Tampung di Bawah):</b> Harga ditekan turun <b>{chg5:+.1f}%</b> (5H), tetapi asing masuk bersih <b>+Rp{nf5:,.1f} M</b> ({buy5}/5 hari beli, FBS <b>{fbs5:.1f}%</b>). Institusi menebalkan <i>standing bid</i> untuk menyerap <i>panic selling / cut loss</i> tanpa perlu HAKA ke atas.")
+    elif nf5 > 0 and chg5 >= -1:
+        how.append(f"<b>Markup Accumulation:</b> Harga bergerak <b>{chg5:+.1f}%</b> (5H) searah inflow asing <b>+Rp{nf5:,.1f} M</b> ({buy5}/5 hari beli, FBS <b>{fbs5:.1f}%</b>) — institusi mulai mengangkat harga karena <i>supply</i> bawah menipis.")
+    elif nf5 < 0 and chg5 < 0:
+        how.append(f"<b>Aggressive Markdown / Outflow:</b> Harga turun <b>{chg5:+.1f}%</b> (5H) ditekan jualan bersih asing <b>Rp{nf5:,.1f} M</b> (FBS hanya <b>{fbs5:.1f}%</b>, z={z:.1f}) — tekanan suplai institusi belum selesai.")
+    else:
+        how.append(f"<b>Distribusi saat Rebound / Campuran:</b> Harga <b>{chg5:+.1f}%</b> (5H) namun NF 5H tercatat <b>Rp{nf5:+,.1f} M</b> ({buy5}/5 hari beli, FBS <b>{fbs5:.1f}%</b>).")
+
+    if has_b or top_b:
+        b_txt = []
+        if has_b:
+            b_txt.append(f"Foreign & Co 5H <b>Rp{fco5:+,.1f} M</b> vs Korban <b>Rp{kor5:+,.1f} M</b> & XL <b>Rp{xl5:+,.1f} M</b>")
+        if top_b:
+            tb_s = ", ".join(f"<b>{k}</b> ({v:+.1f}M)" for k, v in top_b)
+            ts_s = ", ".join(f"<b>{k}</b> ({v:+.1f}M)" for k, v in top_s)
+            b_txt.append(f"Top Buyer 5H: {tb_s} vs Top Seller: {ts_s} (Buyer×Seller <b>{bxs_pct:+.1f}%</b>, Ritel <b>Rp{ret_net5:+,.1f} M</b>)")
+        mech = ("Barang berpindah dari ritel (net sell) ke tangan kuat (akumulasi bersih)." if (fco5 > 0 > kor5 or ret_net5 < 0 < bxs_pct)
+                else "Waspada: ritel menampung buangan institusi ('tangkap pisau' / overhead supply)." if (fco5 < 0 < kor5 or ret_net5 > 0 > bxs_pct)
+                else "Pertarungan antar-institusi, ritel belum satu arah.")
+        how.append(f"<b>Peta Broker (5H):</b> {' | '.join(b_txt)}. {mech}")
+
+    # VSA 5H
+    v_ma20 = float(vol.tail(20).mean()) or 1.0
+    v_ratio = float(vol.iloc[-1] / v_ma20)
+    v5_max = float(vol.tail(5).max() / v_ma20)
+    rng = float(g.High.iloc[-1] - g.Low.iloc[-1])
+    cp = float((last_c - g.Low.iloc[-1]) / rng) if rng > 0 else 0.5
+    vsa_msg = f"Volume hari terakhir <b>{v_ratio:.2f}× MA20</b> (puncak 5H: {v5_max:.2f}×), Close Position <b>{cp * 100:.0f}%</b> dari range harian"
+    if v5_max >= 1.8 and tone == "acc":
+        vsa_msg += " → terdeteksi <b>Stopping Volume / Climax Absorption</b> (lonjakan volume diserap pembeli besar)."
+    elif v5_max >= 1.8 and tone == "dist":
+        vsa_msg += " → <b>High-Volume Distribution / Capitulation</b> (volume ledakan didominasi jualan institusi; tunggu <i>Secondary Test</i> volume rendah)."
+    elif v_ratio < 0.85 and last_c >= lo20:
+        vsa_msg += " → <b>Low Volume Test / No Supply</b> (tekanan jual mengering di atas support)."
+    elif v_ratio >= 1.5 and cp < 0.35 and nf1 < 0:
+        vsa_msg += " → <b>Supply Dominance</b> (volume besar ditutup dekat low, jangan tangkap pisau)."
+    else:
+        vsa_msg += f" (Support 20H: <b>Rp{lo20:,.0f}</b> · Resistance 20H: <b>Rp{hi20:,.0f}</b>)."
+    how.append(f"<b>Volume Spread Analysis (VSA):</b> {vsa_msg}")
+
+    # Action
+    sup_lv = f"Rp{lo20:,.0f}"
+    if fund and fund.get("px_pbv2") and fund.get("px_pbv1"):
+        sup_lv += f" (Band PBV -1SD/-2SD: Rp{fund['px_pbv1']:,} / Rp{fund['px_pbv2']:,})"
+    if tone == "acc":
+        action = f"<b>SIAP CICIL (Tranche 1):</b> Antre di area bid/support <b>{sup_lv}</b> selama Foreign & Co dan NF 5H bertahan positif; batasi risiko jika close di bawah Rp{round(lo20 * 0.96):,}."
+    elif tone == "dist":
+        action = f"<b>TUNGGU / HINDARI:</b> Jangan <i>average down</i> sebelum outflow asing menyusut ≥70%, FBS kembali ≥52% selama 3 hari, dan ritel berhenti menampung (BSCR < 0,8)."
+    else:
+        action = f"<b>PANTAU:</b> Tunggu konfirmasi <i>Secondary Test</i> volume rendah di area <b>{sup_lv}</b> dan pergeseran broker pengendali ke akumulasi."
+
+    return {"verdict": verdict, "tone": tone, "why": why, "how": how, "action": action}
+
+
+def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fund: bool = False) -> dict:
+    g = df[df.StockCode == sym].sort_values("Date").reset_index(drop=True)
+    if len(g) < 10:
+        sys.exit(f"Data {sym} kurang ({len(g)} hari)")
+    dates = [d.strftime("%Y-%m-%d") for d in g.Date]
+    prev = g.Close.shift(1).fillna(g.Close)
+    if "Previous" in g:
+        prev = g.Previous.where(g.Previous > 0).fillna(prev)
+    op = g.OpenPrice.where(g.OpenPrice > 0).fillna(prev) if "OpenPrice" in g else prev
+    op = op.clip(lower=g.Low, upper=g.High)
+    candles = [{"time": d, "open": float(o), "high": float(h), "low": float(l), "close": float(c)}
+               for d, o, h, l, c in zip(dates, op, g.High, g.Low, g.Close)]
+    nf, c = g.nf, g.Close
+    ff = nf.cumsum()
+    lines = {"FF": _ser(dates, ff)}
+    daily = {"FF": _ser(dates, nf)}
+    totals = {"FF": float(nf.sum())}
+    corr = {"FF": float(ff.corr(c) * 10)}
+    if broker is not None:
+        bd = [d for d in dates if d >= broker.index.min()]
+        raw = broker.reindex(bd)
+        b = raw.fillna(0)
+        cb = pd.Series(c.values[-len(bd):], index=bd)
+        for k in GROUPS:
+            cum = b[k].cumsum()
+            lines[k] = _ser(bd, cum.where(raw[k].notna()))
+            daily[k] = _ser(bd, raw[k])
+            totals[k] = float(b[k].sum())
+            corr[k] = float(np.nan_to_num(cum.corr(cb)) * 10)
+    up = c.diff() > 0
+    stats = {}
+    for n in (50, 100, 200):
+        w = slice(-min(n, len(g)), None)
+        inflow = (nf.iloc[w] > 0)
+        k = int(inflow.sum())
+        stats[n] = {"inflow": k, "pct": round(float((inflow & up.iloc[w]).sum() / k * 100), 0) if k else 0,
+                    "n": int(min(n, len(g)))}
+    streak, sign = 0, np.sign(nf.iloc[-1])
+    for v in nf[::-1]:
+        if np.sign(v) != sign or v == 0:
+            break
+        streak += 1
+    std = nf.iloc[:-1].std()
+    z = (nf.iloc[-1] - nf.iloc[:-1].mean()) / std if std else 0
+    hl = []
+    if streak >= 3:
+        hl.append(f"Foreign {'Inflow' if sign > 0 else 'Outflow'} {streak} hari berturut-turut")
+    if z >= 2.5:
+        hl.append(f"Inflow ekstrem hari ini (z={z:.1f})")
+    elif z <= -2.5:
+        hl.append(f"Outflow ekstrem hari ini (z={z:.1f})")
+    if nf.iloc[-1] > 0 and nf.tail(20).sum() < 0 and z > 1:
+        hl.append("Inflow signifikan dalam fase distribusi")
+    if nf.iloc[-1] < 0 and nf.tail(20).sum() > 0 and z < -1:
+        hl.append("Outflow signifikan dalam fase akumulasi")
+    if c.iloc[-1] <= c.tail(20).min() * 1.02 and nf.tail(20).sum() > 0:
+        hl.append("Divergensi: harga di low 20H, asing akumulasi 20H")
+    if broker is not None and len(broker) >= 5:
+        b5 = broker.tail(5).sum()
+        if b5.FOREIGN_CO > 0 > b5.KORBAN:
+            hl.append("Foreign & Co akumulasi, Korban distribusi (5H)")
+        elif b5.FOREIGN_CO < 0 < b5.KORBAN:
+            hl.append("Foreign & Co distribusi ke Korban (5H)")
+        if b5.BATALION_XL > 0 > b5.FOREIGN_CO:
+            hl.append("Batalion XL menampung jualan Foreign & Co (5H)")
+    if broker is not None and (miss := len(bd) - len(broker)) > 0:
+        hl.append(f"⚠ Data broker Stockbit kosong {miss} dari {len(bd)} hari — garis broker belum lengkap (refresh untuk coba lagi)")
+    ffs = g.WeightForIndex.iloc[-1] or g.ListedShares.iloc[-1]
+    last = g.iloc[-1]
+    nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
+    fund = fund_data(sym, fetch=fetch_fund)
+    wh = why_how(g, broker, nets or None, fund)
+    return {
+        "sym": sym, "asof": dates[-1], "start": dates[0],
+        "price": float(last.Close), "chg": float((last.Close / prev.iloc[-1] - 1) * 100),
+        "candles": candles, "lines": lines, "daily": daily,
+        "fp": _ser(dates, g.fp, 1), "fbs": _ser(dates, g.fbs, 1),
+        "vol": _ser(dates, g.Volume / 1e6, 2), "freq": _ser(dates, g.Frequency, 0), "totals": totals, "corr": corr, "stats": stats, "highlights": hl,
+        "nf": [{"time": d, "value": round(float(v), 2), "color": "#f97316" if v >= 0 else "#dc2626"}
+               for d, v in zip(dates, nf)],
+        "value": _ser(dates, g.Value / 1e9, 1),
+        "info": {"fp": float(g.fp.tail(20).mean()), "fbs": float(g.fbs.tail(5).mean()),
+                 "own": float(g.nf_sh.sum() / ffs * 100) if ffs else 0, "corr_ff": corr["FF"],
+                 "value": float(last.Value / 1e9), "nf_last": float(nf.iloc[-1]),
+                 "phase": "Akumulasi" if nf.tail(5).sum() > 0 else "Distribution"},
+        "broker": broker is not None, "broker_start": bd[0] if broker is not None else None,
+        "fund": fund, "why_how": wh,
+    }
+
+
+def explorer_data(df: pd.DataFrame) -> dict:
+    rows = []
+    for s, g in df.groupby("StockCode"):
+        g = g.sort_values("Date")
+        if len(g) < 21:
+            continue
+        nf, c, v = g.nf.values, g.Close.values, g.Value.values / 1e9
+        ch = lambda k: float((c[-1] / c[-k - 1] - 1) * 100) if c[-k - 1] else 0  # noqa: E731
+        sm = lambda k: float(nf[-k:].sum())  # noqa: E731
+        fp = float(g.fp.tail(20).mean())
+        rows.append({
+            "code": s, "close": float(c[-1]), "fp": round(fp, 1),
+            "power": "HFP" if fp >= 45 else "MFP" if fp >= 25 else "LFP",
+            "avg10": round(float(v[-10:].mean()), 1),
+            **{f"nf{k}": round(sm(k), 2) for k in (1, 2, 5, 20)},
+            **{f"chg{k}": round(ch(k), 2) for k in (1, 2, 5, 20)},
+            **{f"ratio{k}": round(sm(k) / v[-k:].sum() * 100, 2) if v[-k:].sum() else 0 for k in (1, 2, 5, 20)},
+            "in5": int((nf[-5:] > 0).sum()), "spark": [round(float(x), 2) for x in nf[-20:]],
+        })
+    return {"asof": df.Date.max().strftime("%Y-%m-%d"), "n": len(rows), "rows": rows}
+
+
+def html_of(template: str, data: dict) -> str:
+    html = (HERE / "templates" / template).read_text(encoding="utf-8")
+    return html.replace("/*__DATA__*/null", json.dumps(data, default=float))
+
+
+def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
+    import threading
+    import webbrowser
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    tickers = sorted(df.StockCode.unique())
+    dates = sorted(df.Date.dt.strftime("%Y-%m-%d").unique())
+    explorer = explorer_data(df)
+    lock = threading.Lock()
+    import queue
+    jobs: dict[str, dict] = {}
+    q: queue.Queue = queue.Queue()
+
+    def worker():
+        while True:
+            sym, ds = q.get()
+            j = jobs[sym]
+            j["state"] = "running"
+
+            def tick():
+                j["done"] += 1
+            with lock:
+                left = broker_fetch(sym, ds, workers=1, progress=tick)
+            j.update(state="done", failed=len(left), ts=time.time())
+            print(f"[broker] {sym} selesai, gagal {len(left)} hari", flush=True)
+
+    threading.Thread(target=worker, daemon=True).start()
+    _mmdx: list = []
+
+    def mmdx():
+        if not _mmdx:
+            import mmd
+            _mmdx.append(mmd.Explorer(df))
+        return _mmdx[0]
+
+    def enqueue(sym, ds):
+        miss = broker_missing(sym, ds)
+        j = jobs.get(sym)
+        if not miss:
+            return 0
+        if j and j["state"] == "done" and time.time() - j["ts"] < 600:
+            return 0
+        if not (j and j["state"] in ("queued", "running")):
+            jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time()}
+            q.put((sym, ds))
+        return len(miss)
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def send(self, code, body, ctype="text/html; charset=utf-8"):
+            b = body.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self):
+            path = self.path.split("?")[0].strip("/")
+            if path in ("", "explorer"):
+                return self.send(200, html_of("explorer.html", explorer))
+            if path.startswith("chart/"):
+                sym = path[6:].upper()
+                if sym not in tickers:
+                    return self.send(404, f"<body style='background:#0f1115;color:#ddd;font:16px sans-serif;padding:40px'>"
+                                          f"Ticker <b>{sym}</b> tidak ada di data IDX. <a href='/' style='color:#60a5fa'>Kembali</a></body>")
+                bds = dates[-broker_days:] if broker_days else []
+                pending = enqueue(sym, bds) if bds else 0
+                broker = broker_daily(sym, bds, fetch=False) if bds else None
+                try:
+                    data = chart_data(df, sym, broker)
+                except SystemExit as e:
+                    return self.send(422, str(e), "text/plain; charset=utf-8")
+                data["tickers"] = tickers
+                data["broker_pending"] = pending
+                print(f"[serve] chart {sym}", flush=True)
+                return self.send(200, html_of("chart.html", data))
+            if path.startswith("status/"):
+                sym = path[7:].upper()
+                j = dict(jobs.get(sym) or {"state": "none"})
+                qd = self.path.partition("days=")[2].split("&")[0]
+                nd = int(qd) if qd.isdigit() else broker_days
+                j["missing"] = len(broker_missing(sym, dates[-nd:])) if nd else 0
+                return self.send(200, json.dumps(j), "application/json")
+            if path.startswith("why/"):
+                sym = path[4:].upper()
+                if sym not in tickers:
+                    return self.send(404, json.dumps({"error": "not found"}), "application/json")
+                g = df[df.StockCode == sym].sort_values("Date").reset_index(drop=True)
+                bds = dates[-broker_days:] if broker_days else []
+                broker = broker_daily(sym, bds, fetch=False) if bds else None
+                nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
+                fund = fund_data(sym, fetch=True)
+                wh = why_how(g, broker, nets or None, fund)
+                return self.send(200, json.dumps({"fund": fund, "why_how": wh}, default=float), "application/json")
+            if path.startswith("mmd/"):
+                import mmd
+                sym = path[4:].upper()
+                if sym not in tickers:
+                    return self.send(404, f"Ticker {sym} tidak ada di data IDX", "text/plain; charset=utf-8")
+                ds = dates[-mmd.DAYS:]
+                pending = enqueue(sym, [d for d in ds if d >= mmd.fetch_floor()])
+                nets = {d: n for d in ds if (n := _cached(sym, d))}
+                try:
+                    data = mmd.mmd_data(df, sym, nets or None)
+                except SystemExit as e:
+                    return self.send(422, str(e), "text/plain; charset=utf-8")
+                data["tickers"] = tickers
+                data["broker_pending"] = pending
+                data["fetch_days"] = sum(d >= mmd.fetch_floor() for d in ds)
+                print(f"[serve] mmd {sym}", flush=True)
+                return self.send(200, html_of("mmd.html", data))
+            if path == "mmd-explorer":
+                return self.send(200, html_of("mmd_explorer.html", {**mmdx().meta(), "tickers": tickers}))
+            if path == "mmdx":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                j = mmdx().start(p)
+                body = {k: j.get(k) for k in ("state", "done", "total", "failed", "error", "a", "b")}
+                if j["state"] == "done":
+                    body["rows"] = j["rows"]
+                return self.send(200, json.dumps(body, default=float), "application/json")
+            self.send(404, "not found", "text/plain")
+
+    url = f"http://127.0.0.1:{port}/"
+    print(f"Foreign Flow Pro server: {url}  (chart: {url}chart/BMRI) — Ctrl+C untuk berhenti", flush=True)
+    if open_it:
+        webbrowser.open(url)
+    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+
+
+def render(template: str, data: dict, name: str, open_it: bool) -> Path:
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / name
+    out.write_text(html_of(template, data), encoding="utf-8")
+    if open_it:
+        os.startfile(out)  # noqa: S606
+    return out

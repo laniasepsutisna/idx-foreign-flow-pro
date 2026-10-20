@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Foreign Flow Stock Explorer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1115;--panel:#161a21;--line:#262b35;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#2563eb;color-scheme:dark}
+*{box-sizing:border-box}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--mut)}::-webkit-scrollbar-corner{background:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px}
+h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:4px}.tab{padding:6px 14px;border-radius:6px;cursor:pointer;color:var(--mut)}.tab.on{background:var(--panel);color:var(--txt)}
+.wrap{display:flex;height:calc(100vh - 58px)}
+aside{width:300px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:14px}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 8px}
+.p{padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;cursor:pointer}
+.p:hover{background:#1d222b}.p.on{border-color:var(--acc);background:#172033}
+.p small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+main{flex:1;overflow:auto;padding:0 16px 16px}
+.bar{position:sticky;top:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;align-items:center;z-index:2}
+input,select{background:#0f1115;border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:5px 7px}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:52px;background:var(--panel);text-align:right;padding:8px;
+  font-size:11px;color:var(--mut);cursor:pointer;user-select:none;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-weight:700}
+.badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.HFP{background:#166534}.MFP{background:#854d0e}.LFP{background:#334155}
+.f{display:grid;grid-template-columns:1fr 70px 80px;gap:5px;margin-bottom:6px;align-items:center}
+.btn{background:var(--acc);border:0;color:#fff;padding:6px 12px;border-radius:5px;cursor:pointer}
+.cmd{font-family:Consolas,monospace;font-size:11px;color:var(--mut);background:#0b0d11;padding:6px;border-radius:4px;margin-top:6px;word-break:break-all}
+</style>
+</head>
+<body>
+<header><h1>Stock Explorer</h1>
+  <div class="tabs"><div class="tab on" data-t="basic">Basic Explorer</div><div class="tab" data-t="custom">Custom Search</div><a class="tab" href="/mmd-explorer" style="text-decoration:none">MM Detector Explorer</a></div>
+  <div class="sub" id="meta" style="margin-left:auto"></div></header>
+<div class="wrap">
+<aside>
+  <div id="basic">
+    <h3>Basic Search</h3><div id="presets"></div>
+    <h3>Market Report</h3><div id="reports"></div>
+  </div>
+  <div id="custom" style="display:none">
+    <h3>Filter (Rp miliar / persen)</h3>
+    <div id="fields"></div>
+    <div class="f"><span>Foreign Power</span><select id="c_power" style="grid-column:span 2"><option value="">Semua</option><option>HFP</option><option value="HM">HFP + MFP</option></select></div>
+    <button class="btn" id="apply">Terapkan</button>
+  </div>
+  <h3>Detail chart</h3>
+  <div class="sub">Klik ticker untuk menyalin command chart:</div>
+  <div class="cmd" id="cmd">—</div>
+</aside>
+<main>
+  <div class="bar"><input id="q" placeholder="Cari ticker…" style="width:160px"><span class="sub" id="desc"></span>
+    <span style="margin-left:auto" class="sub" id="count"></span></div>
+  <table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
+</main>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const $ = id=>document.getElementById(id);
+const fmt=(v,d=1)=>(v>0?'+':'')+v.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cls=v=>v>=0?'up':'dn';
+$('meta').textContent = `Data IDX s/d ${D.asof} · ${D.n} saham`;
+const HM = r=>r.power!=='LFP';
+const PRESETS = [
+  {id:'hfp',n:'HFP',d:'High Foreign Power (FP 20H ≥ 45%), inflow 5H',f:r=>r.power==='HFP'&&r.nf5>0,k:5,s:'nf5'},
+  {id:'in1',n:'Inflow Hari Ini > 50 M',d:'NF hari ini > Rp50 M',f:r=>r.nf1>50,k:1,s:'nf1'},
+  {id:'w2',n:'Inflow 1 Minggu & Harga Naik < 2%',d:'NF 5H > 0, perubahan 5H < 2%, power M/H, avg val > 20 M',f:r=>r.nf5>0&&r.chg5<2&&HM(r)&&r.avg10>20,k:5,s:'nf5'},
+  {id:'d2',n:'Inflow 2 Hari > 100 M',d:'Akumulasi NF 2H > Rp100 M',f:r=>r.nf2>100,k:2,s:'nf2'},
+  {id:'d2f',n:'Inflow 2 Hari & Harga Tidak Naik',d:'NF 2H > 0, harga 2H ≤ 0%, power M/H, avg val 10H > 35 M',f:r=>r.nf2>0&&r.chg2<=0&&HM(r)&&r.avg10>35,k:2,s:'nf2'},
+  {id:'x3',n:'Inflow 3x dalam 5 hari terakhir',d:'≥3 hari inflow dari 5H, NF 5H > 0, avg val > 10 M',f:r=>r.in5>=3&&r.nf5>0&&r.avg10>10,k:5,s:'nf5'},
+  {id:'m1',n:'Inflow 1 Bulan & Harga Naik < 6%',d:'NF 20H > 0, harga 20H < 6%, power M/H, avg val > 20 M',f:r=>r.nf20>0&&r.chg20<6&&HM(r)&&r.avg10>20,k:20,s:'nf20'},
+];
+const REPORTS = [
+  {id:'tb',n:'Top Foreign Buy',d:'NF hari ini terbesar',f:r=>r.nf1>0,k:1,s:'nf1'},
+  {id:'ts',n:'Top Foreign Sell',d:'NF hari ini paling negatif',f:r=>r.nf1<0,k:1,s:'nf1',asc:true},
+  {id:'tg',n:'Top Gainer',d:'Avg val > 5 M',f:r=>r.avg10>5,k:1,s:'chg1'},
+  {id:'tl',n:'Top Loser',d:'Avg val > 5 M',f:r=>r.avg10>5,k:1,s:'chg1',asc:true},
+];
+const list=(arr,el)=>$(el).innerHTML=arr.map(p=>`<div class="p" data-id="${p.id}">${p.n}<small>${p.d}</small></div>`).join('');
+list(PRESETS,'presets'); list(REPORTS,'reports');
+
+let cur = PRESETS[0], sortKey=null, asc=false;
+const COLS = [['code','Ticker'],['acc','Foreign Acc (M)'],['ratio','Ratio Acc'],['spark','Trend 20H'],['chg','% Change'],
+  ['close','Close'],['avg10','Avg Trans (M)'],['fp','FP %'],['power','Badge']];
+function spark(a){const m=Math.max(...a.map(Math.abs))||1,w=4;
+  return `<svg width="${a.length*w}" height="26">${a.map((v,i)=>{const h=Math.max(1,Math.abs(v)/m*12);
+  return `<rect x="${i*w}" y="${v>=0?13-h:13}" width="${w-1}" height="${h}" fill="${v>=0?'#22c55e':'#ef4444'}"/>`}).join('')}<line x1="0" x2="${a.length*w}" y1="13" y2="13" stroke="#334155"/></svg>`}
+function rows(){
+  const k=cur.k, q=$('q').value.trim().toUpperCase();
+  let r = D.rows.filter(cur.f).filter(x=>!q||x.code.includes(q))
+    .map(x=>({...x,acc:x['nf'+k],ratio:x['ratio'+k],chg:x['chg'+k]}));
+  const key = sortKey||cur.s, dir = sortKey?(asc?1:-1):(cur.asc?1:-1);
+  r.sort((a,b)=>{const A=a[key]??a.acc,B=b[key]??b.acc;return typeof A==='string'?dir*A.localeCompare(B):dir*(A-B)});
+  return r;
+}
+function draw(){
+  $('desc').textContent = cur.d + ` · periode ${cur.k}H`;
+  $('head').innerHTML = COLS.map(([k,l])=>`<th data-k="${k}">${l}${(sortKey===k)?(asc?' ▲':' ▼'):''}</th>`).join('');
+  const r = rows();
+  $('count').textContent = `${r.length} saham`;
+  $('body').innerHTML = r.slice(0,300).map(x=>`<tr><td class="tk" data-c="${x.code}" style="cursor:pointer">${x.code}</td>
+    <td class="${cls(x.acc)}">${fmt(x.acc)}</td><td class="${cls(x.ratio)}">${fmt(x.ratio,2)}%</td><td>${spark(x.spark)}</td>
+    <td class="${cls(x.chg)}">${fmt(x.chg,2)}%</td><td>${x.close.toLocaleString('id-ID')}</td><td>${x.avg10.toLocaleString('id-ID')}</td>
+    <td>${x.fp}</td><td><span class="badge ${x.power}">${x.power}</span></td></tr>`).join('');
+  document.querySelectorAll('.p').forEach(e=>e.classList.toggle('on',e.dataset.id===cur.id));
+}
+document.querySelector('aside').addEventListener('click',e=>{
+  const p=e.target.closest('.p'); if(!p)return;
+  cur=[...PRESETS,...REPORTS].find(x=>x.id===p.dataset.id); sortKey=null; draw()});
+$('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='spark')return;
+  asc = sortKey===k?!asc:false; sortKey=k; draw()});
+$('q').addEventListener('input',draw);
+const served = location.protocol.startsWith('http');
+if(served) $('cmd').textContent='Mode server: klik ticker → chart (tab baru). Ketik ticker + Enter di kotak cari → chart.';
+$('q').addEventListener('keydown',e=>{const t=$('q').value.trim().toUpperCase();
+  if(e.key==='Enter'&&served&&t) location.href='/chart/'+t});
+$('body').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;
+  if(served){window.open('/chart/'+c,'_blank');return}
+  const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)});
+document.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x===t));
+  $('basic').style.display=t.dataset.t==='basic'?'':'none'; $('custom').style.display=t.dataset.t==='custom'?'':'none'});
+
+const F=[['nf','Foreign Acc ≥',0],['chgmin','% Change ≥',''],['chgmax','% Change ≤',''],['avg10','Avg val 10H ≥',10],['in5','Hari inflow (5H) ≥','']];
+$('fields').innerHTML = `<div class="f"><span>Periode</span><select id="c_k" style="grid-column:span 2"><option>1</option><option selected>2</option><option>5</option><option>20</option></select></div>`
+  + F.map(([k,l,v])=>`<div class="f"><span>${l}</span><input id="c_${k}" type="number" value="${v}" style="grid-column:span 2"></div>`).join('');
+$('apply').onclick=()=>{
+  const k=+$('c_k').value, g=id=>$('c_'+id).value, n=id=>g(id)===''?null:+g(id), pw=g('power');
+  cur={id:'custom',n:'Custom',k,s:'nf'+k,d:'Custom search',f:r=>
+    (n('nf')===null||r['nf'+k]>=n('nf'))&&(n('chgmin')===null||r['chg'+k]>=n('chgmin'))&&(n('chgmax')===null||r['chg'+k]<=n('chgmax'))
+    &&(n('avg10')===null||r.avg10>=n('avg10'))&&(n('in5')===null||r.in5>=n('in5'))&&(!pw||(pw==='HM'?HM(r):r.power===pw))};
+  sortKey=null; draw()};
+draw();
+</script>
+</body>
+</html>

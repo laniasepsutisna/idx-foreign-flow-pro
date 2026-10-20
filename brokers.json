@@ -1,0 +1,9 @@
+{
+  "_note": "Kelompok broker heuristik. Sesuaikan dengan materi Workshop Foreign Flow; kode broker != identitas pasti investor.",
+  "FOREIGN": ["AK", "BK", "ZP", "KZ", "RX", "YU", "DP", "GW", "CS", "ML", "CG", "MS", "DB", "BQ", "AG", "TP"],
+  "PARTNER": ["CC", "NI", "OD", "DX", "LG", "SQ", "KI", "AZ", "DH", "HP", "IF"],
+  "KORBAN": ["YP", "PD", "XC", "CP", "EP", "SS", "GR", "XA"],
+  "BATALION_XL": ["XL"],
+  "SEMI_RITEL": ["KK", "NF", "DR", "AI", "BB", "MG", "RF", "PP"],
+  "MMD_RETAIL": ["XL", "YP", "PD", "XC", "NI", "KK", "EP", "DH"]
+}
