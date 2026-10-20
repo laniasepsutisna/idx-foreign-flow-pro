@@ -8,7 +8,14 @@
 :root{--bg:#0f1115;--panel:#161a21;--line:#262b35;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#2563eb;color-scheme:dark}
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--mut)}::-webkit-scrollbar-corner{background:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif}
+body.light{--bg:#ffffff;--panel:#f5f6f8;--line:#e2e5ea;--txt:#1f2937;--mut:#6b7280;color-scheme:light}
+body.light input,body.light select,body.light .cmd{background:#fff!important}body.light .p:hover,body.light tr:hover td{background:#eef1f5}body.light .p.on{background:#e8efff}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif;padding-left:52px}
+.rail{position:fixed;left:0;top:0;bottom:0;width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;z-index:10}
+.rail .logo{width:34px;height:34px;border-radius:6px;background:#f97316;color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
+.ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:#2563eb;border-color:#2563eb;color:#fff}.ri svg{width:17px;height:17px}
+.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
 header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px}
 h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
 .tabs{display:flex;gap:4px}.tab{padding:6px 14px;border-radius:6px;cursor:pointer;color:var(--mut)}.tab.on{background:var(--panel);color:var(--txt)}
@@ -33,8 +40,17 @@ tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-
 </style>
 </head>
 <body>
+<nav class="rail" id="rail">
+  <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ri on" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
+  <a class="ri" id="navMMD" href="/mmd/BBRI" title="MM Detector Pro (Bandarmologi)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></a>
+  <a class="ri" href="/mmd-explorer" title="Screener &amp; Radar Bandarmologi (Pro Max)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13l2-2.5 2 1.5 2.5-3.5"/></svg></a>
+  <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
+  <hr>
+  <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</nav>
 <header><h1>Stock Explorer</h1>
-  <div class="tabs"><div class="tab on" data-t="basic">Basic Explorer</div><div class="tab" data-t="custom">Custom Search</div><a class="tab" href="/mmd-explorer" style="text-decoration:none">MM Detector Explorer</a><a class="tab" href="/own" style="text-decoration:none">BEI 1 Persen</a></div>
+  <div class="tabs"><div class="tab on" data-t="basic">Basic Explorer</div><div class="tab" data-t="custom">Custom Search</div><div class="tab" id="ffchart" title="Buka chart foreign flow (ticker di kotak cari / baris teratas)">Foreign Flow Chart</div><a class="tab" href="/mmd-explorer" style="text-decoration:none">MM Detector Explorer</a><a class="tab" href="/own" style="text-decoration:none">BEI 1 Persen</a></div>
   <div class="sub" id="meta" style="margin-left:auto"></div></header>
 <div class="wrap">
 <aside>
@@ -115,12 +131,21 @@ $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='sp
   asc = sortKey===k?!asc:false; sortKey=k; draw()});
 $('q').addEventListener('input',draw);
 const served = location.protocol.startsWith('http');
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
+applyTheme(localStorage.ffDark!=='0');
+$('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
+$('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
+if(!served){$('rail').style.display='none';document.body.style.paddingLeft='0'}
 if(served) $('cmd').textContent='Mode server: klik ticker atau ketik ticker + Enter di kotak cari → buka chart.';
 $('q').addEventListener('keydown',e=>{const t=$('q').value.trim().toUpperCase();
   if(e.key==='Enter'&&served&&t) location.href='/chart/'+t});
 $('body').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;
   if(served){location.href='/chart/'+c;return}
   const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)});
+$('ffchart').onclick=()=>{
+  const c=$('q').value.trim().toUpperCase()||rows()[0]?.code; if(!c)return;
+  if(served){location.href='/chart/'+c;return}
+  const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)};
 document.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x===t));
   $('basic').style.display=t.dataset.t==='basic'?'':'none'; $('custom').style.display=t.dataset.t==='custom'?'':'none'});

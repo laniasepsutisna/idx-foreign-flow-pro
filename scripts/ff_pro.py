@@ -397,8 +397,31 @@ def cmd_own(a):
 
 
 def cmd_serve(a):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
     import ff_charts as fc
-    fc.serve(load_idx(a.days), a.broker_days, a.port, not a.no_open)
+
+    class Loading(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            b = ("<meta http-equiv='refresh' content='5'><body style='background:#0f1115;color:#ddd;"
+                 "font:16px sans-serif;padding:40px'>Foreign Flow Pro sedang memuat data IDX… "
+                 "halaman refresh otomatis.</body>").encode("utf-8")
+            self.send_response(503)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(b)
+
+    tmp = ThreadingHTTPServer(("127.0.0.1", a.port), Loading)
+    threading.Thread(target=tmp.serve_forever, daemon=True).start()
+    df = load_idx(a.days)
+    tmp.shutdown()
+    tmp.server_close()
+    fc.serve(df, a.broker_days, a.port, not a.no_open)
 
 
 def cmd_chart(a):
