@@ -72,7 +72,7 @@ def mlabel(ym: str) -> str:
     return f"{BLN_ID[int(ym[4:6])]} {ym[:4]}"
 
 
-# ---------- download & parse (cache %LOCALAPPDATA%\ff-pro\own\) ----------
+# ---------- download & parse (cache data\own\) ----------
 class Src:
     def __init__(self):
         self.s = None

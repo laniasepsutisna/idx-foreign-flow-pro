@@ -270,7 +270,7 @@ async function pStock(code){
       {k:'l',l:'Lokal',f:x=>pct(x.l)},{k:'f',l:'Asing',f:x=>pct(x.f)},{l:'',a:'l',f:x=>stackbar([{v:x.l,c:'var(--c-lnr)',l:'Lokal'},{v:x.f,c:'var(--c-fn)',l:'Asing'}])}],tyr)}</div></div>
   <div class="card"><h3>Tren Bulanan</h3><div class="tw" style="margin-top:8px">${table('t_tr',[{k:'m',l:'Bulan',a:'l'},{k:'f',l:'% Foreign',f:x=>pct(x.f)},{k:'fn',l:'% F. Named',f:x=>pct(x.fn)},{k:'hid',l:'% F. Hidden',f:x=>pct(x.hid)},{k:'ret',l:'% Retail',f:x=>pct(x.ret)},{k:'big',l:'% Big ≥1%',f:x=>pct(x.big)}],T.slice().reverse())}</div></div></div>
   <div class="card"><h3>Transaksi Big Player (≥5%) <small>harian · ${esc(d.feed)}</small></h3><div class="tw" style="margin-top:8px">${trxTable('t_st',d.trx,true)}</div></div>
-  <div class="foot"><span>📅 Data KSEI per ${d.m1}</span><span>⚠️ Lot = saham scripless + scrip; % kepemilikan dari total saham tercatat</span></div>`}
+  <div class="foot"><span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Data KSEI per ${d.m1}</span><span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg> Lot = saham scripless + scrip; % kepemilikan dari total saham tercatat</span></div>`}
 
 function trxTable(id,rows,inv){
   const cols=[{k:'d',l:'Tanggal',a:'l',f:x=>new Date(x.d).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})},

@@ -44,7 +44,7 @@ th{color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;text
 .b-acc{background:#166534;color:#fff}.b-dist{background:#991b1b;color:#fff}.b-neu{background:#334155;color:#fff}
 .mb{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700}
 .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
-.sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:10px}
+.sec{border-top:1px solid var(--line);padding:12px 2px 2px;margin-top:12px}
 .tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--in);border:1px solid var(--line);color:var(--mut)}
 .tag.bd{border-color:var(--dn);color:var(--dn);border-radius:10px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -53,10 +53,10 @@ th{color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;text
 .note{color:var(--mut);font-size:11px;margin-top:10px}
 .hist{display:grid;grid-template-columns:70px repeat(3,1fr);gap:8px 6px;align-items:center;text-align:center;margin-top:6px}
 .hist small{color:var(--mut);font-size:10px;display:block;margin-bottom:3px}.hist .badge{min-width:0;width:100%}.hist .lbl{text-align:left;color:var(--mut)}
-.comm{background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px 10px}.comm p{margin:0 0 6px}.comm p:last-child{margin:0}
+.comm{background:var(--in);border-radius:6px;padding:8px 10px}.comm p{margin:0 0 6px}.comm p:last-child{margin:0}
 .wh-sec{margin-bottom:8px}.wh-sec .wt{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:3px}
 .wh-sec ul{margin:0;padding:0 0 0 16px}.wh-sec li{margin:4px 0;font-size:12px;line-height:1.42}.wh-sec li::marker{color:var(--acc)}
-.wh-act{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:6px 8px;margin-top:6px;font-size:11.5px}
+.wh-act{background:var(--panel);border-left:3px solid var(--acc);border-radius:4px;padding:6px 8px;margin-top:6px;font-size:11.5px}
 #quick td,#quick th{text-align:center;padding:5px 4px}#quick .badge{min-width:86px}#quick tr[data-i]{cursor:pointer}#quick tr[data-i]:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}
 .pro{font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle;margin-left:6px}
 input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
@@ -80,7 +80,7 @@ input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
       <form id="search" class="fld"><small>Input</small><input id="tk" list="tklist" autocomplete="off" style="width:110px;text-transform:uppercase"><datalist id="tklist"></datalist></form>
       <div class="fld"><small>Start</small><input type="date" id="from"></div>
       <div class="fld"><small>End</small><input type="date" id="to"></div>
-      <button class="btn" id="quickBtn" title="Quick Analysis: deteksi otomatis periode swing harga">⚡ Quick</button>
+      <button class="btn" id="quickBtn" title="Quick Analysis: deteksi otomatis periode swing harga"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg> Quick</button>
       <div class="row" id="presets"></div>
       <button class="btn" id="pick" title="Klik 2 tanggal di chart">Pilih di chart</button>
       <div style="flex:1"></div>
@@ -105,7 +105,7 @@ input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
   <div id="tab-res">
     <table class="res" id="res"></table>
     <div class="sec" id="histSec"><h3 id="histHd" style="cursor:pointer;display:flex;align-items:center">Historical<span class="mut" id="histArr" style="margin-left:auto">▾</span></h3><div class="hist" id="hist"></div></div>
-    <div class="sec" id="whSec"><h3 id="whHd" style="cursor:pointer;display:flex;align-items:center">💡 Why &amp; How — Alasan Akumulasi / Distribusi <span class="pro">PRO</span><span class="mut" id="whArr" style="margin-left:auto">▾</span></h3><div class="comm" id="whyHow"></div></div>
+    <div class="sec" id="whSec"><h3 id="whHd" style="cursor:pointer;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg>Why &amp; How — Alasan Akumulasi / Distribusi <span class="pro">PRO</span><span class="mut" id="whArr" style="margin-left:auto">▾</span></h3><div class="comm" id="whyHow"></div></div>
     <div class="sec" id="commSec"><h3 id="commHd" style="cursor:pointer;display:flex;align-items:center">AI Commentary<span class="mut" id="commArr" style="margin-left:auto">▾</span></h3><div class="comm" id="comm"></div></div>
   </div>
   <div id="tab-det" style="display:none">

@@ -59,9 +59,9 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 .info div{flex:1;padding:5px 10px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden}.info div:last-child{border:0}
 .info small{display:block;color:var(--mut);font-size:11px}.info b{font-size:14px}
 .badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
-.vd{display:flex;align-items:center;gap:6px;width:100%;padding:5px 10px;border-radius:6px;color:#fff;margin-bottom:5px;line-height:1.25}
-.vd-h{font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
-.vd-a{font-size:10px;font-weight:500;opacity:.92}
+.vd{display:flex;flex-direction:column;gap:1px;width:100%;padding:6px 10px;border-radius:6px;color:#fff;margin-bottom:5px;line-height:1.3}
+.vd-h{font-size:11.5px;font-weight:700;letter-spacing:.2px}
+.vd-a{font-size:10.5px;font-weight:500;opacity:.85}
 #hlbox{width:340px;background:var(--panel);border-left:1px solid var(--line);border-right:0;padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;flex-shrink:0;transition:width .18s ease}
 #hlbox .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-weight:600;border-bottom:1px solid var(--line);user-select:none;white-space:nowrap}
 #hlbox .cnt{background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:11px;flex-shrink:0}
@@ -160,7 +160,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
   <header>
     <form id="search" class="row">
       <input id="tk" type="text" list="tklist" placeholder="Cari ticker… (Enter)" autocomplete="off">
-      <datalist id="tklist"></datalist><a href="/" id="home" class="btn">Explorer</a><a id="toMMD" class="btn">MM Detector</a><button type="button" id="btnWhy" class="btn" title="Lihat alasan Akumulasi/Distribusi (Why & How)">💡 Why &amp; How</button>
+      <datalist id="tklist"></datalist><a href="/" id="home" class="btn">Explorer</a><a id="toMMD" class="btn">MM Detector</a><button type="button" id="btnWhy" class="btn" title="Lihat alasan Akumulasi/Distribusi (Why & How)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg> Why &amp; How</button>
     </form>
     <div class="row" id="range"></div>
     <div id="legend"></div>
@@ -174,7 +174,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 </main>
 <aside id="hlbox">
   <div class="hd" id="hlhd" title="Klik untuk Collapse / Expand Sidebar Kanan"><span style="color:var(--acc)">●</span><span id="hlTitle">Highlight &amp; Alasan Flow</span> <span class="cnt" id="hlc"></span><span class="sub arr" id="hlArr">❯</span></div>
-  <div class="htabs"><button data-ht="wh" class="on">💡 Why &amp; How</button><button data-ht="hl">Highlight</button><button data-ht="val">Valuasi 5Y</button></div>
+  <div class="htabs"><button data-ht="wh" class="on"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg> Why &amp; How</button><button data-ht="hl">Highlight</button><button data-ht="val">Valuasi 5Y</button></div>
   <div class="hbody">
     <div id="ht-wh"></div>
     <ul id="hl" style="display:none"></ul>
@@ -421,7 +421,7 @@ function renderWhyHow(){
   if(W){
     const bcls=W.tone==='acc'?'b-acc':W.tone==='dist'?'b-dist':'b-neu';
     const [vh,...vr]=W.verdict.replace(/\s*\(BANDARMOLOGI\)/gi,'').split(' — '), va=vr.join(' — ');
-    $('ht-wh').innerHTML=`<div class="vd ${bcls}"><span class="vd-h">${vh}</span>${va?`<span class="vd-a">→ ${va}</span>`:''}</div>${F&&F.name?`<div class="sub" style="margin:-2px 0 8px">${F.name}</div>`:''}`
+    $('ht-wh').innerHTML=`<div class="vd ${bcls}"><span class="vd-h">${vh}</span>${va?`<span class="vd-a">${va}</span>`:''}</div>${F&&F.name?`<div class="sub" style="margin:-2px 0 8px">${F.name}</div>`:''}`
       +`<div class="wh-sec"><div class="wt">Why · Fundamental &amp; Valuasi</div><ul>${W.why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
       +`<div class="wh-sec"><div class="wt">How · Bandar, Broker &amp; VSA</div><ul>${W.how.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
       +`<div class="wh-act">${W.action}</div>`;
@@ -498,7 +498,7 @@ if(localStorage.ffDark==='0'){$('dark').checked=false;$('dark').dispatchEvent(ne
 const served=location.protocol.startsWith('http')&&location.pathname.startsWith('/chart/');
 $('tklist').innerHTML=(D.tickers||[]).map(t=>`<option value="${t}">`).join('');
 if(!served){$('home').style.display='none';$('toMMD').style.display='none'}
-$('toMMD').href='/mmd/'+D.sym;
+$('toMMD').href='/mmd/'+D.sym+(D.mmd?`?from=${D.mmd.from}&to=${D.mmd.to}`:'');
 $('navMMD').href='/mmd/'+D.sym;
 $('railTheme').onclick=()=>{$('dark').checked=!$('dark').checked;$('dark').dispatchEvent(new Event('change'))};
 if(!served)$('rail').style.display='none';
@@ -537,8 +537,9 @@ if(served&&D.broker_pending>0){
   const poll=async()=>{
     try{const s=await (await fetch('/status/'+D.sym,{cache:'no-store'})).json();
       const got=total-s.missing;
-      b.innerHTML=`⏳ Mengambil data broker Stockbit di background: ${got}/${total} hari${s.state==='queued'?' (antre)':''} · kuota Stockbit ±3 hari/menit, sisa ~${Math.ceil(s.missing/3)} menit — chart refresh otomatis saat selesai`;
-      if(s.missing===0||s.state==='done'){b.innerHTML+= ' ✓';setTimeout(()=>location.reload(),600);return}
+      b.style.whiteSpace='nowrap';
+      b.innerHTML=`⏳ Broker Stockbit ${got}/${total} hari${s.state==='queued'?' (antre)':''} · ~${Math.ceil(s.missing/3)} mnt lagi · auto-refresh`;
+      if(s.missing===0||s.state==='done'){b.innerHTML=`✓ Broker Stockbit ${total}/${total} hari · memuat ulang…`;setTimeout(()=>location.reload(),600);return}
     }catch(e){b.textContent='Gagal cek status broker'}
     setTimeout(poll,4000)};
   poll();

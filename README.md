@@ -98,7 +98,7 @@ Tanpa token, semua fitur berbasis data IDX tetap berjalan; bagian broker ditanda
 
 Catatan Stockbit:
 
-- Akun hanya melayani ±3 bulan terakhir; hari yang lebih lama kosong kecuali sudah ada di cache.
+- Histori ≥6 bulan tersedia; hari kosong biasanya karena kuota per menit habis — diulang otomatis saat halaman dibuka lagi.
 - Stockbit men-throttle request harian dan kadang membalas "sukses" tapi kosong. Balasan kosong tidak pernah di-cache dan dicoba lagi setelah ±10 menit.
 
 ## Cara pakai (CLI)
@@ -151,7 +151,7 @@ Cara baca: Korban net **beli** besar + Foreign & Co net **jual** = distribusi ke
 ### `chart` — chart interaktif HTML
 
 ```powershell
-& $py $s chart --symbol BMRI --days 120 --broker-days 60
+& $py $s chart --symbol BMRI --days 120
 & $py $s chart --symbol BMRI --no-open        # buat file tanpa membuka browser
 ```
 
@@ -159,7 +159,7 @@ Cara baca: Korban net **beli** besar + Foreign & Co net **jual** = distribusi ke
 |---|---|---|
 | `--symbol` | wajib | Ticker |
 | `--days` | 120 | Hari data harga & foreign flow |
-| `--broker-days` | 60 | Hari data broker (0 = tanpa garis broker) |
+| `--broker-days` | = `--days` | Hari data broker, default sama dengan Foreign Flow (0 = tanpa garis broker) |
 | `--no-open` | – | Jangan buka browser otomatis |
 
 Ringkasan JSON juga dicetak ke stdout (berguna untuk narasi laporan).
@@ -175,13 +175,13 @@ Berisi preset (HFP, Inflow Hari Ini > 50 M, Inflow 1 Minggu & Harga < 2%, Inflow
 ### `serve` — server lokal
 
 ```powershell
-& $py -u $s serve --days 120 --broker-days 60 --port 8765
+& $py -u $s serve --days 120 --port 8765
 ```
 
 | Opsi | Default | Keterangan |
 |---|---|---|
 | `--days` | 120 | Hari data IDX yang dimuat saat start |
-| `--broker-days` | 60 | Hari data broker |
+| `--broker-days` | = `--days` | Hari data broker, default sama dengan Foreign Flow |
 | `--port` | 8765 | Port HTTP |
 | `--no-open` | – | Jangan buka browser otomatis |
 
@@ -298,12 +298,15 @@ Bandarmologi dari broker summary Stockbit per hari. Periode dipilih lewat tangga
 
 ## Cache dan lokasi output
 
+Semua data ada di folder `data\` dalam project (ikut di-commit ke git, jadi terbawa ke mesin lain). Override lokasi dengan env `FF_PRO_DATA`.
+
 | Lokasi | Isi |
 |---|---|
-| `%LOCALAPPDATA%\ff-pro\` | Cache data IDX harian (semua saham) |
-| `%LOCALAPPDATA%\ff-pro\broker\{SYM}\` | Cache broker summary harian per saham |
-| `%LOCALAPPDATA%\ff-pro\broker_range\` | Cache rentang broker untuk Explorer Bandarmologi |
-| `%LOCALAPPDATA%\ff-pro\fund\{SYM}.json` | Cache fundamental/valuasi (24 jam) |
+| `data\` | Cache data IDX harian (semua saham) |
+| `data\own\` | Cache kepemilikan KSEI |
+| `data\broker\{SYM}\` | Cache broker summary harian per saham |
+| `data\broker_range\` | Cache rentang broker untuk Explorer Bandarmologi |
+| `data\fund\{SYM}.json` | Cache fundamental/valuasi (24 jam) |
 | `%LOCALAPPDATA%\ff-pro\server.log` | Log server |
 | `%USERPROFILE%\Documents\ff-pro\` | File HTML hasil `chart` dan `explorer` |
 

@@ -1,16 +1,17 @@
 """MM Detector Pro (versi lokal): Buyer x Seller, Retail Action, Broker Pengendali dari broker summary Stockbit.
 
 Data per hari per broker (net Rp miliar) memakai cache yang sama dengan ff_charts.broker_daily
-(%LOCALAPPDATA%/ff-pro/broker/{SYM}/{tanggal}.json). Perhitungan periode dilakukan di browser
+(data/broker/{SYM}/{tanggal}.json). Perhitungan periode dilakukan di browser
 (templates/mmd.html) supaya rentang tanggal bisa dipilih interaktif.
 
 Explorer Bandarmologi (templates/mmd_explorer.html) memakai 1 request rentang per saham
-(cache %LOCALAPPDATA%/ff-pro/broker_range/{from}_{to}/{SYM}.json) dan versi Python dari klasifikasi yang sama.
+(cache data/broker_range/{from}_{to}/{SYM}.json) dan versi Python dari klasifikasi yang sama.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import sys
 import threading
 import time
@@ -20,14 +21,10 @@ import pandas as pd
 
 import ff_charts as fc
 
-DAYS = 100
+DAYS = 250
 LV = ["Undetected", "Small", "Normal", "Big", "Massive"]
 TH_MAIN, TH_RET = [5, 20, 30, 40], [3, 10, 20, 30]
 TIERS = {"low": (0, 5), "mid": (5, 100), "high": (100, float("inf"))}
-
-
-def fetch_floor() -> str:
-    return (dt.date.today() - dt.timedelta(days=92)).isoformat()
 
 
 def _final(d: str) -> bool:
@@ -86,25 +83,36 @@ def mmd_data(df: pd.DataFrame, sym: str, nets: dict | None) -> dict:
     }
 
 
-# ---------- klasifikasi periode (mirror compute() di mmd.html, Broker Pengendali diaproksimasi) ----------
+# ---------- klasifikasi periode (mirror compute() di mmd.html) ----------
 def level(p: float, th: list[int]) -> int:
     lv = sum(abs(p) >= t for t in th)
     return lv * (1 if p > 0 else -1) if lv else 0
 
 
-def classify(net: dict[str, float], retail: set[str]) -> dict:
+def classify(net: dict[str, float], retail: set[str], daily: list[dict[str, float]] | None = None) -> dict:
+    """daily = net broker per hari dalam periode; tanpa itu Broker Pengendali diaproksimasi (top-5 |net| non-ritel)."""
     denom = sum(max(0.0, v) for v in net.values()) or 1.0
     pct = lambda v: v / denom * 100  # noqa: E731
     buyers = sorted((c for c in net if net[c] > 0), key=lambda c: -net[c])
     sellers = sorted((c for c in net if net[c] < 0), key=lambda c: net[c])
     bxs = sum(pct(sum(net[c] for c in buyers[:n]) + sum(net[c] for c in sellers[:n])) for n in (3, 5, 10)) / 3
-    ctl = sorted((c for c in net if c not in retail), key=lambda c: -abs(net[c]))[:5]
+    if daily:
+        top: dict[str, int] = {}
+        for n in daily:
+            s = sorted(n, key=lambda c: -n[c])
+            for c in s[:3] + s[-3:]:
+                top[c] = top.get(c, 0) + 1
+        need = max(1, math.ceil(len(daily) * .3))
+        ctl = sorted((c for c in net if c not in retail and top.get(c, 0) >= need), key=lambda c: -abs(net[c]))[:6]
+    else:
+        ctl = sorted((c for c in net if c not in retail), key=lambda c: -abs(net[c]))[:5]
     ctl_pct, ret_pct = pct(sum(net[c] for c in ctl)), pct(sum(net.get(c, 0) for c in retail))
     lb, lp, lr = level(bxs, TH_MAIN), level(ctl_pct, TH_MAIN), level(ret_pct, TH_RET)
     m = (lb + lp - lr) / 3
-    lres = 0 if abs(m) < .5 else (1 if m > 0 else -1) * min(4, -int(-abs(m) // 1))
+    lres = 0 if abs(m) < .5 else (1 if m > 0 else -1) * min(4, math.ceil(abs(m) - 1e-9))
     return {"bxs": round(bxs, 1), "ctl": round(ctl_pct, 1), "ret": round(ret_pct, 1),
-            "lB": lb, "lP": lp, "lR": lr, "lRes": lres, "top": buyers[:3], "denom": round(denom, 3)}
+            "lB": lb, "lP": lp, "lR": lr, "lRes": lres, "top": buyers[:3], "denom": round(denom, 3),
+            "exact": bool(daily)}
 
 
 def range_net(token: str, sym: str, a: str, b: str, days: list[str], tries: int = 1) -> dict[str, float] | None:
@@ -243,7 +251,8 @@ class Explorer:
                 net = nets.get(s)
                 if not net:
                     return None
-                r = {**self._row(s, a, b), **classify(net, self.retail)}
+                daily = [fc._cached(s, d) for d in days]
+                r = {**self._row(s, a, b), **classify(net, self.retail, daily if days and all(daily) else None)}
                 if mode == "bigplayer":
                     r["bp"] = round(sum(net.get(c, 0) for c in brokers), 3)
                     r["bpPct"] = round(r["bp"] / r["pval"] * 100, 2) if r["pval"] else 0

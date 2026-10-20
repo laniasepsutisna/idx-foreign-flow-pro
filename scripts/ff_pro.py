@@ -4,7 +4,7 @@
   python ff_pro.py analyze --symbols BBRI --days 60 --broker-days 20
   python ff_pro.py screen --days 20 --top 15 --min-value 20 --min-fp 20
 
-Data IDX (Ringkasan Saham, semua saham per hari) di-cache di %LOCALAPPDATA%/ff-pro/.
+Data IDX (Ringkasan Saham, semua saham per hari) di-cache di data/.
 Kelompok broker dari ../brokers.json; broker summary via skill idx-bandarmologi.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ import pandas as pd
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ff-pro"
+CACHE = Path(os.environ.get("FF_PRO_DATA") or ROOT / "data")
 BROKSUM = ROOT.parent / "idx-bandarmologi" / "scripts"
 IDX_PAGE = "https://www.idx.co.id/id/data-pasar/ringkasan-perdagangan/ringkasan-saham"
 IDX_API = "https://www.idx.co.id/primary/TradingSummary/GetStockSummary"
@@ -229,7 +229,7 @@ def cmd_analyze(a):
         nets = {d: n for d in ds[-10:] if (n := fc._cached(sym, d))}
         b_df = fc.broker_daily(sym, ds[-10:], fetch=False) if nets else None
         fund = fc.fund_data(sym, fetch=True)
-        wh = fc.why_how(g, b_df, nets or None, fund, fc.mmd_period(sym, ds))
+        wh = fc.why_how(g, b_df, nets or None, fund, fc.mmd_period(sym, ds), fc.mmd_period(sym, ds, 10, 5))
         print(f"\n### {sym} — Why & How ({wh['verdict']})")
         print("**WHY (Fundamental, Valuasi 5Y & Struktur Indeks):**")
         for item in wh["why"]:
@@ -349,7 +349,7 @@ def main():
     ch = sp.add_parser("chart")
     ch.add_argument("--symbol", required=True)
     ch.add_argument("--days", type=int, default=120)
-    ch.add_argument("--broker-days", type=int, default=60, help="0 = tanpa garis broker")
+    ch.add_argument("--broker-days", type=int, help="default = --days (sama dengan Foreign Flow); 0 = tanpa garis broker")
     ch.add_argument("--no-open", action="store_true")
     ex = sp.add_parser("explorer")
     ex.add_argument("--days", type=int, default=25)
@@ -368,10 +368,12 @@ def main():
     kg.add_argument("--fund", action="store_true", help="sertakan Funda Report (cache; ambil Yahoo bila belum ada, lambat)")
     sv = sp.add_parser("serve")
     sv.add_argument("--days", type=int, default=120)
-    sv.add_argument("--broker-days", type=int, default=60)
+    sv.add_argument("--broker-days", type=int, help="default = --days (sama dengan Foreign Flow)")
     sv.add_argument("--port", type=int, default=8765)
     sv.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
+    if a.cmd in ("chart", "serve") and a.broker_days is None:
+        a.broker_days = a.days
     {"analyze": cmd_analyze, "screen": cmd_screen, "broker-screen": cmd_broker_screen,
      "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own, "konglo": cmd_konglo}[a.cmd](a)
 

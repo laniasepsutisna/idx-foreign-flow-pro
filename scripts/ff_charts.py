@@ -17,7 +17,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ff-pro"
+CACHE = Path(os.environ.get("FF_PRO_DATA") or ROOT / "data")
 OUT = Path.home() / "Documents" / "ff-pro"
 BROKSUM = ROOT.parent / "idx-bandarmologi" / "scripts"
 SB_URL = ("https://exodus.stockbit.com/marketdetectors/{s}?from={a}&to={b}&transaction_type=TRANSACTION_TYPE_NET"
@@ -230,26 +230,29 @@ def fund_data(sym: str, fetch: bool = True) -> dict | None:
         return None
 
 
-def mmd_period(sym: str, dates: list[str]) -> dict | None:
-    """Result Bandarmologi (MMD) periode penuh dari net broker harian yang sudah ter-cache."""
+def mmd_period(sym: str, dates: list[str], n: int | None = None, min_days: int = 10) -> dict | None:
+    """Result Bandarmologi (MMD) dari net broker harian ter-cache: n hari broker terakhir (default seluruh cache MMD)."""
     import mmd
-    ds = dates[-mmd.DAYS:]
     net: dict[str, float] = {}
-    got = []
-    for d in ds:
+    got, daily = [], []
+    for d in dates[-mmd.DAYS:]:
         if x := _cached(sym, d):
             got.append(d)
-            for k, v in x.items():
-                net[k] = net.get(k, 0.0) + v
-    if len(got) < 10:
+            daily.append(x)
+    if n:
+        got, daily = got[-n:], daily[-n:]
+    if len(got) < min_days:
         return None
-    r = mmd.classify(net, set(broker_cfg().get("MMD_RETAIL", [])))
+    for x in daily:
+        for k, v in x.items():
+            net[k] = net.get(k, 0.0) + v
+    r = mmd.classify(net, set(broker_cfg().get("MMD_RETAIL", [])), daily)
     r.update({"days": len(got), "from": got[0], "to": got[-1], "lv": mmd.LV})
     return r
 
 
 def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None, fund: dict | None = None,
-            mmd_res: dict | None = None) -> dict:
+            mmd_res: dict | None = None, mmd_short: dict | None = None) -> dict:
     """Sintesis alasan WHY (fundamental, valuasi, konteks indeks) & HOW (mekanisme bandar, VSA, broker)."""
     g = g.sort_values("Date").reset_index(drop=True)
     c, nf, vol = g.Close.astype(float), g.nf.astype(float), g.Volume.astype(float)
@@ -311,9 +314,20 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
     # Result Bandarmologi periode (MMD) jadi penentu utama; sinyal 5H hanya konfirmasi/pantulan
     if mmd_res:
         lr = mmd_res["lRes"]
-        lbl = f"{mmd_res['lv'][min(4, abs(lr))].upper()} {'DIST' if lr < 0 else 'ACC'}"
+        lbl = f"{mmd_res['lv'][min(4, abs(lr))].upper()} {'DIST' if lr < 0 else 'ACC'}" if lr else "UNDETECTED"
         short_acc, short_dist = acc_flow or acc_brok, dist_flow or dist_brok
-        if lr <= -2:
+        sr = mmd_short["lRes"] if mmd_short and mmd_short["days"] < mmd_res["days"] else None
+        slbl = (f"{mmd_res['lv'][abs(sr)].upper()} {'DIST' if sr < 0 else 'ACC'}" if sr else "UNDETECTED") + f" {mmd_short['days']}H" if sr is not None else ""
+        lbl_l = f"{lbl} {mmd_res['days']}H"
+        if sr is not None and sr <= -2 < lr:
+            verdict, tone = f"{lbl_l} → {slbl} — {'Akumulasi terputus' if lr > 0 else 'Distribusi baru'}, tunggu", "dist"
+        elif sr is not None and sr >= 2 > lr:
+            verdict, tone = f"{lbl_l} → {slbl} — Akumulasi awal, pantau", "neu"
+        elif sr is not None and lr >= 2 and sr == -1:
+            verdict, tone = f"{lbl_l} → {slbl} — Melemah, pantau", "neu"
+        elif sr is not None and lr <= -2 and sr == 1:
+            verdict, tone = f"{lbl_l} → {slbl} — Transisi, pantau", "neu"
+        elif lr <= -2:
             verdict = (f"{lbl} — Inflow 5H cuma pantulan, tunggu" if short_acc
                        else f"{lbl} — Hindari, tunggu distribusi reda")
             tone = "dist"
@@ -389,7 +403,12 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
         nm = lambda lv: "Undetected" if not lv else f"{mmd_res['lv'][abs(lv)]} {'Acc' if lv > 0 else 'Dist'}"  # noqa: E731
         how.append(f"<b>Bandarmologi Periode ({mmd_res['from']} – {mmd_res['to']}, {mmd_res['days']} hari broker):</b> "
                    f"Buyer×Seller <b>{mmd_res['bxs']:+.1f}%</b> ({nm(mmd_res['lB'])}) · Broker Pengendali <b>{mmd_res['ctl']:+.1f}%</b> ({nm(mmd_res['lP'])}) · "
-                   f"Ritel <b>{mmd_res['ret']:+.1f}%</b> ({nm(mmd_res['lR']).replace('Acc', 'Buy')}) → Result <b>{nm(mmd_res['lRes'])}</b>.")
+                   f"Ritel <b>{mmd_res['ret']:+.1f}%</b> ({nm(mmd_res['lR']).replace('Acc', 'Buy').replace('Dist', 'Sell')}) → Result <b>{nm(mmd_res['lRes'])}</b>.")
+        if mmd_short and mmd_short["days"] < mmd_res["days"]:
+            s = mmd_short
+            how.append(f"<b>Bandarmologi {s['days']} Hari Terakhir ({s['from']} – {s['to']}):</b> "
+                       f"Buyer×Seller <b>{s['bxs']:+.1f}%</b> ({nm(s['lB'])}) · Broker Pengendali <b>{s['ctl']:+.1f}%</b> ({nm(s['lP'])}) · "
+                       f"Ritel <b>{s['ret']:+.1f}%</b> ({nm(s['lR']).replace('Acc', 'Buy').replace('Dist', 'Sell')}) → Result <b>{nm(s['lRes'])}</b>.")
     if nf5 > 0 and chg5 < -1:
         how.append(f"<b>Passive Absorption (Tampung di Bawah):</b> Harga ditekan turun <b>{chg5:+.1f}%</b> (5H), tetapi asing masuk bersih <b>+Rp{nf5:,.1f} M</b> ({buy5}/5 hari beli, FBS <b>{fbs5:.1f}%</b>). Institusi menebalkan <i>standing bid</i> untuk menyerap <i>panic selling / cut loss</i> tanpa perlu HAKA ke atas.")
     elif nf5 > 0 and chg5 >= -1:
@@ -511,17 +530,20 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
         if b5.BATALION_XL > 0 > b5.FOREIGN_CO:
             hl.append("Batalion XL menampung jualan Foreign & Co (5H)")
     if broker is not None and (miss := len(bd) - len(broker)) > 0:
-        hl.append(f"⚠ Data broker Stockbit kosong {miss} dari {len(bd)} hari — garis broker belum lengkap (refresh untuk coba lagi)")
+        hl.append(f"⚠\ufe0e Data broker Stockbit kosong {miss} dari {len(bd)} hari — garis broker belum lengkap (refresh untuk coba lagi)")
     ffs = g.WeightForIndex.iloc[-1] or g.ListedShares.iloc[-1]
     last = g.iloc[-1]
     nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
     fund = fund_data(sym, fetch=fetch_fund)
     mp = mmd_period(sym, dates)
-    wh = why_how(g, broker, nets or None, fund, mp)
+    ms = mmd_period(sym, dates, 10, 5)
+    wh = why_how(g, broker, nets or None, fund, mp, ms)
     if mp:
-        lr = mp["lRes"]
-        phase = "Undetected" if not lr else f"{mp['lv'][abs(lr)]} {'Acc' if lr > 0 else 'Dist'}"
-        tone = "acc" if lr > 0 else "dist" if lr < 0 else "neu"
+        nm = lambda r: "Undetected" if not r["lRes"] else f"{r['lv'][abs(r['lRes'])]} {'Acc' if r['lRes'] > 0 else 'Dist'}"  # noqa: E731
+        phase = f"{nm(mp)} {mp['days']}H"
+        if ms and ms["days"] < mp["days"]:
+            phase += f" · {nm(ms)} {ms['days']}H"
+        tone = wh["tone"]
     else:
         phase = "Akumulasi 5H" if nf.tail(5).sum() > 0 else "Distribution 5H"
         tone = "acc" if nf.tail(5).sum() > 0 else "dist"
@@ -538,7 +560,10 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
                  "own": float(g.nf_sh.sum() / ffs * 100) if ffs else 0, "corr_ff": corr["FF"],
                  "value": float(last.Value / 1e9), "nf_last": float(nf.iloc[-1]),
                  "phase": phase, "phase_tone": tone,
-                 "phase_tip": f"Bandarmologi {mp['from']} – {mp['to']} ({mp['days']} hari broker)" if mp else "Net foreign flow 5 hari"},
+                 "phase_tip": (f"Bandarmologi {mp['from']} – {mp['to']} ({mp['days']} hari broker)"
+                               + (f" · {ms['from']} – {ms['to']} ({ms['days']} hari)" if ms and ms["days"] < mp["days"] else "")
+                               + " · daftar ritel default (pengecualian ritel-bandar di MMD tidak ikut)") if mp else "Net foreign flow 5 hari"},
+        "mmd": {"from": mp["from"], "to": mp["to"]} if mp else None,
         "broker": broker is not None, "broker_start": bd[0] if broker is not None else None,
         "fund": fund, "why_how": wh,
     }
@@ -726,7 +751,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 broker = broker_daily(sym, bds, fetch=False) if bds else None
                 nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
                 fund = fund_cached(sym)
-                wh = why_how(g, broker, nets or None, fund, mmd_period(sym, dates))
+                wh = why_how(g, broker, nets or None, fund, mmd_period(sym, dates), mmd_period(sym, dates, 10, 5))
                 return self.send(200, json.dumps({"fund": fund, "why_how": wh}, default=float), "application/json")
             if path.startswith("mmd/"):
                 import mmd
@@ -734,7 +759,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if sym not in tickers:
                     return self.send(404, f"Ticker {sym} tidak ada di data IDX", "text/plain; charset=utf-8")
                 ds = dates[-mmd.DAYS:]
-                pending = enqueue(sym, [d for d in ds if d >= mmd.fetch_floor()])
+                pending = enqueue(sym, ds)
                 nets = {d: n for d in ds if (n := _cached(sym, d))}
                 try:
                     data = mmd.mmd_data(df, sym, nets or None)
@@ -742,7 +767,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.send(422, str(e), "text/plain; charset=utf-8")
                 data["tickers"] = tickers
                 data["broker_pending"] = pending
-                data["fetch_days"] = sum(d >= mmd.fetch_floor() for d in ds)
+                data["fetch_days"] = len(ds)
                 print(f"[serve] mmd {sym}", flush=True)
                 return self.send(200, html_of("mmd.html", data))
             if path == "own":
