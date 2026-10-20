@@ -229,7 +229,7 @@ def cmd_analyze(a):
         nets = {d: n for d in ds[-10:] if (n := fc._cached(sym, d))}
         b_df = fc.broker_daily(sym, ds[-10:], fetch=False) if nets else None
         fund = fc.fund_data(sym, fetch=True)
-        wh = fc.why_how(g, b_df, nets or None, fund)
+        wh = fc.why_how(g, b_df, nets or None, fund, fc.mmd_period(sym, ds))
         print(f"\n### {sym} — Why & How ({wh['verdict']})")
         print("**WHY (Fundamental, Valuasi 5Y & Struktur Indeks):**")
         for item in wh["why"]:
@@ -354,6 +354,12 @@ def main():
     ex = sp.add_parser("explorer")
     ex.add_argument("--days", type=int, default=25)
     ex.add_argument("--no-open", action="store_true")
+    ow = sp.add_parser("own", help="BEI 1 Persen: kepemilikan saham KSEI (≥1%%, komposisi, ≥5%% harian)")
+    ow.add_argument("--symbol")
+    ow.add_argument("--investor", help="nama investor (cari)")
+    ow.add_argument("--group", help="nama grup konglo.json, atau 'all' untuk ranking")
+    ow.add_argument("--rich", action="store_true", help="orang terkaya (investor individu)")
+    ow.add_argument("--days", type=int, default=60)
     sv = sp.add_parser("serve")
     sv.add_argument("--days", type=int, default=120)
     sv.add_argument("--broker-days", type=int, default=60)
@@ -361,7 +367,33 @@ def main():
     sv.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
     {"analyze": cmd_analyze, "screen": cmd_screen, "broker-screen": cmd_broker_screen,
-     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve}[a.cmd](a)
+     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own}[a.cmd](a)
+
+
+def cmd_own(a):
+    import own
+    o = own.Own(load_idx(a.days))
+    o.load()
+    if o.state != "ready":
+        sys.exit(f"Data kepemilikan gagal dimuat: {o.msg}")
+    out: dict = {"months": [own.mlabel(m) for m in o.months]}
+    if a.symbol:
+        s = o.api("stock", {"code": a.symbol.upper()})
+        s.pop("types", None)
+        s["trx"] = s.get("trx", [])[:15]
+        out["stock"] = s
+    if a.investor:
+        r = o.api("search", {"q": a.investor})
+        out["investor"] = o.api("investor", {"key": r["inv"][0]["key"]}) if r["inv"] else {"error": "tidak ditemukan"}
+        if r["inv"]:
+            out["investor"]["trx"] = out["investor"]["trx"][:15]
+    if a.group:
+        out["group"] = o.api("konglo", {"period": "MTD"}) if a.group == "all" else o.api("group", {"name": a.group})
+    if a.rich:
+        out["rich"] = o.api("rich", {"cls": "Individual"})["rows"][:25]
+    if len(out) == 1:
+        out["summary"] = o.api("summary", {})
+    print(json.dumps(out, default=float, indent=1, ensure_ascii=False))
 
 
 def cmd_serve(a):

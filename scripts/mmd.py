@@ -191,6 +191,9 @@ class Explorer:
     def start(self, p: dict[str, str]) -> dict:
         key = json.dumps(p, sort_keys=True)
         with self.lock:
+            now = time.time()
+            for k in [k for k, v in self.jobs.items() if v["state"] != "running" and now - v["ts"] > 3600]:
+                del self.jobs[k]
             j = self.jobs.get(key)
             age = time.time() - j["ts"] if j else 0
             if j and (j["state"] == "running" or (j["state"] == "done" and age < (600 if j.get("failed") else 1800))):

@@ -11,7 +11,7 @@ body.light{--bg:#ffffff;--panel:#f5f6f8;--line:#e2e5ea;--txt:#1f2937;--mut:#6b72
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--mut)}::-webkit-scrollbar-corner{background:transparent}
 body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif;display:flex;height:100vh;overflow:hidden}
-#lbox{width:300px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;flex-shrink:0;transition:width .18s ease;overflow:hidden;padding:0}
+#lbox{width:270px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;flex-shrink:0;transition:width .18s ease;overflow:hidden;padding:0}
 #lbox .lhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
 #lbox .lbody{flex:1;overflow-y:auto;padding:8px 14px 14px}
 #lbox.min{width:38px}
@@ -43,16 +43,21 @@ details.dd .body{padding:0 10px 10px}.ck{display:flex;align-items:center;gap:7px
 table{width:100%;border-collapse:collapse}td{padding:4px 2px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .bar{height:5px;background:var(--line);border-radius:3px;margin-top:3px}.bar i{display:block;height:100%;border-radius:3px}
 .mono{font-family:Consolas,monospace}
-.row{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:4px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.row{display:flex;gap:5px;flex-wrap:nowrap;align-items:center;flex-shrink:0}.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:4px 9px;border-radius:5px;cursor:pointer;white-space:nowrap;text-decoration:none;font-size:12px}
 .btn.on{background:#2563eb;border-color:#2563eb;color:#fff}
-header{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line)}
-#legend{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12px;flex:1;min-width:0}#legend b{color:var(--txt);font-weight:600}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);min-height:42px}
+#tk{width:132px;text-transform:uppercase;font-size:12px}#tk:placeholder-shown{text-transform:none}
+#legend{font-variant-numeric:tabular-nums;color:var(--mut);font-size:11.5px;line-height:1.3;flex:1;min-width:0;overflow:hidden}#legend b{color:var(--txt);font-weight:600}
+#legend .lg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pane{position:relative;border-bottom:1px solid var(--line);min-height:0;overflow:hidden}.pane .t{position:absolute;left:10px;top:5px;z-index:3;color:var(--mut);font-size:11px;pointer-events:none}
 .info{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
 .info div{flex:1;padding:5px 10px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden}.info div:last-child{border:0}
 .info small{display:block;color:var(--mut);font-size:11px}.info b{font-size:14px}
 .badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
-#hlbox{width:380px;background:var(--panel);border-left:1px solid var(--line);border-right:0;padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;flex-shrink:0;transition:width .18s ease}
+.vd{display:flex;align-items:center;gap:6px;width:100%;padding:5px 10px;border-radius:6px;color:#fff;margin-bottom:5px;line-height:1.25}
+.vd-h{font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.vd-a{font-size:10px;font-weight:500;opacity:.92}
+#hlbox{width:340px;background:var(--panel);border-left:1px solid var(--line);border-right:0;padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;flex-shrink:0;transition:width .18s ease}
 #hlbox .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-weight:600;border-bottom:1px solid var(--line);user-select:none;white-space:nowrap}
 #hlbox .cnt{background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:11px;flex-shrink:0}
 #hlbox .htabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line);background:var(--in)}
@@ -65,10 +70,9 @@ header{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1
 #hlbox.min .htabs,#hlbox.min .hbody{display:none}
 #hlbox.min .hd{flex-direction:column;padding:12px 4px;gap:10px;border-bottom:0;height:100%}
 #hlbox.min #hlTitle{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;letter-spacing:.05em;color:var(--mut)}
-#hlbox.min #whBadge{display:none}
 #hlbox.min .arr{margin-left:0;margin-top:auto}
 #btnWhy.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.wh-sec{margin-bottom:8px}.wh-sec .wt{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:3px}
+.wh-sec{margin-bottom:8px}.wh-sec .wt{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wh-act{background:var(--in);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:6px 8px;margin-top:6px;font-size:11.5px}
 .b-acc{background:#166534;color:#fff}.b-dist{background:#991b1b;color:#fff}.b-neu{background:#334155;color:#fff}
 </style>
@@ -139,7 +143,7 @@ header{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1
 <main>
   <header>
     <form id="search" class="row">
-      <input id="tk" type="text" list="tklist" placeholder="Cari ticker… (Enter)" autocomplete="off" style="width:150px;text-transform:uppercase">
+      <input id="tk" type="text" list="tklist" placeholder="Cari ticker… (Enter)" autocomplete="off">
       <datalist id="tklist"></datalist><a href="/" id="home" class="btn">Explorer</a><a id="toMMD" class="btn">MM Detector</a><button type="button" id="btnWhy" class="btn" title="Lihat alasan Akumulasi/Distribusi (Why & How)">💡 Why &amp; How</button>
     </form>
     <div class="row" id="range"></div>
@@ -153,7 +157,7 @@ header{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1
   <div class="pane" id="p3" style="flex:1.1"><div class="t">Value (Rp M)</div></div>
 </main>
 <aside id="hlbox">
-  <div class="hd" id="hlhd" title="Klik untuk Collapse / Expand Sidebar Kanan"><span style="color:var(--acc)">●</span><span id="hlTitle">Highlight &amp; Alasan Flow</span> <span class="cnt" id="hlc"></span><span id="whBadge" class="badge" style="margin-left:2px;font-size:10px"></span><span class="sub arr" id="hlArr">❯</span></div>
+  <div class="hd" id="hlhd" title="Klik untuk Collapse / Expand Sidebar Kanan"><span style="color:var(--acc)">●</span><span id="hlTitle">Highlight &amp; Alasan Flow</span> <span class="cnt" id="hlc"></span><span class="sub arr" id="hlArr">❯</span></div>
   <div class="htabs"><button data-ht="wh" class="on">💡 Why &amp; How</button><button data-ht="hl">Highlight</button><button data-ht="val">Valuasi 5Y</button></div>
   <div class="hbody">
     <div id="ht-wh"></div>
@@ -400,10 +404,10 @@ function renderWhyHow(){
   const W=D.why_how, F=D.fund;
   if(W){
     const bcls=W.tone==='acc'?'b-acc':W.tone==='dist'?'b-dist':'b-neu';
-    $('whBadge').className='badge '+bcls; $('whBadge').textContent=W.verdict.split('—')[0].trim();
-    $('ht-wh').innerHTML=`<div style="margin-bottom:6px"><span class="badge ${bcls}">${W.verdict}</span>${F&&F.name?` <span class="sub">· ${F.name}</span>`:''}</div>`
-      +`<div class="wh-sec"><div class="wt">WHY — Alasan Fundamental, Valuasi &amp; Struktur Indeks</div><ul>${W.why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
-      +`<div class="wh-sec"><div class="wt">HOW — Mekanisme Eksekusi Bandar, Broker &amp; VSA</div><ul>${W.how.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
+    const [vh,...vr]=W.verdict.replace(/\s*\(BANDARMOLOGI\)/gi,'').split(' — '), va=vr.join(' — ');
+    $('ht-wh').innerHTML=`<div class="vd ${bcls}"><span class="vd-h">${vh}</span>${va?`<span class="vd-a">→ ${va}</span>`:''}</div>${F&&F.name?`<div class="sub" style="margin:-2px 0 8px">${F.name}</div>`:''}`
+      +`<div class="wh-sec"><div class="wt">Why · Fundamental &amp; Valuasi</div><ul>${W.why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
+      +`<div class="wh-sec"><div class="wt">How · Bandar, Broker &amp; VSA</div><ul>${W.how.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
       +`<div class="wh-act">${W.action}</div>`;
   }
   if(F){
@@ -434,7 +438,7 @@ $('info').innerHTML=[
 ].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
 const heat=Math.round(Math.max(0,Math.min(100,(I.fp-10)*2)));
 $('heat').innerHTML=`<span class="badge" style="background:${heat>=60?'#b91c1c':heat>=30?'#b45309':'#334155'}">H ${heat}</span>
-  <span class="badge" style="background:${I.phase==='Akumulasi'?'#166534':'#7f1d1d'}">${I.phase} 5H</span>`;
+  <span class="badge" title="${I.phase_tip}" style="background:${I.phase_tone==='acc'?'#166534':I.phase_tone==='dist'?'#7f1d1d':'#334155'}">${I.phase}</span>`;
 
 // ---------- sync, range, legend ----------
 function saveZoom(r){
@@ -463,8 +467,9 @@ const L=Object.fromEntries(keys.map(k=>[k,byT(D.lines[k])]));
 function legend(t){
   t=toStr(t);const cd=D.candles.find(x=>x.time===t)||D.candles[n-1];t=cd.time;
   const k=$('dSrc').value,dv=byT(D.daily[k])[t];
-  $('legend').innerHTML=`<b>${t}</b> O ${cd.open} H ${cd.high} L ${cd.low} C <b>${cd.close}</b> · ${LAB[k]} harian <b class="${cls(dv??0)}">${dv===undefined?'—':fmt(dv)}</b> · `
-    +keys.filter(x=>$('t_'+x).checked).map(x=>`<span style="color:${COL[x]}">${LAB[x]} ${L[x][t]===undefined?'—':fmt(L[x][t])}</span>`).join(' · ');
+  const fl=keys.filter(x=>$('t_'+x).checked).map(x=>`<span style="color:${COL[x]}">${LAB[x]} ${L[x][t]===undefined?'—':fmt(L[x][t])}</span>`).join(' · ');
+  $('legend').innerHTML=`<div class="lg"><b>${t}</b> O ${cd.open} H ${cd.high} L ${cd.low} C <b>${cd.close}</b> · ${LAB[k]} harian <b class="${cls(dv??0)}">${dv===undefined?'—':fmt(dv)}</b></div>`
+    +(fl?`<div class="lg">${fl}</div>`:'');
 }
 charts.forEach(c=>c.subscribeCrosshairMove(p=>legend(p.time)));
 
@@ -513,12 +518,33 @@ if(served&&D.broker_pending>0){
   const poll=async()=>{
     try{const s=await (await fetch('/status/'+D.sym,{cache:'no-store'})).json();
       const got=total-s.missing;
-      b.innerHTML=`⏳ Mengambil data broker Stockbit di background: ${got}/${total} hari${s.state==='queued'?' (antre)':''} — chart refresh otomatis saat selesai`;
+      b.innerHTML=`⏳ Mengambil data broker Stockbit di background: ${got}/${total} hari${s.state==='queued'?' (antre)':''} · kuota Stockbit ±3 hari/menit, sisa ~${Math.ceil(s.missing/3)} menit — chart refresh otomatis saat selesai`;
       if(s.missing===0||s.state==='done'){b.innerHTML+= ' ✓';setTimeout(()=>location.reload(),600);return}
     }catch(e){b.textContent='Gagal cek status broker'}
     setTimeout(poll,4000)};
   poll();
 }
+</script>
+<style>.acdd{position:fixed;z-index:9999;display:none;text-align:left;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.acdd div{padding:7px 12px;cursor:pointer;font-weight:600}.acdd div:hover,.acdd div.sel{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 12%)}</style>
+<script>
+(()=>{const dd=document.createElement('div');dd.className='acdd';document.body.appendChild(dd);let cur=null,sel=-1;
+const opts=i=>{const l=document.getElementById(i.dataset.list);return l?[...l.options].map(o=>o.value||o.textContent):[]};
+const hide=()=>{dd.style.display='none';sel=-1};
+const mark=()=>[...dd.children].forEach((c,k)=>{c.classList.toggle('sel',k===sel);if(k===sel)c.scrollIntoView({block:'nearest'})});
+const show=i=>{cur=i;sel=-1;const q=i.value.trim().toUpperCase(),a=opts(i),U=v=>v.toUpperCase();
+  const m=(q?a.filter(v=>U(v).startsWith(q)).concat(a.filter(v=>!U(v).startsWith(q)&&U(v).includes(q))):a).slice(0,200);
+  if(!m.length)return hide();dd.replaceChildren(...m.map(v=>{const d=document.createElement('div');d.textContent=v;return d}));
+  const r=i.getBoundingClientRect();Object.assign(dd.style,{left:r.left+'px',top:r.bottom+4+'px',width:Math.max(r.width,140)+'px',display:'block'})};
+const pick=v=>{cur.value=v;hide();if(cur.form)cur.form.requestSubmit();else cur.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))};
+const up=i=>{i.dataset.list=i.getAttribute('list');i.removeAttribute('list');i.autocomplete='off';
+  i.addEventListener('input',()=>show(i));i.addEventListener('click',()=>show(i));i.addEventListener('blur',()=>setTimeout(hide,150))};
+dd.addEventListener('mousedown',e=>{e.preventDefault();if(e.target.parentNode===dd)pick(e.target.textContent)});
+document.addEventListener('keydown',e=>{if(e.target!==cur||dd.style.display!=='block')return;const n=dd.children.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+n)%n;mark()}
+  else if(e.key==='Enter'){if(sel>=0)cur.value=dd.children[sel].textContent;hide()}else if(e.key==='Escape')hide()},true);
+addEventListener('scroll',e=>{if(e.target!==dd)hide()},true);addEventListener('resize',hide);
+const scan=()=>document.querySelectorAll('input[list]').forEach(up);scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true})})();
 </script>
 </body>
 </html>

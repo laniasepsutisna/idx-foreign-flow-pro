@@ -34,7 +34,7 @@ tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-
 </head>
 <body>
 <header><h1>Stock Explorer</h1>
-  <div class="tabs"><div class="tab on" data-t="basic">Basic Explorer</div><div class="tab" data-t="custom">Custom Search</div><a class="tab" href="/mmd-explorer" style="text-decoration:none">MM Detector Explorer</a></div>
+  <div class="tabs"><div class="tab on" data-t="basic">Basic Explorer</div><div class="tab" data-t="custom">Custom Search</div><a class="tab" href="/mmd-explorer" style="text-decoration:none">MM Detector Explorer</a><a class="tab" href="/own" style="text-decoration:none">BEI 1 Persen</a></div>
   <div class="sub" id="meta" style="margin-left:auto"></div></header>
 <div class="wrap">
 <aside>
@@ -115,11 +115,11 @@ $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='sp
   asc = sortKey===k?!asc:false; sortKey=k; draw()});
 $('q').addEventListener('input',draw);
 const served = location.protocol.startsWith('http');
-if(served) $('cmd').textContent='Mode server: klik ticker → chart (tab baru). Ketik ticker + Enter di kotak cari → chart.';
+if(served) $('cmd').textContent='Mode server: klik ticker atau ketik ticker + Enter di kotak cari → buka chart.';
 $('q').addEventListener('keydown',e=>{const t=$('q').value.trim().toUpperCase();
   if(e.key==='Enter'&&served&&t) location.href='/chart/'+t});
 $('body').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;
-  if(served){window.open('/chart/'+c,'_blank');return}
+  if(served){location.href='/chart/'+c;return}
   const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)});
 document.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x===t));

@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -24,6 +25,7 @@ SB_URL = ("https://exodus.stockbit.com/marketdetectors/{s}?from={a}&to={b}&trans
 GROUPS = ["FOREIGN_CO", "KORBAN", "BATALION_XL", "SEMI_RITEL"]
 LABEL = {"FF": "Foreign Flow", "FOREIGN_CO": "Foreign & Co", "KORBAN": "Korban Flow",
          "BATALION_XL": "XL", "SEMI_RITEL": "Semi Ritel"}
+SB_SLOTS = threading.BoundedSemaphore(3)
 
 
 def broker_cfg() -> dict[str, set]:
@@ -42,18 +44,49 @@ def sb_token() -> str | None:
         return None
 
 
+# Stockbit membatasi kuota per menit kalender; saat habis respons 200 tapi broker_summary kosong.
+_sb_lock = threading.Lock()
+_sb_state = {"block": 0.0, "win": -1, "n": 0}
+
+
+def _sb_slot() -> bool:
+    """Tunggu jendela kuota terbuka; True bila ini request pertama di menit ini."""
+    while (w := _sb_state["block"] - time.time()) > 0:
+        time.sleep(min(w, 5))
+    with _sb_lock:
+        m = int(time.time() // 60)
+        if m != _sb_state["win"]:
+            _sb_state.update(win=m, n=0)
+        _sb_state["n"] += 1
+        return _sb_state["n"] == 1
+
+
+def _sb_throttle() -> None:
+    with _sb_lock:
+        _sb_state["block"] = max(_sb_state["block"], (time.time() // 60 + 1) * 60 + 1)
+
+
 def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, float] | None:
     req = urllib.request.Request(SB_URL.format(s=sym, a=a, b=b), headers={
         "Authorization": f"Bearer {token}", "User-Agent": "Mozilla/5.0",
         "Origin": "https://stockbit.com", "Referer": "https://stockbit.com/"})
     for attempt in range(tries):
+        first = _sb_slot()
         try:
-            bs = json.load(urllib.request.urlopen(req, timeout=30))["data"]["broker_summary"]
+            with SB_SLOTS:
+                bs = json.load(urllib.request.urlopen(req, timeout=15))["data"]["broker_summary"]
             if bs.get("brokers_buy") or bs.get("brokers_sell"):
                 break
+            if first:
+                return None
+            _sb_throttle()
+            continue
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 return None
+            if e.code == 429:
+                _sb_throttle()
+                continue
         except Exception:  # noqa: BLE001, S110
             pass
         if attempt < tries - 1:
@@ -80,7 +113,7 @@ def broker_missing(sym: str, dates: list[str]) -> list[str]:
 def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None) -> list[str]:
     """Ambil hari yang belum ada di cache; kembalikan hari yang masih gagal."""
     token = sb_token()
-    todo = broker_missing(sym, dates)
+    todo = broker_missing(sym, dates)[::-1]
     if not token or not todo:
         return todo
     folder = CACHE / "broker" / sym
@@ -197,7 +230,26 @@ def fund_data(sym: str, fetch: bool = True) -> dict | None:
         return None
 
 
-def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None, fund: dict | None = None) -> dict:
+def mmd_period(sym: str, dates: list[str]) -> dict | None:
+    """Result Bandarmologi (MMD) periode penuh dari net broker harian yang sudah ter-cache."""
+    import mmd
+    ds = dates[-mmd.DAYS:]
+    net: dict[str, float] = {}
+    got = []
+    for d in ds:
+        if x := _cached(sym, d):
+            got.append(d)
+            for k, v in x.items():
+                net[k] = net.get(k, 0.0) + v
+    if len(got) < 10:
+        return None
+    r = mmd.classify(net, set(broker_cfg().get("MMD_RETAIL", [])))
+    r.update({"days": len(got), "from": got[0], "to": got[-1], "lv": mmd.LV})
+    return r
+
+
+def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None, fund: dict | None = None,
+            mmd_res: dict | None = None) -> dict:
     """Sintesis alasan WHY (fundamental, valuasi, konteks indeks) & HOW (mekanisme bandar, VSA, broker)."""
     g = g.sort_values("Date").reset_index(drop=True)
     c, nf, vol = g.Close.astype(float), g.nf.astype(float), g.Volume.astype(float)
@@ -255,6 +307,24 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
         verdict, tone = "TEKANAN DISTRIBUSI — TUNGGU REDA", "dist"
     else:
         verdict, tone = "FASE TRANSISI / NETRAL — PANTAU", "neu"
+
+    # Result Bandarmologi periode (MMD) jadi penentu utama; sinyal 5H hanya konfirmasi/pantulan
+    if mmd_res:
+        lr = mmd_res["lRes"]
+        lbl = f"{mmd_res['lv'][min(4, abs(lr))].upper()} {'DIST' if lr < 0 else 'ACC'}"
+        short_acc, short_dist = acc_flow or acc_brok, dist_flow or dist_brok
+        if lr <= -2:
+            verdict = (f"{lbl} — Inflow 5H cuma pantulan, tunggu" if short_acc
+                       else f"{lbl} — Hindari, tunggu distribusi reda")
+            tone = "dist"
+        elif lr >= 2:
+            verdict = (f"{lbl} — Koreksi 5H, pantau entry" if short_dist
+                       else f"{lbl} — Siap cicil")
+            tone = "acc"
+        elif lr == -1 and tone == "acc":
+            verdict, tone = f"{lbl} vs ACC 5H — Transisi, pantau", "neu"
+        elif lr == 1 and tone == "dist":
+            verdict, tone = f"{lbl} vs DIST 5H — Transisi, pantau", "neu"
 
     # --- WHY (Alasan Fundamental, Valuasi & Struktur Indeks) ---
     why = []
@@ -315,6 +385,11 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
 
     # --- HOW (Mekanisme Eksekusi Bandar, Broker & VSA) ---
     how = []
+    if mmd_res:
+        nm = lambda lv: "Undetected" if not lv else f"{mmd_res['lv'][abs(lv)]} {'Acc' if lv > 0 else 'Dist'}"  # noqa: E731
+        how.append(f"<b>Bandarmologi Periode ({mmd_res['from']} – {mmd_res['to']}, {mmd_res['days']} hari broker):</b> "
+                   f"Buyer×Seller <b>{mmd_res['bxs']:+.1f}%</b> ({nm(mmd_res['lB'])}) · Broker Pengendali <b>{mmd_res['ctl']:+.1f}%</b> ({nm(mmd_res['lP'])}) · "
+                   f"Ritel <b>{mmd_res['ret']:+.1f}%</b> ({nm(mmd_res['lR']).replace('Acc', 'Buy')}) → Result <b>{nm(mmd_res['lRes'])}</b>.")
     if nf5 > 0 and chg5 < -1:
         how.append(f"<b>Passive Absorption (Tampung di Bawah):</b> Harga ditekan turun <b>{chg5:+.1f}%</b> (5H), tetapi asing masuk bersih <b>+Rp{nf5:,.1f} M</b> ({buy5}/5 hari beli, FBS <b>{fbs5:.1f}%</b>). Institusi menebalkan <i>standing bid</i> untuk menyerap <i>panic selling / cut loss</i> tanpa perlu HAKA ke atas.")
     elif nf5 > 0 and chg5 >= -1:
@@ -441,7 +516,15 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
     last = g.iloc[-1]
     nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
     fund = fund_data(sym, fetch=fetch_fund)
-    wh = why_how(g, broker, nets or None, fund)
+    mp = mmd_period(sym, dates)
+    wh = why_how(g, broker, nets or None, fund, mp)
+    if mp:
+        lr = mp["lRes"]
+        phase = "Undetected" if not lr else f"{mp['lv'][abs(lr)]} {'Acc' if lr > 0 else 'Dist'}"
+        tone = "acc" if lr > 0 else "dist" if lr < 0 else "neu"
+    else:
+        phase = "Akumulasi 5H" if nf.tail(5).sum() > 0 else "Distribution 5H"
+        tone = "acc" if nf.tail(5).sum() > 0 else "dist"
     return {
         "sym": sym, "asof": dates[-1], "start": dates[0],
         "price": float(last.Close), "chg": float((last.Close / prev.iloc[-1] - 1) * 100),
@@ -454,7 +537,8 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
         "info": {"fp": float(g.fp.tail(20).mean()), "fbs": float(g.fbs.tail(5).mean()),
                  "own": float(g.nf_sh.sum() / ffs * 100) if ffs else 0, "corr_ff": corr["FF"],
                  "value": float(last.Value / 1e9), "nf_last": float(nf.iloc[-1]),
-                 "phase": "Akumulasi" if nf.tail(5).sum() > 0 else "Distribution"},
+                 "phase": phase, "phase_tone": tone,
+                 "phase_tip": f"Bandarmologi {mp['from']} – {mp['to']} ({mp['days']} hari broker)" if mp else "Net foreign flow 5 hari"},
         "broker": broker is not None, "broker_start": bd[0] if broker is not None else None,
         "fund": fund, "why_how": wh,
     }
@@ -515,12 +599,44 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     threading.Thread(target=worker, daemon=True).start()
     _mmdx: list = []
+    fund_tried: dict[str, float] = {}
+
+    def fund_cached(sym):
+        f = CACHE / "fund" / f"{sym}.json"
+        if not f.exists():
+            return fund_data(sym, fetch=True)
+        if time.time() - f.stat().st_mtime >= 86400 and time.time() - fund_tried.get(sym, 0) > 600:
+            fund_tried[sym] = time.time()
+            threading.Thread(target=fund_data, args=(sym, True), daemon=True).start()
+        return fund_data(sym, fetch=False)
+
+    def keep_warm():
+        while True:
+            time.sleep(180)
+            try:
+                df.select_dtypes("number").to_numpy().sum()
+                if _mmdx:
+                    for g in _mmdx[0].px.values():
+                        g.to_numpy().sum()
+            except Exception:  # noqa: BLE001, S110
+                pass
+
+    threading.Thread(target=keep_warm, daemon=True).start()
+
+    mmdx_lock = threading.Lock()
 
     def mmdx():
-        if not _mmdx:
-            import mmd
-            _mmdx.append(mmd.Explorer(df))
+        with mmdx_lock:
+            if not _mmdx:
+                import mmd
+                _mmdx.append(mmd.Explorer(df))
         return _mmdx[0]
+
+    threading.Thread(target=mmdx, daemon=True).start()
+
+    import own as own_mod
+    own = own_mod.Own(df)
+    threading.Thread(target=own.load, daemon=True).start()
 
     def enqueue(sym, ds):
         miss = broker_missing(sym, ds)
@@ -581,8 +697,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 bds = dates[-broker_days:] if broker_days else []
                 broker = broker_daily(sym, bds, fetch=False) if bds else None
                 nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
-                fund = fund_data(sym, fetch=True)
-                wh = why_how(g, broker, nets or None, fund)
+                fund = fund_cached(sym)
+                wh = why_how(g, broker, nets or None, fund, mmd_period(sym, dates))
                 return self.send(200, json.dumps({"fund": fund, "why_how": wh}, default=float), "application/json")
             if path.startswith("mmd/"):
                 import mmd
@@ -601,6 +717,16 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 data["fetch_days"] = sum(d >= mmd.fetch_floor() for d in ds)
                 print(f"[serve] mmd {sym}", flush=True)
                 return self.send(200, html_of("mmd.html", data))
+            if path == "own":
+                return self.send(200, html_of("own.html", {"tickers": tickers}))
+            if path.startswith("ownapi/"):
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                if path == "ownapi/reload":
+                    if own.state != "loading" and own.feed_state != "loading":
+                        threading.Thread(target=own.load, args=(True,), daemon=True).start()
+                    return self.send(200, json.dumps({"state": "reloading"}), "application/json")
+                return self.send(200, json.dumps(own.api(path[7:], p), default=float), "application/json")
             if path == "mmd-explorer":
                 return self.send(200, html_of("mmd_explorer.html", {**mmdx().meta(), "tickers": tickers}))
             if path == "mmdx":
