@@ -366,6 +366,12 @@ def main():
     kg.add_argument("--top", type=int, default=5)
     kg.add_argument("--days", type=int, default=60)
     kg.add_argument("--fund", action="store_true", help="sertakan Funda Report (cache; ambil Yahoo bila belum ada, lambat)")
+    pm = sp.add_parser("premarket", help="Pre-Market Watchlist: kandidat akumulasi untuk sesi berikutnya")
+    pm.add_argument("--date", help="YYYY-MM-DD (default: hari bursa terakhir)")
+    pm.add_argument("--top", type=int, default=15)
+    pm.add_argument("--min-value", type=float, default=20, help="rata nilai transaksi 20H (Rp miliar)")
+    pm.add_argument("--min-fp", type=float, default=20, help="rata partisipasi asing 20H, persen")
+    pm.add_argument("--days", type=int, default=80)
     sv = sp.add_parser("serve")
     sv.add_argument("--days", type=int, default=120)
     sv.add_argument("--broker-days", type=int, help="default = --days (sama dengan Foreign Flow)")
@@ -375,7 +381,30 @@ def main():
     if a.cmd in ("chart", "serve") and a.broker_days is None:
         a.broker_days = a.days
     {"analyze": cmd_analyze, "screen": cmd_screen, "broker-screen": cmd_broker_screen,
-     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own, "konglo": cmd_konglo}[a.cmd](a)
+     "chart": cmd_chart, "explorer": cmd_explorer, "serve": cmd_serve, "own": cmd_own, "konglo": cmd_konglo,
+     "premarket": cmd_premarket}[a.cmd](a)
+
+
+def cmd_premarket(a):
+    import ff_charts as fc
+    import premarket
+    r = premarket.premarket_data(load_idx(a.days), a.date, a.min_value, a.min_fp, a.top,
+                                 lambda s: fc.fund_data(s, fetch=False))
+    m = r["market"]
+    print(f"## Pre-Market Watchlist — data {r['date']} | pasar {m['mode']} (size {m['size']}%) | "
+          f"NF pasar 1H {f(m['nf1'])} M, 5H {f(m['nf5'])} M | IHSG proxy 5H {f(m['mkt5'],2)}% | "
+          f"naik/turun {m['up']}/{m['dn']}\n")
+    if r["hot"]:
+        print("Grup panas (value ≥1,5× 20H): " + ", ".join(f"{g['g']} {g['x']:.1f}×" for g in r["hot"]) + "\n")
+    print("| # | Kode | Grade | Skor | Flow/Broker/Val/Timing | Fase | NF 5H | Broker | Band | Δ5H% | Close | Entry | Stop | Target | R/R | Gap maks |")
+    print("|" + "---|" * 16)
+    for i, x in enumerate(r["rows"], 1):
+        p, b = x["plan"], x["broker"]
+        print(f"| {i} | {x['code']} | {x['grade']} | {x['score']} | {x['pts']['flow']}/{x['pts']['broker']}/{x['pts']['val']}/{x['pts']['timing']} "
+              f"| {x['phase']} | {f(x['nf5'])} | {b['v'] if b else 'belum terverifikasi'} | {x['band'] or '-'} | {f(x['chg5'])} "
+              f"| {f(x['close'],0)} | {p['e_lo']:,}–{p['e_hi']:,} | {p['stop']:,} | {p['tgt']:,} | {f(p['rr'],2)} | {p['gap']:,} |")
+    print(f"\n{r['n_pass']} saham lolos · tersaring: " + ", ".join(f"{k} {v}" for k, v in r["gated"].items()))
+    print("Pagi (08:45–09:00): IEP > Gap maks → tunggu pullback; IEP < Stop → batal; IEP di zona Entry → antre beli. Bukan rekomendasi.")
 
 
 def cmd_konglo(a):

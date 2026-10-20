@@ -693,6 +693,25 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         r["fund_queue"] = len(fq_set)
         return r
 
+    import premarket as pm
+    pm_cache: dict = {}
+
+    def premarket_api(p):
+        if not kpv:
+            kpv.append(kg.pivots(df))
+        key = (p.get("date") or dates[-1], float(p.get("min_value", 20)), float(p.get("min_fp", 20)),
+               min(int(p.get("top", 30)), 100))
+        ts, r = pm_cache.get(key, (0, None))
+        if r is None or r["fund_pending"] or time.time() - ts > 300:
+            r = pm.premarket_data(df, key[0], key[1], key[2], key[3], lambda s: fund_data(s, fetch=False), kpv[0])
+            pm_cache[key] = (time.time(), r)
+        for s in r["fund_pending"]:
+            if s not in fq_set and time.time() - fund_tried.get(s, 0) > 600:
+                fund_tried[s] = time.time()
+                fq_set.add(s)
+                fq.put(s)
+        return {**r, "fund_queue": len(fq_set)}
+
     def enqueue(sym, ds):
         miss = broker_missing(sym, ds)
         j = jobs.get(sym)
@@ -812,6 +831,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
                 return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
+            if path == "premarket":
+                return self.send(200, html_of("premarket.html", {"tickers": tickers, "dates": dates[-60:]}))
+            if path == "premarketapi":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                try:
+                    return self.send(200, json.dumps(premarket_api(p), default=float), "application/json")
+                except ValueError:
+                    return self.send(400, json.dumps({"error": "parameter tidak valid"}), "application/json")
             if path == "docs":
                 return self.send(200, html_of("docs.html", {"asof": dates[-1], "n": len(tickers)}))
             if path == "mmd-explorer":
