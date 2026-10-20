@@ -593,6 +593,8 @@ def explorer_data(df: pd.DataFrame) -> dict:
 
 def html_of(template: str, data: dict) -> str:
     html = (HERE / "templates" / template).read_text(encoding="utf-8")
+    if "<!--__QUEUE__-->" in html:
+        html = html.replace("<!--__QUEUE__-->", (HERE / "templates" / "_queue.html").read_text(encoding="utf-8"))
     return html.replace("/*__DATA__*/null", json.dumps(data, default=float))
 
 
@@ -613,13 +615,13 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         while True:
             sym, ds = q.get()
             j = jobs[sym]
-            j["state"] = "running"
+            j.update(state="running", started=time.time())
 
             def tick():
                 j["done"] += 1
             with lock:
                 left = broker_fetch(sym, ds, workers=1, progress=tick)
-            j.update(state="done", failed=len(left), ts=time.time())
+            j.update(state="done", failed=len(left), ts=time.time(), ended=time.time())
             print(f"[broker] {sym} selesai, gagal {len(left)} hari", flush=True)
 
     threading.Thread(target=worker, daemon=True).start()
@@ -699,9 +701,27 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         if j and j["state"] == "done" and time.time() - j["ts"] < 600:
             return 0
         if not (j and j["state"] in ("queued", "running")):
-            jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time()}
+            jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time(),
+                         "queued": time.time(), "ds": ds}
             q.put((sym, ds))
         return len(miss)
+
+    def queue_status():
+        now, ahead, rows = time.time(), 0.0, []
+        rank = {"running": 0, "queued": 1, "done": 2}
+        for sym, j in sorted(list(jobs.items()), key=lambda x: (rank.get(x[1]["state"], 3), x[1].get("queued", 0))):
+            if j["state"] == "done" and now - j["ts"] > 1800:
+                continue
+            miss = len(broker_missing(sym, j.get("ds", [])))
+            st, en = j.get("started"), j.get("ended")
+            if j["state"] != "done":
+                ahead += miss / 3
+            rows.append({"sym": sym, "state": j["state"], "total": j["total"], "ok": max(0, j["total"] - miss),
+                         "left": miss, "tried": j["done"], "failed": j["failed"] if j["state"] == "done" else 0,
+                         "wait": round((st or now) - j.get("queued", j["ts"])),
+                         "run": round((en or now) - st) if st else 0,
+                         "eta": round(ahead, 1) if j["state"] != "done" else 0})
+        return {"rows": rows, "rate": 3}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -735,9 +755,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 data["broker_pending"] = pending
                 print(f"[serve] chart {sym}", flush=True)
                 return self.send(200, html_of("chart.html", data))
+            if path == "queue":
+                return self.send(200, json.dumps(queue_status()), "application/json")
             if path.startswith("status/"):
                 sym = path[7:].upper()
                 j = dict(jobs.get(sym) or {"state": "none"})
+                j.pop("ds", None)
+                rows = [r for r in queue_status()["rows"] if r["state"] != "done"]
+                if (i := next((k for k, r in enumerate(rows) if r["sym"] == sym), None)) is not None:
+                    j.update(eta=rows[i]["eta"], ahead=[r["sym"] for r in rows[:i]])
                 qd = self.path.partition("days=")[2].split("&")[0]
                 nd = int(qd) if qd.isdigit() else broker_days
                 j["missing"] = len(broker_missing(sym, dates[-nd:])) if nd else 0

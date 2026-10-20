@@ -538,7 +538,8 @@ if(served&&D.broker_pending>0){
     try{const s=await (await fetch('/status/'+D.sym,{cache:'no-store'})).json();
       const got=total-s.missing;
       b.style.whiteSpace='nowrap';
-      b.innerHTML=`⏳ Broker Stockbit ${got}/${total} hari${s.state==='queued'?' (antre)':''} · ~${Math.ceil(s.missing/3)} mnt lagi · auto-refresh`;
+      const ah=s.state==='queued'&&s.ahead&&s.ahead.length?` (antre di belakang ${s.ahead.join(', ')})`:s.state==='queued'?' (antre)':'';
+      b.innerHTML=`⏳ Broker Stockbit ${got}/${total} hari${ah} · ~${Math.ceil(s.eta??s.missing/3)} mnt lagi · auto-refresh · <a class="qlink" onclick="openQueue()">detail antrean</a>`;
       if(s.missing===0||s.state==='done'){b.innerHTML=`✓ Broker Stockbit ${total}/${total} hari · memuat ulang…`;setTimeout(()=>location.reload(),600);return}
     }catch(e){b.textContent='Gagal cek status broker'}
     setTimeout(poll,4000)};
@@ -566,5 +567,6 @@ document.addEventListener('keydown',e=>{if(e.target!==cur||dd.style.display!=='b
 addEventListener('scroll',e=>{if(e.target!==dd)hide()},true);addEventListener('resize',hide);
 const scan=()=>document.querySelectorAll('input[list]').forEach(up);scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true})})();
 </script>
+<!--__QUEUE__-->
 </body>
 </html>

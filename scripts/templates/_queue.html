@@ -1,0 +1,42 @@
+<style>
+#qModal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none;place-items:center}
+#qModal .qp{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;width:min(720px,94vw);max-height:80vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:12px}
+#qModal .qh{display:flex;align-items:center;gap:8px;margin-bottom:4px}#qModal .qh b{font-size:14px}
+#qModal .qx{margin-left:auto;background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;line-height:1}
+#qModal .qs{color:var(--mut);font-size:11px;margin-bottom:10px}
+#qModal table{width:100%;border-collapse:collapse}#qModal th{color:var(--mut);font-weight:600;font-size:11px;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+#qModal td{text-align:right;padding:7px 6px;font-variant-numeric:tabular-nums}#qModal th:first-child,#qModal td:first-child,#qModal th:nth-child(2),#qModal td:nth-child(2){text-align:left}
+#qModal tr.me td{background:color-mix(in srgb,var(--panel) 85%,#3b82f6 15%)}
+#qModal .st{display:inline-block;padding:1px 8px;border-radius:10px;font-size:10.5px;font-weight:700;color:#fff}
+#qModal .bar{height:4px;background:var(--line);border-radius:2px;margin-top:3px;overflow:hidden}#qModal .bar i{display:block;height:100%;background:#22c55e}
+.qlink{color:inherit;text-decoration:underline;cursor:pointer}
+</style>
+<div id="qModal"><div class="qp"><div class="qh"><b>Antrean Broker Stockbit</b><button class="qx" title="Tutup">×</button></div>
+<div class="qs" id="qSum"></div><div id="qBody">Memuat…</div></div></div>
+<script>
+(()=>{
+  const m=document.getElementById('qModal');let t=null;
+  const dur=s=>s<60?`${s} dtk`:s<3600?`${Math.floor(s/60)} mnt ${s%60} dtk`:`${Math.floor(s/3600)} jam ${Math.floor(s%3600/60)} mnt`;
+  const ST={running:['Berjalan','#2563eb'],queued:['Antre','#a16207'],done:['Selesai','#15803d']};
+  const me=typeof D!=='undefined'&&D?D.sym:'';
+  async function load(){
+    try{
+      const r=await (await fetch('/queue',{cache:'no-store'})).json();
+      const act=r.rows.filter(x=>x.state!=='done'), left=act.reduce((s,x)=>s+x.left,0);
+      document.getElementById('qSum').textContent=act.length
+        ?`${act.length} saham aktif · ${left} hari belum diambil · perkiraan selesai semua ~${Math.ceil(left/r.rate)} mnt (kuota Stockbit ±${r.rate} hari/menit) · diperbarui tiap 3 dtk`
+        :'Tidak ada antrean aktif. Riwayat 30 menit terakhir ditampilkan di bawah.';
+      document.getElementById('qBody').innerHTML=r.rows.length?`<table><tr><th>Saham</th><th>Status</th><th>Berhasil</th><th>Belum</th><th>Gagal</th><th>Menunggu</th><th>Berjalan</th><th>Sisa waktu</th></tr>`
+        +r.rows.map(x=>{const [lb,c]=ST[x.state]||[x.state,'#475569'], p=x.total?x.ok/x.total*100:0;
+          return `<tr class="${x.sym===me?'me':''}"><td><a class="qlink" href="/chart/${x.sym}"><b>${x.sym}</b></a><div class="bar"><i style="width:${p.toFixed(0)}%"></i></div></td>
+          <td><span class="st" style="background:${c}">${lb}</span></td><td>${x.ok}/${x.total}</td><td>${x.left}</td><td>${x.failed||'–'}</td>
+          <td>${dur(x.wait)}</td><td>${x.run?dur(x.run):'–'}</td><td>${x.state==='done'?'–':'~'+Math.ceil(x.eta)+' mnt'}</td></tr>`}).join('')+'</table>'
+        :'<div class="qs">Belum ada antrean sejak server dijalankan.</div>';
+    }catch(e){document.getElementById('qBody').textContent='Gagal memuat status antrean.'}
+  }
+  const close=()=>{m.style.display='none';clearInterval(t)};
+  window.openQueue=()=>{m.style.display='grid';load();clearInterval(t);t=setInterval(load,3000)};
+  m.addEventListener('click',e=>{if(e.target===m||e.target.classList.contains('qx'))close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.style.display==='grid')close()});
+})();
+</script>

@@ -149,7 +149,7 @@ if(D.broker_pending>0){
   const total=D.broker_pending;
   const poll=async()=>{
     try{const s=await (await fetch(`/status/${D.sym}?days=${D.fetch_days}`,{cache:'no-store'})).json();
-      $('warn').innerHTML=`<div class="warn" style="background:#1e3a8a;border-color:#3b82f6;color:#fff">⏳ Mengambil data broker Stockbit di background: ${total-s.missing}/${total} hari${s.state==='queued'?' (antre)':''} · kuota Stockbit ±3 hari/menit, sisa ~${Math.ceil(s.missing/3)} menit. Halaman refresh otomatis saat selesai — analisa di bawah memakai ${BD.length} hari yang sudah ada.</div>`;
+      $('warn').innerHTML=`<div class="warn" style="background:#1e3a8a;border-color:#3b82f6;color:#fff">⏳ Mengambil data broker Stockbit di background: ${total-s.missing}/${total} hari${s.state==='queued'&&s.ahead&&s.ahead.length?` (antre di belakang ${s.ahead.join(', ')})`:s.state==='queued'?' (antre)':''} · kuota Stockbit ±3 hari/menit, sisa ~${Math.ceil(s.eta??s.missing/3)} menit. Halaman refresh otomatis saat selesai — analisa di bawah memakai ${BD.length} hari yang sudah ada. <a class="qlink" onclick="openQueue()">Detail antrean</a></div>`;
       if(s.missing===0||s.state==='done'){setTimeout(()=>location.reload(),600);return}
     }catch(e){$('warn').innerHTML='<div class="warn">Gagal cek status data broker.</div>';return}
     setTimeout(poll,4000)};
@@ -487,5 +487,6 @@ document.addEventListener('keydown',e=>{if(e.target!==cur||dd.style.display!=='b
 addEventListener('scroll',e=>{if(e.target!==dd)hide()},true);addEventListener('resize',hide);
 const scan=()=>document.querySelectorAll('input[list]').forEach(up);scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true})})();
 </script>
+<!--__QUEUE__-->
 </body>
 </html>
