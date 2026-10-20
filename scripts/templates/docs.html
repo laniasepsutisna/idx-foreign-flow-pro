@@ -612,6 +612,7 @@ python ff_pro.py konglo --period 1H|5H|20H --top 5 [--date YYYY-MM-DD] [--fund]<
 <tr><th style="width:110px">Tanggal</th><th>Perubahan</th></tr>
 <tr><td>2026-10-20</td><td>Halaman Dokumentasi (<code>/docs</code>) dibuat: seluruh fitur (Explorer, Chart, Why &amp; How, MMD, Explorer Bandarmologi, BEI 1 Persen, Konglo, CLI), referensi rumus, dan kerangka keputusan.</td></tr>
 <tr><td>2026-10-20</td><td>Tampilan dokumentasi disamakan dengan design system Konglo/Own (header, tab kelompok, kartu, tabel, badge level); ikon memakai flat icon SVG; ikon dokumentasi dipindah ke bawah rail.</td></tr>
+<tr><td>2026-10-20</td><td>Halaman Chart: nominal net flow ≥ 1.000 M (miliar) ditampilkan dalam T (triliun, 2 desimal), contoh −9.026,8 M → −9,03 T; di bawah itu tetap M.</td></tr>
 </table>
 </section>
 
@@ -623,7 +624,7 @@ python ff_pro.py konglo --period 1H|5H|20H --top 5 [--date YYYY-MM-DD] [--fund]<
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-20';
+const DOC_VERSION = '2026-10-20.2';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
