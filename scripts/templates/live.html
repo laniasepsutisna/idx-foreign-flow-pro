@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Live Market</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#0f1115;--line:#252a33;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#f97316;--blue:#2563eb;--in:#0f1115;
+  --c-fn:#3b82f6;--c-hid:#1e40af;--c-ret:#22c55e;--c-lnr:#334155;--c-f:#8b5cf6;color-scheme:dark}
+body.light{--bg:#ffffff;--panel:#f5f6f8;--panel2:#ffffff;--line:#e2e5ea;--txt:#1f2937;--mut:#6b7280;--in:#ffffff;--c-lnr:#cbd5e1;color-scheme:light}
+*{box-sizing:border-box}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--mut)}::-webkit-scrollbar-corner{background:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif;display:flex;height:100vh;overflow:hidden}
+a{color:inherit}
+.rail{width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;flex-shrink:0}
+.rail .logo{width:34px;height:34px;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
+.ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:var(--blue);border-color:var(--blue);color:#fff}.ri svg{width:17px;height:17px}
+.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
+main{flex:1;overflow-y:auto;padding:16px 20px 30px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
+.pro{font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle;margin-left:6px}
+.nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+.nav a{color:var(--mut);padding:7px 11px;text-decoration:none;font-weight:600;letter-spacing:.04em;border-bottom:2px solid transparent;text-transform:uppercase;font-size:11px;white-space:nowrap}
+.nav a.on{color:var(--txt);border-color:var(--acc)}.nav a:hover{color:var(--txt)}
+.srch{position:relative;margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srch label{color:var(--mut);font-size:11px;display:flex;align-items:center;gap:5px}
+input,select{background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 8px;font:inherit;color-scheme:dark}
+body.light input,body.light select{color-scheme:light}
+input.n{width:74px;text-align:right}input.w{width:120px;text-align:right}
+.btn{background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{border-color:var(--blue)}.btn svg{width:14px;height:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2)}
+.kpi .l{color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-family:Consolas,monospace;display:flex;align-items:center;gap:6px}
+.kpi .l svg{width:14px;height:14px;flex:none}
+.kpi .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--mut);font-size:11px}.kpi .s b{color:var(--txt);font-size:13px}
+.title{font-size:26px;font-weight:800;margin:0}.title small{font-size:12px;color:var(--mut);font-weight:400;margin-left:6px}
+.uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 14px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{color:var(--mut);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;user-select:none;background:color-mix(in srgb,var(--panel) 85%,var(--bg))}
+td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.l,td.l{text-align:left}th.c,td.c{text-align:center}
+tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
+.tk{font-weight:700;font-family:Consolas,monospace;text-decoration:none;border-bottom:1px dashed var(--mut);cursor:pointer}
+.tk:hover{color:var(--c-fn);border-color:var(--c-fn)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.b{font-weight:700}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
+.badge.sm{padding:1px 6px;font-size:10px;margin-left:4px}
+.bF{color:#fb923c;border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)}
+.bL{color:#60a5fa;border-color:#1d4ed8;background:color-mix(in srgb,#1d4ed8 18%,transparent)}
+.bB{color:#4ade80;border-color:#15803d;background:color-mix(in srgb,#15803d 22%,transparent)}
+.bS{color:#f87171;border-color:#b91c1c;background:color-mix(in srgb,#b91c1c 22%,transparent)}
+.chip{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--mut);margin-left:4px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+.seg button.on{border-color:var(--blue);color:#fff;background:var(--blue)}
+.empty{color:var(--mut);text-align:center;padding:36px 10px}
+.warn{background:#3b2a12;border:1px solid #b45309;color:#fbbf24;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px}
+body.light .warn{background:#fffbeb;color:#92400e}
+.note{color:var(--mut);font-size:11px;margin-top:10px}
+.prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px auto;width:260px}.prog i{display:block;height:100%;width:40%;background:var(--acc);animation:pg 1.2s infinite ease-in-out}
+@keyframes pg{0%{margin-left:-40%}100%{margin-left:100%}}
+.lnk{color:var(--c-fn);text-decoration:none;font-size:12px}.lnk:hover{text-decoration:underline}
+/* live */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.dot.on{background:var(--up);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pl 1.6s infinite}.dot.off{background:var(--mut)}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+#ihsg{height:240px;margin-top:8px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.heat div{border-radius:6px;padding:8px 10px;border:1px solid var(--line);font-size:11px}
+.heat b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.heat .v{font-size:16px;font-weight:800}
+.pos{position:relative;height:8px;border-radius:4px;min-width:130px;background:linear-gradient(90deg,color-mix(in srgb,var(--dn) 45%,transparent) 0,color-mix(in srgb,var(--dn) 45%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--e),var(--line) var(--e))}
+.pos i{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--txt);transform:translateX(-1px)}
+.act{font-weight:700}.pin{background:none;border:0;color:var(--mut);cursor:pointer;padding:0 4px;vertical-align:-2px}.pin.on{color:var(--acc)}.pin svg{width:13px;height:13px}
+.log li{padding:5px 0;border-bottom:1px solid var(--line);list-style:none;display:flex;gap:10px}.log{margin:8px 0 0;padding:0}
+.opt{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.opt label{display:flex;gap:6px;align-items:center;font-size:12px}
+</style>
+</head>
+<body>
+<nav class="rail">
+  <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ri" href="/premarket" title="Pre-Market Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg></a>
+  <a class="ri on" href="/live" title="Live Market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
+  <a class="ri" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
+  <a class="ri" href="/mmd-explorer" title="Screener &amp; Radar Bandarmologi (Pro Max)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13l2-2.5 2 1.5 2.5-3.5"/></svg></a>
+  <a class="ri" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
+  <hr>
+  <a class="ri" id="navMMD" href="/mmd/BBRI" title="MM Detector Pro (Bandarmologi)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></a>
+  <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
+  <hr>
+  <button class="ri box" title="Muat ulang data KSEI/IDX (cek bulan baru)" onclick="this.disabled=1;fetch('/ownapi/reload',{cache:'no-store'}).finally(()=>setTimeout(()=>location.reload(),4000))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <a class="ri" href="/docs#live" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
+</nav>
+<main>
+  <div class="top">
+    <div><h1>LIVE MARKET <span class="pro">SAAT MARKET BUKA</span></h1>
+      <div class="sub" id="meta">Arah pasar intraday — harga Yahoo 5 menit (delay ±10–15 menit) + flow broker hari ini Stockbit</div></div>
+    <div class="srch">
+      <input id="pinIn" list="tkl" placeholder="Kode saham" style="width:110px;text-transform:uppercase">
+      <button class="btn" id="pinBtn" title="Pin saham ke watchlist live (maks 12, pin didahulukan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>Pin</button>
+      <datalist id="tkl"></datalist>
+    </div>
+  </div>
+  <div class="nav" id="nav">
+    <a data-t="pulse" href="#pulse">Pulse</a><a data-t="mon" href="#mon">Watchlist Monitor</a><a data-t="flow" href="#flow">Intraday Flow</a><a data-t="alert" href="#alert">Alert</a><a href="/docs#live">Cara Kerja</a>
+  </div>
+  <div id="warn"></div>
+  <div id="view"><div class="card empty"><div class="prog"><i></i></div>Memuat…</div></div>
+  <div class="note">Harga, IHSG, dan breadth dari Yahoo Finance (bar 5 menit, tertunda ±10–15 menit). Flow broker dari Stockbit hari berjalan (live, belum final sampai 16:15 dan tidak disimpan ke cache harian). Watchlist = pin Anda + Pre-Market grade A/B, maks 12 saham. Bukan rekomendasi beli/jual.</div>
+</main>
+<script>
+const D = /*__DATA__*/null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d=2,suf='')=>v==null||isNaN(v)?'—':(v>0?'+':'')+nf(v,d)+suf;
+const cl=v=>v>0?'up':v<0?'dn':'mut';
+const rp=(v,sign)=>{if(v==null)return'—';const a=Math.abs(v),p=sign&&v>0?'+':v<0?'-':'';return a>=1000?`${p}Rp ${nf(a/1000,2)} T`:`${p}Rp ${nf(a,1)} M`};
+const SV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const IC={gauge:`${SV}><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>`,flow:`${SV}><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>`,
+  idx:`${SV}><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg>`,clock:`${SV}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  pin:`${SV}><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>`,
+  bell:`${SV}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`};
+const MB={'RISK-ON':'bB','HATI-HATI':'bF','RISK-OFF':'bS'},BV={AKUMULASI:'bB',RAMAI:'bF',PANIK:'bS',DISTRIBUSI:'bS'},GB={A:'bB',B:'bL'};
+const LV=['Undetected','Small','Normal','Big','Massive'];
+const ACT={BATAL:['dn','BATAL — tembus stop'],TARGET:['up','TARGET KENA — amankan profit'],KEJAR:['','JANGAN KEJAR — tunggu pullback'],
+  ENTRY:['up','ENTRY — di zona'],ENTRY_B:['up','ENTRY bertahap — di bawah zona'],ANTRE:['','ANTRE di zona'],NA:['mut','tanpa rencana']};
+const RULES={zone:'Harga masuk zona entry',stop:'Harga tembus stop',tgt:'Target tercapai',spike:'Lonjakan volume 5m ≥ 3×',flip:'Foreign&Co balik arah'};
+const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>`;
+let tab=location.hash.slice(1)||localStorage.liveTab||'pulse',P=null,M=null,F=null,chart=null,line=null;
+const AO=Object.assign({zone:1,stop:1,tgt:1,spike:1,flip:1,sound:1},JSON.parse(localStorage.liveAlert||'{}'));
+
+function status(){const m=P||M;if(!m)return'';
+  const st=m.live?'<span class="dot on"></span><b class="up">LIVE</b>':'<span class="dot off"></span><b>SNAPSHOT</b>';
+  return `${st} · harga ${m.date||'—'} ${m.time||''} (Yahoo, delay ±10–15 mnt) · EOD IDX ${m.eod} · sesi berjalan ${nf(m.elapsed)}%${m.active?'':' · poller istirahat (di luar jam bursa)'}`}
+
+function vPulse(){if(!P)return'';const i=P.index||{},m=P.mode,b=P.breadth,w=P.wl_flow;
+  const why=[m.ihsg?'IHSG ≤ −1%':'',m.breadth?'turun ≥ 1,5× naik':''].filter(Boolean).join(' · ')||'IHSG & breadth sehat';
+  const mv=(t,rs)=>`<div class="card"><h3>${t}</h3><div class="tw" style="margin-top:6px"><table><thead><tr><th class="l">Kode</th><th>Last</th><th>Δ%</th><th>Value</th><th title="Volume bar 5m terakhir ÷ rata-rata bar hari ini">Vol×</th><th title="Value hari ini ÷ (rata-rata value 20H × porsi sesi berjalan)">Pace</th></tr></thead><tbody>
+    ${rs.length?rs.map(r=>`<tr><td class="l">${tk(r.code)}</td><td>${nf(r.last)}</td><td class="${cl(r.chg)}">${sg(r.chg,2,'%')}</td><td>${rp(r.value)}</td><td class="${r.vol_x>=3?'b':''}">${r.vol_x==null?'—':nf(r.vol_x,1)+'×'}</td><td class="${r.pace>=1.5?'up b':''}">${r.pace==null?'—':nf(r.pace,2)+'×'}</td></tr>`).join(''):'<tr><td colspan="6" class="mut c">Tidak ada</td></tr>'}</tbody></table></div></div>`;
+  return `<div class="card"><div class="title">Kondisi Pasar Intraday<small>${P.live?'hari ini':'snapshot '+(P.date||'')}</small></div><div class="uline"></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">${IC.idx}IHSG</div><div class="v ${cl(i.chg)}">${nf(i.last,2)}</div><div class="s">Δ hari ini <b class="${cl(i.chg)}">${sg(i.chg,2,'%')}</b> · prev ${nf(i.prev,2)}</div></div>
+    <div class="kpi"><div class="l">${IC.gauge}Mode intraday</div><div class="v"><span class="badge ${MB[m.mode]}" style="font-size:15px">${m.mode}</span></div><div class="s">lot <b>${m.size}%</b> · ${why}</div></div>
+    <div class="kpi"><div class="l">${IC.idx}Breadth</div><div class="v"><span class="up">${b.up}</span> <span class="mut" style="font-size:16px">/</span> <span class="dn">${b.dn}</span></div><div class="s">naik / turun · ${b.flat} tetap dari ${b.n} saham likuid &amp; grup</div></div>
+    <div class="kpi"><div class="l">${IC.flow}Flow watchlist</div><div class="v ${cl(w.fco)}">${rp(w.fco,1)}</div><div class="s">Foreign&amp;Co · Korban+XL <b class="${cl(w.ret)}">${rp(w.ret,1)}</b> · ${w.n} saham</div></div>
+    <div class="kpi"><div class="l">${IC.clock}Sesi</div><div class="v">${nf(P.elapsed)}%</div><div class="s">porsi jam perdagangan reguler yang sudah lewat</div></div>
+  </div></div>
+  <div class="grid2"><div class="card"><h3>IHSG 5 menit <small>(Yahoo ^JKSE)</small></h3><div id="ihsg"></div></div>
+  <div class="card"><h3>Heatmap Grup Konglo <small>(rata-rata Δ% anggota · pace value)</small></h3><div class="heat">${P.groups.map(g=>{const a=Math.min(1,Math.abs(g.chg)/4)*.55+.08,c=g.chg>=0?'34,197,94':'239,68,68';
+    return `<div style="background:rgba(${c},${a})" title="${esc(g.g)}: ${g.up} naik / ${g.dn} turun dari ${g.n} · pemimpin ${g.lead} · value ${rp(g.value)}"><b>${esc(g.g.replace(/ Group$/,''))}</b><span class="v">${sg(g.chg,2,'%')}</span> <span class="mut">${g.pace==null?'':'pace '+nf(g.pace,1)+'×'}</span></div>`}).join('')||'<div class="mut">Belum ada data</div>'}</div></div></div>
+  <div class="grid2">${mv('Top Gainers (value ≥ Rp1 M)',P.gain)}${mv('Top Losers (value ≥ Rp1 M)',P.lose)}${mv('Lonjakan Volume 5m ≥ 3×',P.spike)}</div>`}
+
+function drawIhsg(){if(tab!=='pulse'||!P||!$('ihsg'))return;
+  const dark=!document.body.classList.contains('light');
+  chart=LightweightCharts.createChart($('ihsg'),{autoSize:true,layout:{background:{color:'transparent'},textColor:dark?'#8a93a3':'#4b5563',fontSize:11},
+    grid:{vertLines:{color:dark?'#161920':'#f0f1f4'},horzLines:{color:dark?'#161920':'#f0f1f4'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#252a33'},rightPriceScale:{borderColor:'#252a33'}});
+  const s=(P.index||{}).series||[],up=(P.index||{}).chg>=0;
+  line=chart.addAreaSeries({lineColor:up?'#22c55e':'#ef4444',topColor:up?'rgba(34,197,94,.25)':'rgba(239,68,68,.25)',bottomColor:'rgba(0,0,0,0)',lineWidth:2,priceLineVisible:false});
+  line.setData(s);if(P.index.prev)line.createPriceLine({price:P.index.prev,color:'#8a93a3',lineStyle:2,lineWidth:1,title:'prev'});chart.timeScale().fitContent()}
+
+function lots(r){const p=r.plan;if(!p||!P)return null;const per=p.e_hi-p.stop,modal=+(localStorage.pmModal||100000000),risk=+(localStorage.pmRisk||1);if(!(per>0))return null;
+  return Math.max(0,Math.min(Math.floor(modal*risk/100*P.mode.size/100/(per*100)),Math.floor(modal*.25/(p.e_hi*100))))}
+function posBar(r){const p=r.plan;if(!p||!r.last)return'<span class="mut">—</span>';const lo=Math.min(p.stop,r.low||r.last)*0.99,hi=Math.max(p.tgt,r.high||r.last)*1.01,x=v=>((v-lo)/(hi-lo)*100).toFixed(1);
+  return `<div class="pos" style="--s:${x(p.stop)}%;--e:${x(p.tgt)}%" title="Stop ${nf(p.stop)} · zona ${nf(p.e_lo)}–${nf(p.e_hi)} · target ${nf(p.tgt)} · last ${nf(r.last)}"><i style="left:${x(r.last)}%"></i></div>`}
+const fbadge=f=>f?`<span class="badge sm ${BV[f.v]||''}" title="Foreign&amp;Co ${sg(f.fco,2)} M vs Korban+XL ${sg(f.ret,2)} M (update ${f.t})">${f.v}</span>`+(f.flip?`<span class="badge sm ${f.flip.dir==='masuk'?'bB':'bS'}" title="${f.flip.t}: ${sg(f.flip.from,2)} → ${sg(f.flip.to,2)} M">asing ${f.flip.dir}</span>`:''):'<span class="chip">antre Stockbit</span>';
+const pinBtn=(c,on)=>`<button class="pin${on?' on':''}" data-pin="${c}" title="${on?'Lepas pin':'Pin'}">${IC.pin}</button>`;
+
+function vMon(){if(!M)return'';const rs=M.rows;
+  if(!rs.length)return '<div class="card empty">Watchlist kosong — Pre-Market belum punya grade A/B. Pin saham lewat kotak di kanan atas.</div>';
+  return `<div class="card"><h3>Watchlist Monitor — ${rs.length}/${M.max} saham <small>(rencana dari Pre-Market ${esc(M.eod)} · aksi dihitung ulang dari harga last · lot ikut mode intraday ${P?P.mode.size:100}%)</small></h3>
+  ${P&&P.mode.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode intraday <b>${P.mode.mode}</b> — lot dikecilkan ke ${P.mode.size}%. Utamakan grade A; jangan tambah posisi saat IHSG terus melemah.</div>`:''}
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Last</th><th>Δ%</th><th class="l">Posisi (stop → target)</th><th>Zona</th><th>Stop</th><th>Target</th><th>Lot</th><th>Vol×</th><th>Pace</th><th class="l">Flow hari ini</th><th class="l">Aksi</th></tr></thead><tbody>
+  ${rs.map(r=>{const p=r.plan,[c,t]=ACT[r.act]||ACT.NA;
+    return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)} <a class="lnk" href="/mmd/${r.code}" target="_blank" title="MM Detector">MMD</a></td><td class="c">${r.grade?`<span class="badge ${GB[r.grade]||''}">${r.grade}</span>`:'<span class="chip">pin</span>'}</td>
+    <td>${nf(r.close)}</td><td class="b">${nf(r.last)}</td><td class="${cl(r.chg)}">${sg(r.chg,2,'%')}</td><td class="l">${posBar(r)}</td>
+    <td>${p?nf(p.e_lo)+'–'+nf(p.e_hi):'—'}</td><td class="dn">${p?nf(p.stop):'—'}</td><td class="up">${p?nf(p.tgt):'—'}</td><td>${nf(lots(r))}</td>
+    <td class="${r.vol_x>=3?'b':''}">${r.vol_x==null?'—':nf(r.vol_x,1)+'×'}</td><td>${r.pace==null?'—':nf(r.pace,2)+'×'}</td><td class="l">${fbadge(r.flow)}</td><td class="l"><span class="act ${c}">${t}</span></td></tr>`}).join('')}</tbody></table></div>
+  <div class="note">Aksi = aturan Checklist Pagi dengan IEP diganti harga last: &lt; stop → BATAL · ≥ target → TARGET KENA · &gt; gap maks (close +3%) → JANGAN KEJAR · di zona → ENTRY · di bawah zona tapi di atas stop → ENTRY bertahap · selain itu ANTRE. Harga Yahoo tertunda — konfirmasi di aplikasi sekuritas sebelum order.</div></div>`}
+
+function spark(h){if(!h||h.length<2)return'<span class="mut">—</span>';const v=h.map(x=>x.fco),mn=Math.min(0,...v),mx=Math.max(0,...v),r=mx-mn||1,W=110,H=26;
+  const pts=v.map((y,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(H-(y-mn)/r*H).toFixed(1)}`).join(' '),z=(H-(0-mn)/r*H).toFixed(1);
+  return `<svg width="${W}" height="${H}" style="vertical-align:middle"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="${v[v.length-1]>=0?'var(--up)':'var(--dn)'}" stroke-width="1.6"/></svg>`}
+const mmdLab=m=>!m?'—':m.lRes>0?`<span class="up">Akumulasi ${LV[m.lRes]}</span>`:m.lRes<0?`<span class="dn">Distribusi ${LV[-m.lRes]}</span>`:'<span class="mut">Netral</span>';
+
+function vFlow(){if(!F)return'';
+  return `<div class="card"><h3>Intraday Foreign &amp; Broker Flow <small>(Stockbit hari berjalan · 1 saham tiap ${F.every} detik, round-robin · nilai dalam Rp miliar)</small></h3>
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th>Update</th><th>Foreign&amp;Co</th><th>Korban+XL</th><th class="l">Vonis</th><th class="l">MMD hari ini</th><th title="Foreign&amp;Co sesi 1">F&amp;Co S1</th><th title="Foreign&amp;Co sesi 2 = total − sesi 1">F&amp;Co S2</th><th class="l">Tren F&amp;Co</th><th class="l">Top beli</th><th class="l">Top jual</th></tr></thead><tbody>
+  ${F.rows.map(r=>{const f=r.flow;if(!f)return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)}</td><td colspan="10" class="l mut">Menunggu giliran Stockbit (atau belum ada transaksi hari ini)</td></tr>`;
+    return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)}</td><td class="mut">${f.t}</td><td class="${cl(f.fco)} b">${sg(f.fco,2)}</td><td class="${cl(f.ret)}">${sg(f.ret,2)}</td>
+    <td class="l">${fbadge(f)}</td><td class="l" title="BXS ${nf(f.mmd.bxs,1)}% · Pengendali ${nf(f.mmd.ctl,1)}% · Ritel ${nf(f.mmd.ret,1)}%">${mmdLab(f.mmd)}</td>
+    <td class="${cl(f.s1&&f.s1.fco)}">${f.s1?sg(f.s1.fco,2):'—'}</td><td class="${cl(r.s2&&r.s2.fco)}">${r.s2?sg(r.s2.fco,2):'—'}</td><td class="l">${spark(f.hist)}</td>
+    <td class="l up">${r.top_buy.join(' ')}</td><td class="l dn">${r.top_sell.join(' ')}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="note">Foreign&amp;Co = broker asing + partner (brokers.json) · Korban+XL = broker ritel. Vonis: AKUMULASI (F&amp;Co beli, ritel jual) · RAMAI (keduanya beli) · DISTRIBUSI (F&amp;Co jual, ritel beli) · PANIK (keduanya jual). "Asing balik arah" = tanda net F&amp;Co berubah dibanding update sebelumnya dengan selisih ≥ Rp1 M. Data hari berjalan, belum final.</div></div>`}
+
+function firedKey(){return 'liveFired:'+((P||M||{}).date||'')}
+function logKey(){return 'liveLog:'+((P||M||{}).date||'')}
+function vAlert(){const log=JSON.parse(localStorage[logKey()]||'[]'),perm=window.Notification?Notification.permission:'unsupported';
+  return `<div class="card"><h3>Aturan Alert <small>(dicek tiap refresh 30 detik selama halaman ini terbuka · satu kali per saham per aturan per hari)</small></h3>
+  <div class="opt">${Object.entries(RULES).map(([k,t])=>`<label><input type="checkbox" data-ao="${k}" ${AO[k]?'checked':''}>${t}</label>`).join('')}<label><input type="checkbox" data-ao="sound" ${AO.sound?'checked':''}>Bunyi</label></div>
+  <div style="margin-top:10px">${perm==='granted'?'<span class="badge sm bB">Notifikasi browser aktif</span>':perm==='unsupported'?'<span class="chip">Browser tidak mendukung notifikasi</span>':`<button class="btn" id="perm">${IC.bell}Aktifkan notifikasi browser</button>`}</div></div>
+  <div class="card"><h3>Log Alert Hari Ini <small>(${log.length})</small></h3><ul class="log">${log.slice().reverse().map(x=>`<li><span class="mut">${x.t}</span>${tk(x.c)}<span>${esc(x.m)}</span></li>`).join('')||'<li class="mut">Belum ada alert</li>'}</ul></div>`}
+
+function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+function checkAlerts(){if(!M||!M.live)return;const fired=new Set(JSON.parse(localStorage[firedKey()]||'[]')),log=JSON.parse(localStorage[logKey()]||'[]');let n=0;
+  const fire=(c,k,m,id=k)=>{const key=c+'|'+id;if(!AO[k]||fired.has(key))return;fired.add(key);const t=new Date().toTimeString().slice(0,5);log.push({t,c,m});n++;
+    if(window.Notification&&Notification.permission==='granted')new Notification(`${c} — ${RULES[k]}`,{body:m,tag:key})};
+  M.rows.forEach(r=>{const p=r.plan,L=nf(r.last);
+    if(r.act==='ENTRY'||r.act==='ENTRY_B')fire(r.code,'zone',`Last ${L} masuk zona ${nf(p.e_lo)}–${nf(p.e_hi)} (stop ${nf(p.stop)})`);
+    if(r.act==='BATAL')fire(r.code,'stop',`Last ${L} di bawah stop ${nf(p.stop)} — rencana batal / cut`);
+    if(r.act==='TARGET')fire(r.code,'tgt',`Last ${L} ≥ target ${nf(p.tgt)}`);
+    if(r.vol_x>=3)fire(r.code,'spike',`Volume bar 5m ${nf(r.vol_x,1)}× rata-rata hari ini (last ${L})`);
+    if(r.flow&&r.flow.flip)fire(r.code,'flip',`${r.flow.flip.t}: Foreign&Co ${r.flow.flip.dir} (${sg(r.flow.flip.from,2)} → ${sg(r.flow.flip.to,2)} M)`,'flip'+r.flow.flip.t)});
+  localStorage[firedKey()]=JSON.stringify([...fired]);localStorage[logKey()]=JSON.stringify(log.slice(-200));
+  if(n&&AO.sound)beep();if(n&&tab==='alert')render()}
+
+function render(){
+  document.querySelectorAll('#nav a[data-t]').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+  $('meta').innerHTML=status()||$('meta').innerHTML;
+  const m=P||M;$('warn').innerHTML=m&&!m.live?`<div class="warn">Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.</div>`:'';
+  if(chart){chart.remove();chart=null}
+  $('view').innerHTML={pulse:vPulse,mon:vMon,flow:vFlow,alert:vAlert}[tab]()||'<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
+  drawIhsg();
+}
+
+let busy=false;
+async function load(){if(busy||document.hidden)return;busy=true;
+  try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store'}).then(r=>r.json());[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
+    checkAlerts();render()}catch(e){$('warn').innerHTML='<div class="warn">Gagal memuat: '+esc(e)+'</div>'}finally{busy=false}}
+
+$('tkl').innerHTML=D.tickers.map(t=>`<option value="${t}">`).join('');
+async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;
+  const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){$('warn').innerHTML=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;return}
+  $('pinIn').value='';busy=false;load()}
+$('pinBtn').onclick=()=>pin($('pinIn').value);$('pinIn').onkeydown=e=>{if(e.key==='Enter')pin(e.target.value)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b)pin(b.dataset.pin);
+  if(e.target.closest('#perm'))Notification.requestPermission().then(render)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.ao;if(k){AO[k]=e.target.checked?1:0;localStorage.liveAlert=JSON.stringify(AO)}});
+$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=localStorage.liveTab=t;history.replaceState(null,'','#'+t);render()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0';if(P)render()}
+$('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
+$('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
+if(localStorage.ffDark==='0')applyTheme(false);
+if(!['pulse','mon','flow','alert'].includes(tab))tab='pulse';
+load();setInterval(load,30000);
+</script>
+</body>
+</html>

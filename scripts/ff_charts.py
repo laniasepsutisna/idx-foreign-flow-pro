@@ -617,6 +617,10 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             j = jobs[sym]
             if j["state"] != "queued":
                 continue
+            if j.get("bg") and live_mod.active():
+                time.sleep(10)
+                q.put((1, j["total"], time.time(), sym, ds))
+                continue
             j.update(state="running", started=time.time())
 
             def tick():
@@ -695,6 +699,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         r["fund_queue"] = len(fq_set)
         return r
 
+    import live as live_mod
     import premarket as pm
     pm_cache: dict = {}
 
@@ -712,7 +717,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 fund_tried[s] = time.time()
                 fq_set.add(s)
                 fq.put(s)
-        if broker_days:
+        if broker_days and not live_mod.active():
             for x in r["rows"]:
                 enqueue(x["code"], dates[-broker_days:], bg=True)
         return {**r, "fund_queue": len(fq_set)}
@@ -743,6 +748,9 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         return len(miss)
 
     threading.Thread(target=premarket_prefetch, daemon=True).start()
+
+    lv = live_mod.Live(df, lambda: premarket_api({})["rows"])
+    lv.run()
 
     def queue_status():
         now, ahead, rows = time.time(), 0.0, []
@@ -831,6 +839,17 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     data = mmd.mmd_data(df, sym, nets or None)
                 except SystemExit as e:
                     return self.send(422, str(e), "text/plain; charset=utf-8")
+                lq = lv.overlay(sym)["quote"] if lv.is_live() else None
+                if lq and lq["live"] and lq["date"] > data["asof"]:
+                    d0, f = lq["date"], lv.flow_today(sym)
+                    data["candles"].append({"time": d0, "open": lq["open"], "high": lq["high"], "low": lq["low"],
+                                            "close": lq["last"]})
+                    data["vol"].append({"time": d0, "value": round(lq["vol"] / 1e6, 2)})
+                    data["value"][d0] = lq["value"] or 0.0
+                    data["nf"][d0] = 0.0
+                    if f:
+                        data["nets"][d0] = f["net"]
+                    data["live"] = {"date": d0, "time": lq["time"], "flow_t": f["t"] if f else None}
                 data["tickers"] = tickers
                 data["broker_pending"] = pending
                 data["fetch_days"] = len(ds)
@@ -861,6 +880,19 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.send(200, json.dumps(premarket_api(p), default=float), "application/json")
                 except ValueError:
                     return self.send(400, json.dumps({"error": "parameter tidak valid"}), "application/json")
+            if path == "live":
+                return self.send(200, html_of("live.html", {"tickers": tickers, "eod": dates[-1]}))
+            if path == "liveapi":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                op, sym = p.get("op", "pulse"), p.get("sym", "").upper()
+                if sym and sym not in tickers or op in ("pin", "quote") and not sym:
+                    return self.send(404, json.dumps({"error": "ticker tidak dikenal"}), "application/json")
+                fn = {"pulse": lv.pulse, "monitor": lv.monitor, "flow": lv.flows,
+                      "pin": lambda: {"pins": lv.pin(sym)}, "quote": lambda: lv.overlay(sym)}.get(op)
+                if not fn:
+                    return self.send(400, json.dumps({"error": "op tidak valid"}), "application/json")
+                return self.send(200, json.dumps(fn(), default=float), "application/json")
             if path == "docs":
                 return self.send(200, html_of("docs.html", {"asof": dates[-1], "n": len(tickers)}))
             if path == "mmd-explorer":

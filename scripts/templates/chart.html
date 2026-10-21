@@ -86,6 +86,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 <nav class="rail" id="rail">
   <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="ri" href="/premarket" title="Pre-Market Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg></a>
+  <a class="ri" href="/live" title="Live Market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
   <a class="ri on" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
   <a class="ri" href="/mmd-explorer" title="Screener &amp; Radar Bandarmologi (Pro Max)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13l2-2.5 2 1.5 2.5-3.5"/></svg></a>
   <a class="ri" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
@@ -247,6 +248,7 @@ function buildLines(){
   if($('ma').checked){const k=$('maTo').value,src=D.lines[k],p=+$('maN').value,m=sma(src.map(x=>x.value),p);
     series.MA=c1.addLineSeries(lineOpts('#fde68a',1,scaleOf(k),{lineStyle:2}));series.MA.setData(pad(ser(src.map(x=>x.time),m).filter(x=>'value' in x)))}
   Object.entries(series).forEach(([k,s])=>s.priceScale().applyOptions({visible:false,scaleMargins:{top:.06,bottom:.07}}));
+  liveLines();
   if(r&&zoomReady){syncing=true;charts.forEach(c=>shown(c)&&c.timeScale().setVisibleLogicalRange(r));syncing=false}
   trend();
 }
@@ -532,6 +534,25 @@ if(served&&!D.fund){
     if(j&&(j.fund||j.why_how)){D.fund=j.fund;D.why_how=j.why_how;renderWhyHow()}
   }).catch(()=>{});
 }
+
+// ---------- live overlay (hari bursa berjalan, sebelum EOD IDX) ----------
+var LIVE=null,liveS={};
+function liveLines(){if(!LIVE)return;
+  for(const k in liveS){c1.removeSeries(liveS[k]);delete liveS[k]}
+  for(const k in LIVE.lines){const base=D.lines[k],last=base&&base[base.length-1];if(!series[k]||!last)continue;
+    liveS[k]=c1.addLineSeries(lineOpts(COL[k],1.6,scaleOf(k),{lineStyle:2}));
+    liveS[k].setData([{time:last.time,value:last.value},{time:LIVE.date,value:last.value+LIVE.lines[k]}]);
+    liveS[k].priceScale().applyOptions({visible:false,scaleMargins:{top:.06,bottom:.07}})}}
+function liveTick(){fetch('/liveapi?op=quote&sym='+D.sym,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const q=j&&j.quote;
+  if(!q||!q.live||q.date<=D.asof)return;
+  const first=!LIVE;LIVE={date:q.date,lines:{}};
+  candle.update({time:q.date,open:q.open,high:q.high,low:q.low,close:q.last});
+  if(j.flow)['FOREIGN_CO','KORBAN','BATALION_XL','SEMI_RITEL'].forEach(k=>{if(D.lines[k])LIVE.lines[k]=j.flow.g[k]});
+  liveLines();
+  const tip=`Harga live ${q.date} ${q.time||''} dari Yahoo 5m (delay ±10–15 menit) vs close ${D.asof}. Penutupan ${D.asof}: ${D.price.toLocaleString('id-ID')} (${fmt(D.chg,2)}%).`+(j.flow?` Garis putus-putus = flow broker hari ini (Stockbit ${j.flow.t}, belum final).`:'');
+  $('meta').innerHTML=`<span title="${tip}">${q.last.toLocaleString('id-ID')} <span class="${cls(q.chg)}">${fmt(q.chg??0,2)}%</span> · <b style="color:#4ade80;font-size:10px;letter-spacing:.04em"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;vertical-align:1px;margin-right:4px"></span>LIVE ${q.time||''}</b></span>`+(j.flow?` · F&amp;Co <span class="${cls(j.flow.fco)}">${fmt(j.flow.fco,1)} M</span>`:'');
+  if(first)setInterval(liveTick,60000)}).catch(()=>{})}
+if(served)liveTick();
 
 if(served&&D.broker_pending>0){
   const b=document.createElement('div');
