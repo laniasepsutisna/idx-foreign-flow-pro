@@ -560,7 +560,7 @@ Pre-Market = menyusun daftar belanja semalam. Live Market = <b>berdiri di pasar<
 <h3 id="live-tab">Tab</h3>
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
-<tr><td>Pulse</td><td>KPI IHSG (last, Δ hari ini), <b>mode intraday</b>, breadth naik/turun, flow watchlist (Σ Foreign&amp;Co vs Σ Korban+XL), porsi sesi berjalan; chart IHSG 5 menit; heatmap grup Konglo (rata-rata Δ% anggota + pace value); Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume.</td></tr>
+<tr><td>Pulse</td><td>KPI IHSG (last, Δ hari ini), <b>mode intraday</b>, breadth naik/turun, flow watchlist (Σ Foreign&amp;Co vs Σ Korban+XL), porsi sesi berjalan; chart IHSG 5 menit; heatmap grup Konglo (rata-rata Δ% anggota + pace value; klik kotak grup → Konglo Screener tab Rotasi, terfilter ke grup itu dengan daftar saham anggota terbuka); Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume.</td></tr>
 <tr><td>Watchlist Monitor</td><td>Per saham: close kemarin, last, Δ%, bar posisi (merah = di bawah stop, hijau = stop→target, garis = last), zona/stop/target dari Pre-Market, lot (ikut mode intraday), Vol×, Pace, vonis flow hari ini, dan <b>aksi</b>.</td></tr>
 <tr><td>Intraday Flow</td><td>Per saham: jam update, Foreign&amp;Co, Korban+XL, vonis, MMD hari ini (Result level), F&amp;Co sesi 1 vs sesi 2, tren F&amp;Co (sparkline per update), top 3 broker beli/jual, badge <i>asing masuk/keluar</i>.</td></tr>
 <tr><td>Alert</td><td>Pilih aturan, aktifkan notifikasi browser &amp; bunyi; log alert hari ini. Alert hanya dicek saat halaman Live terbuka dan data berstatus LIVE; tiap saham × aturan cukup sekali per hari.</td></tr>
@@ -748,6 +748,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-21</td><td>Antrean broker: saham Pre-Market Watchlist diambil otomatis di latar (saat server start, tiap 30 menit, dan saat halaman Pre-Market dibuka); saham yang Anda buka sendiri tetap didahulukan.</td></tr>
 <tr><td>2026-10-21</td><td>Halaman baru <b>Live Market</b> (<code>/live</code>, ikon kedua di rail setelah Pre-Market): Pulse (IHSG 5m, mode intraday, breadth, heatmap grup, gainers/losers/lonjakan volume), Watchlist Monitor (aksi otomatis dari harga last vs rencana Pre-Market), Intraday Flow (Foreign&amp;Co vs Korban+XL hari ini dari Stockbit, MMD hari ini, sesi 1 vs 2, asing balik arah), Alert browser. Overlay candle &amp; flow hari ini (LIVE) di Foreign Flow Chart dan MM Detector. Antrean broker latar dijeda selama jam bursa.</td></tr>
 <tr><td>2026-10-21</td><td>Chart: header saat LIVE diringkas jadi satu baris "harga · Δ% · ● LIVE jam" (close EOD kemarin pindah ke tooltip).</td></tr>
+<tr><td>2026-10-21</td><td>Live Market: kotak heatmap grup Konglo bisa diklik → <code>/konglo?g=&lt;grup&gt;#rot</code> (tab Rotasi, filter grup, saham anggota terbuka). Konglo Screener menerima parameter <code>?g=</code>.</td></tr>
 </table>
 </section>
 
@@ -759,7 +760,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-21.3';
+const DOC_VERSION = '2026-10-21.4';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

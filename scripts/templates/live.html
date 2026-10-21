@@ -75,7 +75,8 @@ body.light .warn{background:#fffbeb;color:#92400e}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
 #ihsg{height:240px;margin-top:8px}
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
-.heat div{border-radius:6px;padding:8px 10px;border:1px solid var(--line);font-size:11px}
+.heat div,.heat a{border-radius:6px;padding:8px 10px;border:1px solid var(--line);font-size:11px}
+.heat a{display:block;text-decoration:none;color:inherit;cursor:pointer}.heat a:hover{border-color:var(--txt)}
 .heat b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.heat .v{font-size:16px;font-weight:800}
 .pos{position:relative;height:8px;border-radius:4px;min-width:130px;background:linear-gradient(90deg,color-mix(in srgb,var(--dn) 45%,transparent) 0,color-mix(in srgb,var(--dn) 45%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--e),var(--line) var(--e))}
 .pos i{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--txt);transform:translateX(-1px)}
@@ -157,7 +158,7 @@ function vPulse(){if(!P)return'';const i=P.index||{},m=P.mode,b=P.breadth,w=P.wl
   </div></div>
   <div class="grid2"><div class="card"><h3>IHSG 5 menit <small>(Yahoo ^JKSE)</small></h3><div id="ihsg"></div></div>
   <div class="card"><h3>Heatmap Grup Konglo <small>(rata-rata Δ% anggota · pace value)</small></h3><div class="heat">${P.groups.map(g=>{const a=Math.min(1,Math.abs(g.chg)/4)*.55+.08,c=g.chg>=0?'34,197,94':'239,68,68';
-    return `<div style="background:rgba(${c},${a})" title="${esc(g.g)}: ${g.up} naik / ${g.dn} turun dari ${g.n} · pemimpin ${g.lead} · value ${rp(g.value)}"><b>${esc(g.g.replace(/ Group$/,''))}</b><span class="v">${sg(g.chg,2,'%')}</span> <span class="mut">${g.pace==null?'':'pace '+nf(g.pace,1)+'×'}</span></div>`}).join('')||'<div class="mut">Belum ada data</div>'}</div></div></div>
+    return `<a href="/konglo?g=${encodeURIComponent(g.g)}#rot" target="_blank" style="background:rgba(${c},${a})" title="${esc(g.g)}: ${g.up} naik / ${g.dn} turun dari ${g.n} · pemimpin ${g.lead} · value ${rp(g.value)} — klik: detail grup &amp; saham anggota di Konglo Screener"><b>${esc(g.g.replace(/ Group$/,''))}</b><span class="v">${sg(g.chg,2,'%')}</span> <span class="mut">${g.pace==null?'':'pace '+nf(g.pace,1)+'×'}</span></a>`}).join('')||'<div class="mut">Belum ada data</div>'}</div></div></div>
   <div class="grid2">${mv('Top Gainers (value ≥ Rp1 M)',P.gain)}${mv('Top Losers (value ≥ Rp1 M)',P.lose)}${mv('Lonjakan Volume 5m ≥ 3×',P.spike)}</div>`}
 
 function drawIhsg(){if(tab!=='pulse'||!P||!$('ihsg'))return;

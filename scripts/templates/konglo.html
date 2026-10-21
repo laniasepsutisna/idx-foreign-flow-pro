@@ -259,6 +259,7 @@ $('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
 $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
 if(localStorage.ffDark==='0')applyTheme(false);
 if(!['top','rot','sym','funda'].includes(tab))tab='top';
+const qg=new URLSearchParams(location.search).get('g');if(qg){gF=qg;openG.add(qg);tab='rot'}
 rotK='dmc'+({'1H':1,'5H':5,'20H':20}[per]||1);
 load();
 </script>
