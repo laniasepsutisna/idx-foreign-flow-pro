@@ -111,6 +111,7 @@ class Live:
         self.extra: dict[str, float] = {}
         self.single: dict[str, tuple[float, dict | None]] = {}
         self._wl: tuple[float, list] = (0.0, [])
+        self._wl_lock = threading.Lock()
         self._tok: tuple[float, str | None] = (0.0, None)
         self.empty = 0
         DIR.mkdir(parents=True, exist_ok=True)
@@ -146,16 +147,29 @@ class Live:
     def watch(self) -> list[dict]:
         """Pin user lebih dulu, lalu Pre-Market grade A/B urut skor; maks MAX_WL."""
         ts, rows = self._wl
-        if time.time() - ts > 300 or not rows:
-            try:
-                rows = [r for r in self.wl_rows() if r["grade"] in ("A", "B")]
-                self._wl = (time.time(), rows)
-            except Exception as e:  # noqa: BLE001
-                print(f"[live] watchlist gagal: {e}", flush=True)
+        if not rows:
+            self._wl_refresh(True)
+        elif time.time() - ts > 300 and not self._wl_lock.locked():
+            # data lama tetap dipakai; hitung ulang di latar belakang (cegah request menunggu)
+            threading.Thread(target=self._wl_refresh, daemon=True).start()
+        rows = self._wl[1]
         by = {r["code"]: r for r in rows}
         out = [{**by.get(c, {"code": c}), "pin": True} for c in self.pins]
         out += [r for r in rows if r["code"] not in self.pins]
         return out[:MAX_WL]
+
+    def _wl_refresh(self, wait: bool = False) -> None:
+        if not self._wl_lock.acquire(blocking=wait):
+            return
+        try:
+            ts, rows = self._wl
+            if time.time() - ts > 300 or not rows:
+                rows = [r for r in self.wl_rows() if r["grade"] in ("A", "B")]
+                self._wl = (time.time(), rows)
+        except Exception as e:  # noqa: BLE001
+            print(f"[live] watchlist gagal: {e}", flush=True)
+        finally:
+            self._wl_lock.release()
 
     # ---------- Yahoo ----------
     @staticmethod

@@ -49,13 +49,21 @@ class Idx:
         f = CACHE / f"idx_{d:%Y%m%d}.json"
         if f.exists():
             return json.loads(f.read_text()) or None
-        for attempt in range(4):
+        today = d >= dt.date.today()
+        for attempt in range(1 if today else 4):
             try:
                 rows = self._session().get(IDX_API, params={"length": 9999, "start": 0, "date": f"{d:%Y%m%d}"},
-                                           timeout=30).json().get("data", [])
+                                           timeout=15 if today else 30).json().get("data", [])
                 break
             except ValueError:
                 self.s = None
+                time.sleep(3 * (attempt + 1))
+            except Exception as e:  # noqa: BLE001
+                # IDX down/lambat: jangan gagalkan startup, pakai cache yang ada
+                print(f"[idx] {d} gagal: {e}", flush=True)
+                self.s = None
+                if today:
+                    return None
                 time.sleep(3 * (attempt + 1))
         else:
             return None

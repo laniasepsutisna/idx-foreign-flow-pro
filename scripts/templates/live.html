@@ -235,8 +235,8 @@ function render(){
 
 let busy=false;
 async function load(){if(busy||document.hidden)return;busy=true;
-  try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store'}).then(r=>r.json());[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
-    checkAlerts();render()}catch(e){$('warn').innerHTML='<div class="warn">Gagal memuat: '+esc(e)+'</div>'}finally{busy=false}}
+  try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw new Error('server sedang memuat/sibuk (HTTP '+r.status+')');return r.json()});[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
+    checkAlerts();render()}catch(e){$('warn').innerHTML='<div class="warn">Gagal memuat: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>'}finally{busy=false}}
 
 $('tkl').innerHTML=D.tickers.map(t=>`<option value="${t}">`).join('');
 async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;

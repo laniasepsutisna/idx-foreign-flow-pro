@@ -101,9 +101,18 @@ def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, fl
     return net
 
 
+_mem: dict[tuple[str, str], dict | None] = {}
+
+
 def _cached(sym: str, d: str) -> dict | None:
+    # file broker final tidak pernah berubah → baca disk sekali saja (polling status/queue tiap 3-4 dtk)
+    if (sym, d) in _mem:
+        return _mem[(sym, d)]
     f = CACHE / "broker" / sym / f"{d}.json"
-    return (json.loads(f.read_text()) or None) if f.exists() else None
+    if not f.exists():
+        return None
+    _mem[(sym, d)] = v = json.loads(f.read_text()) or None
+    return v
 
 
 def broker_missing(sym: str, dates: list[str]) -> list[str]:
@@ -911,6 +920,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     print(f"Foreign Flow Pro server: {url}  (chart: {url}chart/BMRI) — Ctrl+C untuk berhenti", flush=True)
     if open_it:
         webbrowser.open(url)
+    ThreadingHTTPServer.request_queue_size = 64
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
 
 

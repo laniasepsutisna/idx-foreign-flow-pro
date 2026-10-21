@@ -749,6 +749,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-21</td><td>Halaman baru <b>Live Market</b> (<code>/live</code>, ikon kedua di rail setelah Pre-Market): Pulse (IHSG 5m, mode intraday, breadth, heatmap grup, gainers/losers/lonjakan volume), Watchlist Monitor (aksi otomatis dari harga last vs rencana Pre-Market), Intraday Flow (Foreign&amp;Co vs Korban+XL hari ini dari Stockbit, MMD hari ini, sesi 1 vs 2, asing balik arah), Alert browser. Overlay candle &amp; flow hari ini (LIVE) di Foreign Flow Chart dan MM Detector. Antrean broker latar dijeda selama jam bursa.</td></tr>
 <tr><td>2026-10-21</td><td>Chart: header saat LIVE diringkas jadi satu baris "harga · Δ% · ● LIVE jam" (close EOD kemarin pindah ke tooltip).</td></tr>
 <tr><td>2026-10-21</td><td>Live Market: kotak heatmap grup Konglo bisa diklik → <code>/konglo?g=&lt;grup&gt;#rot</code> (tab Rotasi, filter grup, saham anggota terbuka). Konglo Screener menerima parameter <code>?g=</code>.</td></tr>
+<tr><td>2026-10-21</td><td>Stabilitas server: watchlist Live dihitung ulang di latar (request tidak lagi menunggu/macet tiap 5 menit), antrean koneksi 64; halaman Live membatalkan request &gt; 60 detik dan mencoba ulang otomatis dengan pesan "server sedang memuat/sibuk"; startup tidak lagi menunggu situs IDX (pakai cache, data hari ini dicoba sekali) — dari ±7 menit menjadi ±20 detik. Cache broker harian disimpan di memori setelah dibaca sekali (polling status/antrean tidak lagi membaca disk berulang).</td></tr>
 </table>
 </section>
 
@@ -760,7 +761,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-21.4';
+const DOC_VERSION = '2026-10-21.5';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
