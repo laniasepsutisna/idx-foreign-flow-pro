@@ -214,6 +214,7 @@ def _sb_throttle() -> None:
 
 
 def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, float] | None:
+    """{} = Stockbit menjawab kosong di request pertama menit itu (tidak ada transaksi); None = gagal/throttle."""
     req = urllib.request.Request(SB_URL.format(s=sym, a=a, b=b), headers={
         "Authorization": f"Bearer {token}", "User-Agent": "Mozilla/5.0",
         "Origin": "https://stockbit.com", "Referer": "https://stockbit.com/"})
@@ -225,7 +226,7 @@ def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, fl
             if bs.get("brokers_buy") or bs.get("brokers_sell"):
                 break
             if first:
-                return None
+                return {}
             _sb_throttle()
             continue
         except urllib.error.HTTPError as e:
@@ -251,23 +252,28 @@ def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, fl
 _mem: dict[tuple[str, str], dict | None] = {}
 
 
-def _cached(sym: str, d: str) -> dict | None:
+def _load(sym: str, d: str) -> dict | None:
     # file broker final tidak pernah berubah → baca disk sekali saja (polling status/queue tiap 3-4 dtk)
     if (sym, d) in _mem:
         return _mem[(sym, d)]
     f = CACHE / "broker" / sym / f"{d}.json"
     if not f.exists():
         return None
-    _mem[(sym, d)] = v = json.loads(f.read_text()) or None
+    _mem[(sym, d)] = v = json.loads(f.read_text())
     return v
 
 
+def _cached(sym: str, d: str) -> dict | None:
+    return _load(sym, d) or None
+
+
 def broker_missing(sym: str, dates: list[str]) -> list[str]:
-    return [d for d in dates if _cached(sym, d) is None]
+    """File {} = hari tanpa transaksi (kosong 2x di menit berbeda) → tidak diambil ulang."""
+    return [d for d in dates if _load(sym, d) is None]
 
 
-def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None) -> list[str]:
-    """Ambil hari yang belum ada di cache; kembalikan hari yang masih gagal."""
+def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None, stop=None) -> list[str]:
+    """Ambil hari yang belum ada di cache; kembalikan hari yang masih gagal. stop() True = berhenti di sela hari."""
     token = sb_token()
     todo = broker_missing(sym, dates)[::-1]
     if not token or not todo:
@@ -275,11 +281,14 @@ def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None) ->
     folder = CACHE / "broker" / sym
     folder.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now()
-    final = lambda d: d < now.date().isoformat() or now.hour * 60 + now.minute >= 16 * 60 + 15  # noqa: E731
+    today = now.date().isoformat()
+    final = lambda d: d < today or now.hour * 60 + now.minute >= 16 * 60 + 15  # noqa: E731
 
-    def one(d):
+    def one(d, confirm=False):
+        if stop and stop():
+            return d, None
         net = sb_net(token, sym, d, d)
-        if net and final(d):
+        if (net and final(d)) or (confirm and net == {} and d < today):
             (folder / f"{d}.json").write_text(json.dumps(net))
         if progress:
             progress()
@@ -288,9 +297,11 @@ def broker_fetch(sym: str, dates: list[str], workers: int = 2, progress=None) ->
     with ThreadPoolExecutor(workers) as ex:
         res = dict(ex.map(one, todo))
     for d in [d for d in todo if not res.get(d)]:
+        if stop and stop():
+            break
         time.sleep(1.0)
-        res[d] = one(d)[1]
-    return [d for d in todo if not res.get(d)]
+        res[d] = one(d, res.get(d) == {})[1]
+    return [d for d in todo if not res.get(d) and _load(sym, d) is None]
 
 
 def broker_daily(sym: str, dates: list[str], fetch: bool = True) -> pd.DataFrame | None:
@@ -784,8 +795,16 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
             def tick():
                 j["done"] += 1
+
+            def stop():
+                return j.get("bg") and any(x["state"] == "queued" and not x.get("bg") for x in list(jobs.values()))
             with lock:
-                left = broker_fetch(sym, ds, workers=1, progress=tick)
+                left = broker_fetch(sym, ds, workers=1, progress=tick, stop=stop)
+            if left and stop():
+                j.update(state="queued", started=None, queued=time.time())
+                q.put((1, len(left), time.time(), sym, ds))
+                print(f"[broker] {sym} (latar) dijeda, saham yang dibuka didahulukan", flush=True)
+                continue
             j.update(state="done", failed=len(left), ts=time.time(), ended=time.time())
             print(f"[broker] {sym} selesai, gagal {len(left)} hari", flush=True)
 
@@ -908,15 +927,19 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         j = jobs.get(sym)
         if not miss:
             return 0
-        if j and j["state"] == "done" and time.time() - j["ts"] < 600:
-            return 0
+        if j and j["state"] == "done":
+            hold = 21600 if bg and j["failed"] >= j["total"] else 600
+            if time.time() - j["ts"] < hold:
+                return 0
         if not (j and j["state"] in ("queued", "running")):
             jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time(),
                          "queued": time.time(), "ds": ds, "bg": bg}
             q.put((int(bg), len(miss), time.time(), sym, ds))
-        elif not bg and j["state"] == "queued" and j.get("bg"):
-            j.update(bg=False, ds=ds, total=len(miss))
-            q.put((0, len(miss), time.time(), sym, ds))
+        elif not bg and j.get("bg"):
+            j.update(bg=False)
+            if j["state"] == "queued":
+                j.update(ds=ds, total=len(miss))
+                q.put((0, len(miss), time.time(), sym, ds))
         return len(miss)
 
     threading.Thread(target=premarket_prefetch, daemon=True).start()
