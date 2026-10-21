@@ -341,6 +341,47 @@ Konfigurasi yang terpasang saat ini memakai `ProxyPass / http://127.0.0.1:8765/ 
 - `ProxyTimeout 600`: request lambat ditunggu hingga 10 menit. Akibatnya, bila server Python lambat (mis. baru bangun dari pagefile), browser terlihat "loading terus" tanpa pesan error.
 - Log: `C:\laragon\bin\apache\<versi>\logs\foreign-flow.test-error.log`. Pesan `AH00957 ... 127.0.0.1:8765 ... actively refused` berarti server Python sedang mati/restart, bukan lambat.
 
+### Hosting di Railway (opsional)
+
+Repo sudah berisi `Dockerfile`, `railway.toml`, dan `deploy/entrypoint.sh`. Modul Stockbit disalin ke `vendor/stockbit/` (sinkronkan manual bila `idx-bandarmologi` berubah).
+
+```powershell
+railway login
+railway init                                  # buat project baru
+railway up --detach                           # build & deploy
+railway volume add --mount-path /data         # cache persisten (data/, token Stockbit)
+railway variables --set "FF_PRO_AUTH=user:passwordkuat"
+railway variables --set "STOCKBIT_TOKEN_B64=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\stockbit-agent\token.json")))"
+railway domain                                # URL publik *.up.railway.app
+```
+
+| Env | Default di image | Fungsi |
+|---|---|---|
+| `FF_PRO_AUTH` | – | `user:pass` untuk halaman `/login` (sesi cookie 7 hari, maks 5 gagal/IP/15 menit, keluar via `/logout`); **wajib** diisi bila URL publik |
+| `FF_PRO_SECRET` | acak, disimpan di `data/.session_key` | Kunci tanda tangan cookie sesi; ganti untuk memaksa semua sesi logout |
+| `STOCKBIT_TOKEN_B64` | – | `token.json` lokal dalam base64 (JSON mentah rusak lewat PowerShell); ditulis ke volume bila token di sana belum ada/rusak, lalu di-refresh otomatis via API |
+| `FF_PRO_RESTART_AT` | `06:30,17:30` | Jam restart (WIB) untuk memuat data EOD baru |
+| `FF_PRO_DAYS` | `120` | Hari data IDX saat start |
+| `FF_PRO_STOCKBIT` | `on` (lokal via `start_server.ps1`: `off`) | `on` ambil + refresh token; `readonly` pakai token valid tanpa refresh; `off` tanpa Stockbit. Refresh token Stockbit berotasi, jadi **hanya satu mesin** (prod) yang boleh `on` |
+
+Server memakai RAM ±500 MB–1 GB; di paket Hobby biaya kira-kira $5–10/bulan.
+
+### Hosting di Fly.io (opsional)
+
+`fly.toml` memakai `Dockerfile` yang sama (region Singapura, VM 1 GB, volume `ffdata` di `/data`, mesin tidak pernah di-stop).
+
+```powershell
+fly auth login
+fly apps create idx-foreign-flow-pro           # ganti nama bila sudah dipakai orang (ubah juga `app` di fly.toml)
+fly secrets set "FF_PRO_AUTH=user:passwordkuat" "STOCKBIT_TOKEN_B64=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\stockbit-agent\token.json")))"
+fly deploy                                     # volume ffdata dibuat otomatis
+fly logs
+```
+
+URL: `https://<app>.fly.dev`. Perkiraan biaya ±$6–7/bulan (VM 1 GB + volume 3 GB).
+
+Auto-deploy: `.github/workflows/fly-deploy.yml` men-deploy tiap push ke `main`, kecuali push yang hanya mengubah `data/**` atau `*.md` (bisa juga dijalankan manual dari tab Actions). Butuh secret repo `FLY_API_TOKEN` (`fly tokens create deploy -a idx-foreign-flow-pro`).
+
 ## Halaman web
 
 | URL | Isi |

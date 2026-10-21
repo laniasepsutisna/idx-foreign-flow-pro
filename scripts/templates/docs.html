@@ -749,9 +749,12 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-21</td><td>Halaman baru <b>Live Market</b> (<code>/live</code>, ikon kedua di rail setelah Pre-Market): Pulse (IHSG 5m, mode intraday, breadth, heatmap grup, gainers/losers/lonjakan volume), Watchlist Monitor (aksi otomatis dari harga last vs rencana Pre-Market), Intraday Flow (Foreign&amp;Co vs Korban+XL hari ini dari Stockbit, MMD hari ini, sesi 1 vs 2, asing balik arah), Alert browser. Overlay candle &amp; flow hari ini (LIVE) di Foreign Flow Chart dan MM Detector. Antrean broker latar dijeda selama jam bursa.</td></tr>
 <tr><td>2026-10-21</td><td>Chart: header saat LIVE diringkas jadi satu baris "harga · Δ% · ● LIVE jam" (close EOD kemarin pindah ke tooltip).</td></tr>
 <tr><td>2026-10-21</td><td>Live Market: kotak heatmap grup Konglo bisa diklik → <code>/konglo?g=&lt;grup&gt;#rot</code> (tab Rotasi, filter grup, saham anggota terbuka). Konglo Screener menerima parameter <code>?g=</code>.</td></tr>
-<tr><td>2026-10-21</td><td>Live Market: Flow watchlist, badge flow Monitor, dan Intraday Flow tidak lagi Rp 0 sesudah bursa tutup — memakai cache broker EOD hari itu (label "EOD final", jumlah saham n/total). Tanpa data sama sekali tampil "Belum tersedia".</td></tr>
 <tr><td>2026-10-21</td><td>Stabilitas server: watchlist Live dihitung ulang di latar (request tidak lagi menunggu/macet tiap 5 menit), antrean koneksi 64; halaman Live membatalkan request &gt; 60 detik dan mencoba ulang otomatis dengan pesan "server sedang memuat/sibuk"; startup tidak lagi menunggu situs IDX (pakai cache, data hari ini dicoba sekali) — dari ±7 menit menjadi ±20 detik. Cache broker harian disimpan di memori setelah dibaca sekali (polling status/antrean tidak lagi membaca disk berulang).</td></tr>
+<tr><td>2026-10-21</td><td>Live Market: Flow watchlist, badge flow Monitor, dan Intraday Flow tidak lagi Rp 0 sesudah bursa tutup — memakai cache broker EOD hari itu (label "EOD final", jumlah saham n/total). Tanpa data sama sekali tampil "Belum tersedia".</td></tr>
+<tr><td>2026-10-21</td><td>Siap di-hosting di cloud (Docker: Fly.io/Railway): env <code>FF_PRO_HOST</code> (alamat bind), <code>FF_PRO_AUTH</code> (<code>user:pass</code> = login Basic Auth untuk semua halaman), <code>FF_PRO_RESTART_AT</code> (jam restart otomatis untuk memuat EOD, default di cloud 06:30,17:30 WIB), <code>FF_PRO_BROKSUM</code> (lokasi modul Stockbit), dan <code>/healthz</code> untuk health check. Tanpa env ini, perilaku lokal tidak berubah.</td></tr>
 <tr><td>2026-10-21</td><td>Stock Explorer: preset/report yang terakhir dipilih disimpan di browser (localStorage) — saat reload, preset itu tetap aktif dan daftar preset otomatis bergulir ke posisinya.</td></tr>
+<tr><td>2026-10-22</td><td>Halaman <b>Login</b> (<code>/login</code>) menggantikan popup Basic Auth bila <code>FF_PRO_AUTH</code> diset: sesi cookie bertanda tangan HMAC-SHA256 (HttpOnly, Secure di HTTPS, SameSite=Lax) berlaku 7 hari; maksimal 5 percobaan gagal per IP per 15 menit; ganti password = semua sesi batal. Keluar lewat <code>/logout</code>. Request API tanpa sesi dibalas 401 JSON, halaman diarahkan ke login lalu kembali ke halaman asal.</td></tr>
+<tr><td>2026-10-22</td><td>Env <code>FF_PRO_STOCKBIT</code>: <code>on</code> (ambil + refresh token, dipakai server prod), <code>readonly</code> (pakai token yang masih valid tanpa refresh), <code>off</code> (tanpa Stockbit; antrean broker nonaktif, chart memakai cache broker yang ada). Server lokal (<code>start_server.ps1</code>) default <code>off</code> agar tidak merotasi token milik server prod.</td></tr>
 </table>
 </section>
 
@@ -763,7 +766,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-21.8';
+const DOC_VERSION = '2026-10-22.2';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

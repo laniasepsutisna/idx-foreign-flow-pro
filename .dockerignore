@@ -1,0 +1,7 @@
+.git
+.cursor
+**/__pycache__
+*.pyc
+*.log
+.env
+data/.session_key

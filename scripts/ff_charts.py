@@ -19,7 +19,142 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CACHE = Path(os.environ.get("FF_PRO_DATA") or ROOT / "data")
 OUT = Path.home() / "Documents" / "ff-pro"
-BROKSUM = ROOT.parent / "idx-bandarmologi" / "scripts"
+BROKSUM = Path(os.environ.get("FF_PRO_BROKSUM") or ROOT.parent / "idx-bandarmologi" / "scripts")
+HOST = os.environ.get("FF_PRO_HOST", "127.0.0.1")
+AUTH = os.environ.get("FF_PRO_AUTH", "")
+
+
+SESSION_DAYS = 7
+LOGIN_MAX_FAIL, LOGIN_WINDOW = 5, 900
+_fails: dict[str, list[float]] = {}
+_fails_lock = threading.Lock()
+_session_key: list[bytes] = []
+
+
+def _key() -> bytes:
+    """Kunci HMAC sesi: FF_PRO_SECRET atau acak tersimpan di cache; ganti password = semua sesi batal."""
+    if not _session_key:
+        import hashlib
+        import secrets
+        sec = os.environ.get("FF_PRO_SECRET", "")
+        if not sec:
+            f = CACHE / ".session_key"
+            if not f.exists():
+                CACHE.mkdir(parents=True, exist_ok=True)
+                f.write_text(secrets.token_hex(32))
+            sec = f.read_text().strip()
+        _session_key.append(hashlib.sha256(f"{sec}|{AUTH}".encode()).digest())
+    return _session_key[0]
+
+
+def _sign(exp: int) -> str:
+    import hashlib
+    import hmac
+    return f"{exp}.{hmac.new(_key(), str(exp).encode(), hashlib.sha256).hexdigest()}"
+
+
+def _session_ok(h) -> bool:
+    import hmac
+    from http.cookies import CookieError, SimpleCookie
+    try:
+        c = SimpleCookie(h.headers.get("Cookie", "")).get("ffs")
+    except CookieError:
+        return False
+    if not c:
+        return False
+    exp = c.value.partition(".")[0]
+    return exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(c.value, _sign(int(exp)))
+
+
+def _cred_ok(user: str, pw: str) -> bool:
+    import hmac
+    u, _, p = AUTH.partition(":")
+    return hmac.compare_digest(user.encode(), u.encode()) & hmac.compare_digest(pw.encode(), p.encode())
+
+
+def _client_ip(h) -> str:
+    return h.headers.get("Fly-Client-IP") or h.headers.get("X-Forwarded-For", "").split(",")[0].strip() \
+        or h.client_address[0]
+
+
+def _safe_next(n: str) -> str:
+    import re
+    return n if re.fullmatch(r"/(?!/)[A-Za-z0-9/_\-.?=&%]*", n or "") else "/"
+
+
+def _reply(h, code: int, body: str = "", ctype: str = "text/html; charset=utf-8", headers=()) -> None:
+    b = body.encode("utf-8")
+    h.send_response(code)
+    h.send_header("Content-Type", ctype)
+    h.send_header("Content-Length", str(len(b)))
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("X-Frame-Options", "DENY")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.send_header("Referrer-Policy", "same-origin")
+    for k, v in headers:
+        h.send_header(k, v)
+    h.end_headers()
+    if b:
+        h.wfile.write(b)
+
+
+def _login_page(h, code: int, nxt: str, err: str = "") -> None:
+    _reply(h, code, html_of("login.html", {"next": nxt, "err": err}))
+
+
+def _login_post(h) -> None:
+    from urllib.parse import parse_qs
+    n = int(h.headers.get("Content-Length") or 0)
+    if n > 4096:
+        return _reply(h, 413, "terlalu besar", "text/plain; charset=utf-8")
+    f = {k: v[0] for k, v in parse_qs(h.rfile.read(n).decode("utf-8", "replace")).items()}
+    nxt, ip, now = _safe_next(f.get("next", "/")), _client_ip(h), time.time()
+    with _fails_lock:
+        recent = [t for t in _fails.get(ip, []) if now - t < LOGIN_WINDOW]
+        _fails[ip] = recent
+    if len(recent) >= LOGIN_MAX_FAIL:
+        wait = int((LOGIN_WINDOW - (now - recent[0])) / 60) + 1
+        return _login_page(h, 429, nxt, f"Terlalu banyak percobaan gagal. Coba lagi {wait} menit lagi.")
+    if not _cred_ok(f.get("username", ""), f.get("password", "")):
+        with _fails_lock:
+            _fails.setdefault(ip, []).append(now)
+        time.sleep(0.7)
+        left = LOGIN_MAX_FAIL - len(recent) - 1
+        return _login_page(h, 401, nxt, "Username atau password salah." + (f" Sisa {left} percobaan." if left <= 2 else ""))
+    with _fails_lock:
+        _fails.pop(ip, None)
+    exp = int(now + SESSION_DAYS * 86400)
+    secure = "; Secure" if h.headers.get("X-Forwarded-Proto") == "https" else ""
+    cookie = f"ffs={_sign(exp)}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{secure}"
+    print(f"[auth] login OK dari {ip}", flush=True)
+    _reply(h, 303, headers=(("Location", nxt), ("Set-Cookie", cookie)))
+
+
+def gate(h) -> bool:
+    """Login berbasis sesi bila FF_PRO_AUTH="user:pass" diset. True = request sudah dijawab di sini."""
+    if not AUTH:
+        return False
+    from urllib.parse import parse_qs, quote
+    path, _, qs = h.path.partition("?")
+    path = "/" + path.strip("/")
+    if path == "/login":
+        if h.command == "POST":
+            _login_post(h)
+        elif _session_ok(h):
+            _reply(h, 303, headers=(("Location", _safe_next(parse_qs(qs).get("next", ["/"])[0])),))
+        else:
+            _login_page(h, 200, _safe_next(parse_qs(qs).get("next", ["/"])[0]))
+        return True
+    if path == "/logout":
+        _reply(h, 303, headers=(("Location", "/login"), ("Set-Cookie", "ffs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")))
+        return True
+    if _session_ok(h):
+        return False
+    if "text/html" in h.headers.get("Accept", ""):
+        _reply(h, 303, headers=(("Location", "/login?next=" + quote(h.path, safe="/")),))
+    else:
+        _reply(h, 401, json.dumps({"error": "login diperlukan"}), "application/json")
+    return True
 SB_URL = ("https://exodus.stockbit.com/marketdetectors/{s}?from={a}&to={b}&transaction_type=TRANSACTION_TYPE_NET"
           "&market_board=MARKET_BOARD_REGULER&investor_type=INVESTOR_TYPE_ALL&limit=25")
 GROUPS = ["FOREIGN_CO", "KORBAN", "BATALION_XL", "SEMI_RITEL"]
@@ -34,9 +169,21 @@ def broker_cfg() -> dict[str, set]:
     return cfg
 
 
+SB_MODE = os.environ.get("FF_PRO_STOCKBIT", "on")
+
+
 def sb_token() -> str | None:
+    """FF_PRO_STOCKBIT: on = ambil + auto refresh token; readonly = pakai token yang masih valid saja
+    (refresh token Stockbit berotasi, jadi hanya satu mesin yang boleh refresh); off = tanpa Stockbit."""
+    if SB_MODE == "off":
+        return None
     sys.path.insert(0, str(BROKSUM))
     try:
+        if SB_MODE == "readonly":
+            from stockbit_auth import load_token
+            if tok := load_token():
+                return tok
+            raise RuntimeError("token kedaluwarsa (mode readonly tidak me-refresh)")
         from stockbit_auth import get_token
         return get_token(interactive=False)
     except BaseException as e:  # noqa: BLE001
@@ -665,6 +812,17 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     threading.Thread(target=keep_warm, daemon=True).start()
 
+    def restarter(at: list[str]):
+        t0 = time.time()
+        while True:
+            time.sleep(30)
+            if time.time() - t0 > 300 and dt.datetime.now().strftime("%H:%M") in at:
+                print("[serve] restart terjadwal (muat data IDX terbaru)", flush=True)
+                os._exit(3)
+
+    if at := os.environ.get("FF_PRO_RESTART_AT"):
+        threading.Thread(target=restarter, args=(at.split(","),), daemon=True).start()
+
     mmdx_lock = threading.Lock()
 
     def mmdx():
@@ -741,6 +899,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             time.sleep(1800)
 
     def enqueue(sym, ds, bg=False):
+        if SB_MODE == "off":
+            return 0
         miss = broker_missing(sym, ds)
         j = jobs.get(sym)
         if not miss:
@@ -794,6 +954,10 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
         def do_GET(self):
             path = self.path.split("?")[0].strip("/")
+            if path == "healthz":
+                return self.send(200, "ok", "text/plain")
+            if gate(self):
+                return None
             if path in ("", "explorer"):
                 return self.send(200, html_of("explorer.html", explorer))
             if path.startswith("chart/"):
@@ -916,12 +1080,16 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, json.dumps(body, default=float), "application/json")
             self.send(404, "not found", "text/plain")
 
-    url = f"http://127.0.0.1:{port}/"
+        def do_POST(self):
+            if not gate(self):
+                self.send(404, "not found", "text/plain")
+
+    url = f"http://{HOST}:{port}/"
     print(f"Foreign Flow Pro server: {url}  (chart: {url}chart/BMRI) — Ctrl+C untuk berhenti", flush=True)
     if open_it:
         webbrowser.open(url)
     ThreadingHTTPServer.request_queue_size = 64
-    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    ThreadingHTTPServer((HOST, port), H).serve_forever()
 
 
 def render(template: str, data: dict, name: str, open_it: bool) -> Path:

@@ -1,0 +1,5 @@
+numpy
+pandas
+curl_cffi
+yfinance
+openpyxl

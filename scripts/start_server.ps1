@@ -1,5 +1,7 @@
 # Start/restart Foreign Flow Pro server (hidden). Dipakai Task Scheduler "FF Pro Server".
-param([int]$Port = 8765)
+param([int]$Port = 8765, [ValidateSet("off", "readonly", "on")][string]$Stockbit = "off")
+# Token Stockbit dipegang server prod (Fly.io); refresh dari PC akan merotasi token dan memutus prod.
+$env:FF_PRO_STOCKBIT = $Stockbit
 $py = "C:\Users\Kimia Farma\.local\bin\python3.14.exe"
 $script = Join-Path $PSScriptRoot "ff_pro.py"
 $log = Join-Path $env:LOCALAPPDATA "ff-pro\server.log"

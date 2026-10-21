@@ -26,7 +26,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get("FF_PRO_DATA") or ROOT / "data")
-BROKSUM = ROOT.parent / "idx-bandarmologi" / "scripts"
+BROKSUM = Path(os.environ.get("FF_PRO_BROKSUM") or ROOT.parent / "idx-bandarmologi" / "scripts")
 IDX_PAGE = "https://www.idx.co.id/id/data-pasar/ringkasan-perdagangan/ringkasan-saham"
 IDX_API = "https://www.idx.co.id/primary/TradingSummary/GetStockSummary"
 COLS = ["StockCode", "OpenPrice", "Previous", "Close", "High", "Low", "Volume", "Value", "Frequency",
@@ -467,6 +467,12 @@ def cmd_serve(a):
             pass
 
         def do_GET(self):
+            if self.path.strip("/") == "healthz":
+                self.send_response(200)
+                self.end_headers()
+                return
+            if fc.gate(self):
+                return
             b = ("<meta http-equiv='refresh' content='5'><body style='background:#0f1115;color:#ddd;"
                  "font:16px sans-serif;padding:40px'>Foreign Flow Pro sedang memuat data IDX… "
                  "halaman refresh otomatis.</body>").encode("utf-8")
@@ -476,7 +482,12 @@ def cmd_serve(a):
             self.end_headers()
             self.wfile.write(b)
 
-    tmp = ThreadingHTTPServer(("127.0.0.1", a.port), Loading)
+        def do_POST(self):
+            if not fc.gate(self):
+                self.send_response(503)
+                self.end_headers()
+
+    tmp = ThreadingHTTPServer((fc.HOST, a.port), Loading)
     threading.Thread(target=tmp.serve_forever, daemon=True).start()
     df = load_idx(a.days)
     tmp.shutdown()
