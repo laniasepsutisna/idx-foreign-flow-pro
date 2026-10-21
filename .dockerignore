@@ -4,4 +4,4 @@
 *.pyc
 *.log
 .env
-data/.session_key
+data

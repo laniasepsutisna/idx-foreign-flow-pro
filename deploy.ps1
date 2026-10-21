@@ -1,4 +1,5 @@
 ﻿# Deploy prod (Fly.io) dari commit yang sudah ada di GitHub (origin/main).
+# data/ tidak ikut image (lihat .dockerignore); data prod hidup di volume /data/ff.
 # Pakai: .\deploy.ps1            -> push main lalu deploy HEAD
 #        .\deploy.ps1 -NoPush    -> deploy HEAD yang sudah ada di origin/main tanpa push
 param([switch]$NoPush, [string]$App = "idx-foreign-flow-pro")
@@ -29,7 +30,7 @@ $sha = (Run-Git rev-parse --short HEAD).Trim()
 $msg = (Run-Git log -1 --format=%s).Trim()
 $tmp = Join-Path $env:TEMP "ffpro-deploy-$sha"
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-Run-Git archive --format=zip -o "$tmp.zip" HEAD | Out-Null
+Run-Git archive --format=zip -o "$tmp.zip" HEAD -- . ":(exclude)data" | Out-Null
 Expand-Archive "$tmp.zip" $tmp
 Remove-Item "$tmp.zip"
 
