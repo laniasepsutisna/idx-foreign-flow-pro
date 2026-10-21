@@ -1,11 +1,7 @@
 name: Deploy ke Fly.io
 
+# Manual saja (billing GitHub Actions tidak aktif); deploy rutin lewat deploy.ps1 dari lokal.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "data/**"
-      - "**.md"
   workflow_dispatch:
 
 concurrency:

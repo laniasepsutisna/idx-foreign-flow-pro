@@ -380,7 +380,16 @@ fly logs
 
 URL: `https://<app>.fly.dev`. Perkiraan biaya ±$6–7/bulan (VM 1 GB + volume 3 GB).
 
-Auto-deploy: `.github/workflows/fly-deploy.yml` men-deploy tiap push ke `main`, kecuali push yang hanya mengubah `data/**` atau `*.md` (bisa juga dijalankan manual dari tab Actions). Butuh secret repo `FLY_API_TOKEN` (`fly tokens create deploy -a idx-foreign-flow-pro`).
+Deploy rutin (tanpa GitHub Actions): commit dulu, lalu jalankan
+
+```powershell
+.\deploy.ps1          # cek bersih + di main + tidak tertinggal origin, push, deploy, cek /healthz
+.\deploy.ps1 -NoPush  # deploy HEAD yang sudah ada di GitHub
+```
+
+Yang di-deploy adalah `git archive` dari commit HEAD (bukan folder kerja), jadi prod selalu sama dengan commit di GitHub; perubahan lokal di `data/` tidak ikut. Image diberi label `git-<sha>` (lihat `fly releases --image`). Rollback cepat: `fly deploy --image <image lama> -a idx-foreign-flow-pro`; rollback permanen: `git revert` lalu `.\deploy.ps1`.
+
+`.github/workflows/fly-deploy.yml` hanya bisa dijalankan manual dari tab Actions (butuh billing Actions aktif dan secret `FLY_API_TOKEN` dari `fly tokens create deploy -a idx-foreign-flow-pro`).
 
 ## Halaman web
 
