@@ -269,6 +269,18 @@ Kombinasi terbaik untuk swing: Custom → periode 5H, Foreign Acc ≥ 0, % chang
 <tr><td>Semi Ritel</td><td>Stockbit</td><td>Kumulatif net broker semi ritel.</td></tr>
 </table>
 <p>Opsi <b>skala sama</b> membuat semua garis memakai sumbu yang sama sehingga besarnya bisa dibandingkan langsung.</p>
+<h3>Rentang waktu (50 hari / 100 hari / 200 hari / All)</h3>
+<p>Tombol rentang di header, juga zoom/geser manual, menentukan <b>rentang yang terlihat</b>. Angka di bawah ini ikut dihitung ulang (jeda ±150 ms setelah rentang berhenti berubah):</p>
+<table>
+<tr><th>Bagian</th><th>Ikut rentang?</th><th>Cara hitung</th></tr>
+<tr><td>Total tiap garis di sidebar kiri + label "sejak MM-DD" (atau "MM-DD – MM-DD" bila digeser ke masa lalu) + "· NH" di judul</td><td class="up">Ya</td><td>Σ flow harian dari hari pertama sampai hari terakhir yang terlihat. Garis broker mulai paling awal dari hari broker pertama.</td></tr>
+<tr><td>Garis kumulatif di chart (termasuk MA, trendline, legend, garis LIVE)</td><td class="up">Ya (rebase)</td><td>Nilai = kumulatif − Σ flow harian sebelum hari pertama terlihat → garis mulai dari ±0 di kiri, titik paling kanan = total sidebar.</td></tr>
+<tr><td>Tabel korelasi, Korelasi FF-Harga NH, Δ Kepemilikan NH</td><td class="up">Ya</td><td>Korelasi kumulatif vs Close hanya di hari yang terlihat (min. 5 titik); Δ kepemilikan = Σ (FB − FS) lembar ÷ free float × 100 di rentang itu.</td></tr>
+<tr><td>Badge fase (contoh <i>Big Acc 50H · Big Acc 10H</i>) &amp; Why &amp; How (poin <i>Bandarmologi Periode</i>), link MM Detector</td><td class="up">Ya, hanya saat tombol diklik</td><td>Server <code>/why/{TICKER}?days=N</code> → Result MMD dari N hari bursa terakhir (min. 10 hari broker). <b>All</b> atau N ≥ jumlah data = seluruh periode. Hasil di-cache per N di browser.</td></tr>
+<tr><td>Partisipasi Asing 20H, FBS 5H, NF Hari Ini, Value, H (heat), Bandarmologi 10H, fundamental &amp; valuasi</td><td>Tidak</td><td>Sinyal berjendela tetap (label sudah menyebut jendelanya).</td></tr>
+</table>
+<div class="warn">Data chart dimulai dari hari pertama data IDX yang tersedia (≈120 hari bursa). Selama data belum lebih panjang, <b>200 hari</b> dan <b>All</b> menampilkan hasil yang sama.</div>
+<p><b>Cara memakai:</b> bandingkan 50H vs All. Contoh: All = Normal Acc tetapi 50H = Big Acc dengan Foreign &amp; Co positif → akumulasi sedang dipercepat belakangan. Sebaliknya total All positif tetapi 50H negatif → akumulasi lama sedang dibongkar.</p>
 <h3>Kontrol lain</h3>
 <table>
 <tr><th>Fitur</th><th>Penjelasan</th></tr>
@@ -278,8 +290,8 @@ Kombinasi terbaik untuk swing: Custom → periode 5H, Foreign Acc ≥ 0, % chang
 <tr><td>Trendline</td><td>Regresi linear pada rentang yang terlihat, untuk harga atau garis flow — kemiringan = arah tren.</td></tr>
 <tr><td>Foreign Flow Harian</td><td>Pilih sumber (FF / F&amp;Co / Korban / XL / Semi Ritel) → strip kotak warna di bawah candle + histogram harian + <b>Average Acc N hari</b> (rata-rata net N hari).</td></tr>
 <tr><td>Inflow/Outflow &amp; Harga Naik/Turun</td><td>Statistik 50/100/200 hari: berapa kali hari inflow diikuti harga naik, dsb. Mengukur "seberapa patuh" saham terhadap asing.</td></tr>
-<tr><td>Strip info</td><td>Partisipasi asing, FBS, Δ kepemilikan proxy, korelasi.</td></tr>
-<tr><td>Tabel korelasi</td><td>Korelasi tiap garis kumulatif vs harga (×10). Garis dengan korelasi tertinggi = "penggerak" saham.</td></tr>
+<tr><td>Strip info</td><td>Partisipasi asing 20H, FBS 5H, Δ kepemilikan proxy &amp; korelasi FF-harga (rentang terlihat), NF hari ini, value.</td></tr>
+<tr><td>Tabel korelasi</td><td>Korelasi tiap garis kumulatif vs harga (×10) pada rentang terlihat. Garis dengan korelasi tertinggi = "penggerak" saham.</td></tr>
 <tr><td>Panel Highlight &amp; Alasan Flow</td><td>3 tab: <b><i class="ic" data-i="bulb"></i>Why &amp; How</b> · <b>Highlight</b> (streak, z-score ekstrem, inflow di tengah distribusi, divergensi, kombinasi broker, hari broker <i class="ic" data-i="alert"></i>gagal) · <b>Valuasi 5Y</b>.</td></tr>
 </table>
 <h3>Cara membaca cepat</h3>
@@ -641,7 +653,8 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>Power</td><td>FP rata-rata 20H: ≥45 HFP, ≥25 MFP, &lt;25 LFP</td><td>IDX</td></tr>
 <tr><td>Δ Kepemilikan proxy</td><td><code>Σ(FB − FS) lembar ÷ free float (WeightForIndex, fallback ListedShares) × 100</code> — bukan data KSEI</td><td>IDX</td></tr>
 <tr><td>Korelasi NF vs return</td><td><code>corr(NF, Close.pct_change())</code></td><td>IDX</td></tr>
-<tr><td>Korelasi FF-harga</td><td><code>corr(cumsum(NF), Close)</code> (UI ×10)</td><td>IDX</td></tr>
+<tr><td>Korelasi FF-harga</td><td><code>corr(cumsum(NF), Close)</code> (UI ×10); di chart dihitung pada rentang terlihat</td><td>IDX</td></tr>
+<tr><td>Garis kumulatif rebase (chart)</td><td><code>cum(t) − Σ flow harian sebelum hari pertama terlihat</code>; total sidebar = <code>Σ flow harian [hari pertama … hari terakhir terlihat]</code></td><td>IDX / Stockbit</td></tr>
 <tr><td>z NF</td><td><code>(NF hari ini − mean NF sebelumnya) ÷ std NF sebelumnya</code></td><td>IDX</td></tr>
 <tr><td>Ratio Acc</td><td>Σ NF periode ÷ Σ value periode × 100</td><td>IDX</td></tr>
 <tr><td>Foreign &amp; Co</td><td>Σ net broker kelompok FOREIGN ∪ PARTNER</td><td>Stockbit</td></tr>
@@ -755,6 +768,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-21</td><td>Stock Explorer: preset/report yang terakhir dipilih disimpan di browser (localStorage) — saat reload, preset itu tetap aktif dan daftar preset otomatis bergulir ke posisinya.</td></tr>
 <tr><td>2026-10-22</td><td>Halaman <b>Login</b> (<code>/login</code>) menggantikan popup Basic Auth bila <code>FF_PRO_AUTH</code> diset: sesi cookie bertanda tangan HMAC-SHA256 (HttpOnly, Secure di HTTPS, SameSite=Lax) berlaku 7 hari; maksimal 5 percobaan gagal per IP per 15 menit; ganti password = semua sesi batal. Keluar lewat <code>/logout</code>. Request API tanpa sesi dibalas 401 JSON, halaman diarahkan ke login lalu kembali ke halaman asal.</td></tr>
 <tr><td>2026-10-22</td><td>Env <code>FF_PRO_STOCKBIT</code>: <code>on</code> (ambil + refresh token, dipakai server prod), <code>readonly</code> (pakai token yang masih valid tanpa refresh), <code>off</code> (tanpa Stockbit; antrean broker nonaktif, chart memakai cache broker yang ada). Server lokal (<code>start_server.ps1</code>) default <code>off</code> agar tidak merotasi token milik server prod.</td></tr>
+<tr><td>2026-10-22</td><td>Chart: tombol rentang (50/100/200/All) dan zoom/geser kini menghitung ulang total sidebar kiri + label "sejak", garis kumulatif (rebase ke 0 di awal rentang), tabel korelasi, Korelasi FF-Harga &amp; Δ Kepemilikan. Klik tombol rentang juga menghitung ulang badge fase, Why &amp; How (Bandarmologi Periode N hari) dan link MM Detector lewat <code>/why/{TICKER}?days=N</code>.</td></tr>
 </table>
 </section>
 
@@ -766,7 +780,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-22.2';
+const DOC_VERSION = '2026-10-22.3';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

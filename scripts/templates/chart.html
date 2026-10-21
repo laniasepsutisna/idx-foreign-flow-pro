@@ -104,7 +104,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
     <span class="sub" id="lArr" style="font-size:13px;margin-top:2px">❮</span>
   </div>
   <div class="lbody">
-  <h3>Indikator Flow (kumulatif)</h3>
+  <h3>Indikator Flow (kumulatif) <span id="winLbl" style="color:var(--acc)"></span></h3>
   <div id="toggles"></div>
   <label class="ck"><input type="checkbox" id="same"> Skala sama (bandingkan magnitude)</label>
 
@@ -240,15 +240,23 @@ val.setData(pad(D.value));
 const series={};
 function lineOpts(color,w,scale,extra={}){return {color,lineWidth:w,priceScaleId:scale,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,...extra}}
 const scaleOf=k=>k==='PRICE'?'right':$('same').checked?'ov':'ov_'+k;
+// rentang terlihat [i0..i1]; garis kumulatif di-rebase = Σ flow harian sebelum T[i0]
+let W={i0:0,i1:n-1};
+const BASE={};
+const lineOf=k=>{const b=BASE[k]||0;return D.lines[k].map(p=>({time:p.time,value:p.value-b}))};
+function setLineData(){
+  keys.forEach(k=>series[k]&&series[k].setData(pad(lineOf(k))));
+  if(series.MA){const k=$('maTo').value,src=lineOf(k),m=sma(src.map(x=>x.value),+$('maN').value);
+    series.MA.setData(pad(ser(src.map(x=>x.time),m).filter(x=>'value' in x)))}
+  liveLines();
+}
 function buildLines(){
   const r=c1.timeScale().getVisibleLogicalRange();
   for(const k in series){c1.removeSeries(series[k]);delete series[k]}
-  keys.forEach(k=>{if(!$('t_'+k).checked)return;
-    series[k]=c1.addLineSeries(lineOpts(COL[k],k==='FF'?2:1.6,scaleOf(k)));series[k].setData(pad(D.lines[k]))});
-  if($('ma').checked){const k=$('maTo').value,src=D.lines[k],p=+$('maN').value,m=sma(src.map(x=>x.value),p);
-    series.MA=c1.addLineSeries(lineOpts('#fde68a',1,scaleOf(k),{lineStyle:2}));series.MA.setData(pad(ser(src.map(x=>x.time),m).filter(x=>'value' in x)))}
+  keys.forEach(k=>{if($('t_'+k).checked)series[k]=c1.addLineSeries(lineOpts(COL[k],k==='FF'?2:1.6,scaleOf(k)))});
+  if($('ma').checked)series.MA=c1.addLineSeries(lineOpts('#fde68a',1,scaleOf($('maTo').value),{lineStyle:2}));
   Object.entries(series).forEach(([k,s])=>s.priceScale().applyOptions({visible:false,scaleMargins:{top:.06,bottom:.07}}));
-  liveLines();
+  setLineData();
   if(r&&zoomReady){syncing=true;charts.forEach(c=>shown(c)&&c.timeScale().setVisibleLogicalRange(r));syncing=false}
   trend();
 }
@@ -256,7 +264,7 @@ let tlSeries=null;
 function trend(){
   if(tlSeries){c1.removeSeries(tlSeries);tlSeries=null}
   if(!$('tl').checked)return;
-  const k=$('tlTo').value, src=k==='PRICE'?D.candles.map(c=>({time:c.time,value:c.close})):D.lines[k];
+  const k=$('tlTo').value, src=k==='PRICE'?D.candles.map(c=>({time:c.time,value:c.close})):lineOf(k);
   const r=c1.timeScale().getVisibleLogicalRange(); if(!r)return;
   const t0=T[Math.max(0,Math.floor(r.from))], t1=T[Math.min(n-1,Math.ceil(r.to))];
   const pts=src.filter(p=>p.time>=t0&&p.time<=t1); if(pts.length<3)return;
@@ -270,8 +278,8 @@ function trend(){
 $('toggles').innerHTML = Object.keys(LAB).filter(k=>k!=='PRICE').map(k=>{
   const ok=!!D.lines[k], t=D.totals[k];
   return `<label class="tog ${ok?'':'disabled'}" style="--c:${COL[k]}"><span class="switch"><input type="checkbox" id="t_${k}" ${k==='FF'||k==='FOREIGN_CO'?'checked':''} ${ok?'':'disabled'}><span></span></span>
-    <span>${LAB[k]}<div class="s">${!ok?(D.broker_pending?'memuat data broker…':'butuh Stockbit'):k==='FF'?'IDX · sejak '+D.start.slice(5):'broker · sejak '+D.broker_start.slice(5)}</div></span>
-    <span class="v ${ok?cls(t):''}">${ok?fmtM(t):'—'}</span></label>`}).join('');
+    <span>${LAB[k]}<div class="s" id="s_${k}">${!ok?(D.broker_pending?'memuat data broker…':'butuh Stockbit'):k==='FF'?'IDX · sejak '+D.start.slice(5):'broker · sejak '+D.broker_start.slice(5)}</div></span>
+    <span class="v ${ok?cls(t):''}" id="v_${k}">${ok?fmtM(t):'—'}</span></label>`}).join('');
 
 // ---------- persist settings (localStorage.ffChartCfg) ----------
 let _cfgReady=false;
@@ -310,7 +318,7 @@ function saveCfg(extra={}){
 ['same','ma','maN','maTo'].forEach(id=>$(id).addEventListener('change',()=>{saveCfg();buildLines()}));
 document.querySelectorAll('#toggles input').forEach(e=>e.addEventListener('change',()=>{saveCfg();buildLines()}));
 ['tl','tlTo'].forEach(id=>$(id).addEventListener('change',()=>{saveCfg();trend()}));
-let tlTimer; c1.timeScale().subscribeVisibleLogicalRangeChange(()=>{clearTimeout(tlTimer);tlTimer=setTimeout(trend,150)});
+let tlTimer; c1.timeScale().subscribeVisibleLogicalRangeChange(()=>{clearTimeout(tlTimer);tlTimer=setTimeout(()=>{winCalc();trend()},150)});
 
 // ---------- foreign flow harian ----------
 const byT=arr=>Object.fromEntries(arr.map(p=>[p.time,p.value]));
@@ -380,9 +388,13 @@ document.querySelectorAll('[data-ov]').forEach(e=>e.addEventListener('change',()
 $('osc').addEventListener('change',()=>{saveCfg();osc()});
 
 // ---------- static panels ----------
-$('corr').innerHTML = keys.map(k=>{const v=D.corr[k]??0,w=Math.min(100,Math.abs(v)*10);
-  return `<tr><td>${LAB[k]}<div class="bar"><i style="width:${w}%;background:${v>=0?COL[k]:'#ef4444'}"></i></div></td><td class="${cls(v)}">${v.toFixed(2)}</td></tr>`}).join('')
-  + `<tr><td colspan=2 class="sub" style="border:0">korelasi kumulatif flow vs harga ×10 (−10..10)</td></tr>`;
+const WC={};
+function renderCorr(){
+  $('corr').innerHTML = keys.map(k=>{const v=WC[k]??D.corr[k]??0,w=Math.min(100,Math.abs(v)*10);
+    return `<tr><td>${LAB[k]}<div class="bar"><i style="width:${w}%;background:${v>=0?COL[k]:'#ef4444'}"></i></div></td><td class="${cls(v)}">${v.toFixed(2)}</td></tr>`}).join('')
+    + `<tr><td colspan=2 class="sub" style="border:0">korelasi kumulatif flow vs harga ×10 (−10..10) · ${W.i1-W.i0+1}H terlihat</td></tr>`;
+}
+renderCorr();
 $('hl').innerHTML = D.highlights.length ? D.highlights.map(h=>`<li>${h}</li>`).join('') : '<li class="sub">Tidak ada sinyal khusus.</li>';
 $('hlc').textContent = D.highlights.length;
 function setHlMin(min){
@@ -452,15 +464,22 @@ function renderWhyHow(){
 }
 renderWhyHow();
 const I=D.info;
-$('info').innerHTML=[
-  ['Partisipasi Asing 20H',I.fp.toFixed(1)+'%'],['Foreign Buy Share 5H',I.fbs.toFixed(1)+'%'],
-  ['Δ Kepemilikan (proxy)',fmt(I.own,2)+'% FF'],['Korelasi FF-Harga',I.corr_ff.toFixed(2)],
-  ['NF Hari Ini',`<span class="${cls(I.nf_last)}">${fmtM(I.nf_last)}</span>`],
-  ['Value',I.value.toLocaleString('id-ID',{maximumFractionDigits:1})+' M'],
-].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+function renderInfo(own,cf){
+  const h=`${W.i1-W.i0+1}H`;
+  $('info').innerHTML=[
+    ['Partisipasi Asing 20H',I.fp.toFixed(1)+'%'],['Foreign Buy Share 5H',I.fbs.toFixed(1)+'%'],
+    [`Δ Kepemilikan ${h} (proxy)`,fmt(own??I.own,2)+'% FF'],[`Korelasi FF-Harga ${h}`,(cf??I.corr_ff).toFixed(2)],
+    ['NF Hari Ini',`<span class="${cls(I.nf_last)}">${fmtM(I.nf_last)}</span>`],
+    ['Value',I.value.toLocaleString('id-ID',{maximumFractionDigits:1})+' M'],
+  ].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+}
+renderInfo();
 const heat=Math.round(Math.max(0,Math.min(100,(I.fp-10)*2)));
-$('heat').innerHTML=`<span class="badge" style="background:${heat>=60?'#b91c1c':heat>=30?'#b45309':'#334155'}">H ${heat}</span>
+function renderHeat(){
+  $('heat').innerHTML=`<span class="badge" style="background:${heat>=60?'#b91c1c':heat>=30?'#b45309':'#334155'}">H ${heat}</span>
   <span class="badge" title="${I.phase_tip}" style="background:${I.phase_tone==='acc'?'#166534':I.phase_tone==='dist'?'#7f1d1d':'#334155'}">${I.phase}</span>`;
+}
+renderHeat();
 
 // ---------- sync, range, legend ----------
 function saveZoom(r){
@@ -483,9 +502,9 @@ $('range').innerHTML=[50,100,200,'All'].map(v=>`<button class="btn" data-n="${v}
 function setRange(v){document.querySelectorAll('#range .btn').forEach(b=>b.classList.toggle('on',b.dataset.n==v));
   const k=v==='All'?n:Math.min(+v,n), r={from:n-k-.5,to:n+2};
   saveCfg({range:String(v),zoom:{span:+(r.to-r.from).toFixed(2),rOff:2}});
-  c1.timeScale().setVisibleLogicalRange(r)}
+  c1.timeScale().setVisibleLogicalRange(r); whyFetch(v)}
 $('range').addEventListener('click',e=>e.target.dataset.n&&setRange(e.target.dataset.n));
-const L=Object.fromEntries(keys.map(k=>[k,byT(D.lines[k])]));
+let L=Object.fromEntries(keys.map(k=>[k,byT(D.lines[k])]));
 function legend(t){
   t=toStr(t);const cd=D.candles.find(x=>x.time===t)||D.candles[n-1];t=cd.time;
   const k=$('dSrc').value,dv=byT(D.daily[k])[t];
@@ -494,6 +513,48 @@ function legend(t){
     +(fl?`<div class="lg">${fl}</div>`:'');
 }
 charts.forEach(c=>c.subscribeCrosshairMove(p=>legend(p.time)));
+
+// ---------- timeframe: sidebar kiri, korelasi & info ikut rentang terlihat ----------
+function winCalc(){
+  const r=c1.timeScale().getVisibleLogicalRange(); if(!r)return;
+  const i1=Math.max(0,Math.min(n-1,Math.floor(r.to))), i0=Math.min(i1,Math.max(0,Math.ceil(r.from)));
+  if(W.ok&&i0===W.i0&&i1===W.i1)return;
+  W={i0,i1,ok:1}; const t0=T[i0], t1=T[i1];
+  keys.forEach(k=>{
+    let b=0,s=0; for(const p of D.daily[k]){if(p.time<t0)b+=p.value;else if(p.time<=t1)s+=p.value}
+    BASE[k]=b;
+    const v=$('v_'+k); v.textContent=fmtM(s); v.className='v '+cls(s);
+    const st=k==='FF'||D.broker_start<t0?t0:D.broker_start;
+    $('s_'+k).textContent=`${k==='FF'?'IDX':'broker'} · `+(i1<n-1?`${st.slice(5)} – ${t1.slice(5)}`:`sejak ${st.slice(5)}`);
+    const lv=byT(D.lines[k]), xs=[], ys=[];
+    for(let i=i0;i<=i1;i++){const x=lv[T[i]];if(x!==undefined){xs.push(x);ys.push(C[i])}}
+    WC[k]=xs.length>=5?corr(xs,ys)*10:0});
+  $('winLbl').textContent=`· ${i1-i0+1}H`;
+  const own=D.own&&D.own.length?D.own.reduce((s,p)=>p.time>=t0&&p.time<=t1?s+p.value:s,0):undefined;
+  L=Object.fromEntries(keys.map(k=>[k,byT(lineOf(k))]));
+  setLineData(); renderCorr(); renderInfo(own,WC.FF); legend();
+}
+
+// ---------- timeframe: badge fase & Why & How dihitung server, hanya saat tombol rentang ----------
+const whyC={}, whyP={}; let whyN=null;
+function whyApply(j){
+  if(j.fund)D.fund=j.fund;
+  if(j.why_how)D.why_how=j.why_how;
+  renderWhyHow();
+  if(j.phase){Object.assign(I,j.phase);renderHeat()}
+  if(j.mmd)$('toMMD').href=`/mmd/${D.sym}?from=${j.mmd.from}&to=${j.mmd.to}`;
+}
+function whyFetch(v){
+  if(!served)return;
+  const N=v==='All'||+v>=n?0:+v; whyN=N;
+  if(whyC[N])return whyApply(whyC[N]);
+  if(whyP[N])return;
+  whyP[N]=1;
+  fetch(`/why/${D.sym}${N?'?days='+N:''}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(j&&(j.fund||j.why_how)){whyC[N]=j;if(whyN===N)whyApply(j)}
+  }).catch(()=>{}).finally(()=>{delete whyP[N]});
+}
+if(D.fund)whyC[0]={why_how:D.why_how,mmd:D.mmd,phase:{phase:I.phase,phase_tone:I.phase_tone,phase_tip:I.phase_tip}};
 
 // ---------- theme ----------
 $('dark').addEventListener('change',e=>{const d=e.target.checked;document.body.classList.toggle('light',!d);
@@ -529,11 +590,7 @@ function restoreZoom(){
 restoreZoom();
 requestAnimationFrame(restoreZoom);
 setTimeout(()=>{restoreZoom();zoomReady=true},220);
-if(served&&!D.fund){
-  fetch('/why/'+D.sym,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
-    if(j&&(j.fund||j.why_how)){D.fund=j.fund;D.why_how=j.why_how;renderWhyHow()}
-  }).catch(()=>{});
-}
+if(whyN===null){const rg=loadCfg().range;if(!D.fund||(rg&&rg!=='All'))whyFetch(rg||'All')}
 
 // ---------- live overlay (hari bursa berjalan, sebelum EOD IDX) ----------
 var LIVE=null,liveS={};
@@ -541,7 +598,8 @@ function liveLines(){if(!LIVE)return;
   for(const k in liveS){c1.removeSeries(liveS[k]);delete liveS[k]}
   for(const k in LIVE.lines){const base=D.lines[k],last=base&&base[base.length-1];if(!series[k]||!last)continue;
     liveS[k]=c1.addLineSeries(lineOpts(COL[k],1.6,scaleOf(k),{lineStyle:2}));
-    liveS[k].setData([{time:last.time,value:last.value},{time:LIVE.date,value:last.value+LIVE.lines[k]}]);
+    const v=last.value-(BASE[k]||0);
+    liveS[k].setData([{time:last.time,value:v},{time:LIVE.date,value:v+LIVE.lines[k]}]);
     liveS[k].priceScale().applyOptions({visible:false,scaleMargins:{top:.06,bottom:.07}})}}
 function liveTick(){fetch('/liveapi?op=quote&sym='+D.sym,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const q=j&&j.quote;
   if(!q||!q.live||q.date<=D.asof)return;

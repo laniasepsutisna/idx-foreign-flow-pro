@@ -620,6 +620,20 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
     return {"verdict": verdict, "tone": tone, "why": why, "how": how, "action": action}
 
 
+def phase_info(mp: dict | None, ms: dict | None, tone: str, nf: pd.Series) -> dict:
+    """Badge fase chart: Result MMD periode (+ 10H bila lebih pendek); tanpa broker → arah NF 5H."""
+    if not mp:
+        acc = nf.tail(5).sum() > 0
+        return {"phase": "Akumulasi 5H" if acc else "Distribution 5H", "phase_tone": "acc" if acc else "dist",
+                "phase_tip": "Net foreign flow 5 hari"}
+    nm = lambda r: "Undetected" if not r["lRes"] else f"{r['lv'][abs(r['lRes'])]} {'Acc' if r['lRes'] > 0 else 'Dist'}"  # noqa: E731
+    short = ms and ms["days"] < mp["days"]
+    return {"phase": f"{nm(mp)} {mp['days']}H" + (f" · {nm(ms)} {ms['days']}H" if short else ""), "phase_tone": tone,
+            "phase_tip": f"Bandarmologi {mp['from']} – {mp['to']} ({mp['days']} hari broker)"
+                         + (f" · {ms['from']} – {ms['to']} ({ms['days']} hari)" if short else "")
+                         + " · daftar ritel default (pengecualian ritel-bandar di MMD tidak ikut)"}
+
+
 def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fund: bool = False) -> dict:
     g = df[df.StockCode == sym].sort_values("Date").reset_index(drop=True)
     if len(g) < 10:
@@ -694,15 +708,6 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
     mp = mmd_period(sym, dates)
     ms = mmd_period(sym, dates, 10, 5)
     wh = why_how(g, broker, nets or None, fund, mp, ms)
-    if mp:
-        nm = lambda r: "Undetected" if not r["lRes"] else f"{r['lv'][abs(r['lRes'])]} {'Acc' if r['lRes'] > 0 else 'Dist'}"  # noqa: E731
-        phase = f"{nm(mp)} {mp['days']}H"
-        if ms and ms["days"] < mp["days"]:
-            phase += f" · {nm(ms)} {ms['days']}H"
-        tone = wh["tone"]
-    else:
-        phase = "Akumulasi 5H" if nf.tail(5).sum() > 0 else "Distribution 5H"
-        tone = "acc" if nf.tail(5).sum() > 0 else "dist"
     return {
         "sym": sym, "asof": dates[-1], "start": dates[0],
         "price": float(last.Close), "chg": float((last.Close / prev.iloc[-1] - 1) * 100),
@@ -715,10 +720,8 @@ def chart_data(df: pd.DataFrame, sym: str, broker: pd.DataFrame | None, fetch_fu
         "info": {"fp": float(g.fp.tail(20).mean()), "fbs": float(g.fbs.tail(5).mean()),
                  "own": float(g.nf_sh.sum() / ffs * 100) if ffs else 0, "corr_ff": corr["FF"],
                  "value": float(last.Value / 1e9), "nf_last": float(nf.iloc[-1]),
-                 "phase": phase, "phase_tone": tone,
-                 "phase_tip": (f"Bandarmologi {mp['from']} – {mp['to']} ({mp['days']} hari broker)"
-                               + (f" · {ms['from']} – {ms['to']} ({ms['days']} hari)" if ms and ms["days"] < mp["days"] else "")
-                               + " · daftar ritel default (pengecualian ritel-bandar di MMD tidak ikut)") if mp else "Net foreign flow 5 hari"},
+                 **phase_info(mp, ms, wh["tone"], nf)},
+        "own": _ser(dates, g.nf_sh / ffs * 100, 5) if ffs else [],
         "mmd": {"from": mp["from"], "to": mp["to"]} if mp else None,
         "broker": broker is not None, "broker_start": bd[0] if broker is not None else None,
         "fund": fund, "why_how": wh,
@@ -998,8 +1001,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 broker = broker_daily(sym, bds, fetch=False) if bds else None
                 nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
                 fund = fund_cached(sym)
-                wh = why_how(g, broker, nets or None, fund, mmd_period(sym, dates), mmd_period(sym, dates, 10, 5))
-                return self.send(200, json.dumps({"fund": fund, "why_how": wh}, default=float), "application/json")
+                qd = self.path.partition("days=")[2].split("&")[0]
+                nd = int(qd) if qd.isdigit() else 0
+                mp = mmd_period(sym, dates[-nd:] if nd else dates)
+                ms = mmd_period(sym, dates, 10, 5)
+                wh = why_how(g, broker, nets or None, fund, mp, ms)
+                return self.send(200, json.dumps({"fund": fund, "why_how": wh, "days": nd,
+                                                  "phase": phase_info(mp, ms, wh["tone"], g.nf),
+                                                  "mmd": {"from": mp["from"], "to": mp["to"]} if mp else None},
+                                                 default=float), "application/json")
             if path.startswith("mmd/"):
                 import mmd
                 sym = path[4:].upper()
