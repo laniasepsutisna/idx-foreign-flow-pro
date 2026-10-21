@@ -1,4 +1,4 @@
-# Deploy prod (Fly.io) dari commit yang sudah ada di GitHub (origin/main).
+﻿# Deploy prod (Fly.io) dari commit yang sudah ada di GitHub (origin/main).
 # Pakai: .\deploy.ps1            -> push main lalu deploy HEAD
 #        .\deploy.ps1 -NoPush    -> deploy HEAD yang sudah ada di origin/main tanpa push
 param([switch]$NoPush, [string]$App = "idx-foreign-flow-pro")
@@ -41,4 +41,4 @@ if ($rc) { Fail "flyctl deploy gagal (exit $rc)" }
 
 $h = (Invoke-WebRequest "https://$App.fly.dev/healthz" -UseBasicParsing -TimeoutSec 30).Content
 if ($h -ne "ok") { Fail "healthz: $h" }
-Write-Host "ok prod = $sha · https://$App.fly.dev" -ForegroundColor Green
+Write-Host "ok prod = $sha - https://$App.fly.dev" -ForegroundColor Green
