@@ -226,24 +226,96 @@ Berisi preset (HFP, Inflow Hari Ini > 50 M, Inflow 1 Minggu & Harga < 2%, Inflow
 Mode ini paling praktis untuk eksplor banyak saham. Setelah server jalan, buka `http://127.0.0.1:8765/`.
 
 - Chart tampil instan dari cache; hari broker yang belum ada diambil di background (antrean 1 saham, 1 request sekaligus) dengan banner progres dan auto-refresh.
-- Data IDX dimuat sekali saat start. **Restart server setelah ±17:00 WIB** untuk mendapat data hari ini.
+- Data IDX dimuat sekali saat start. **Restart server setelah ±17:00 WIB** untuk mendapat data hari ini (otomatis lewat Task Scheduler, lihat di bawah).
 
-### Autostart dengan Task Scheduler
+### Data IDX hanya dimuat saat start
 
-`scripts/start_server.ps1` mematikan proses server lama, menunggu koneksi ke idx.co.id, lalu menjalankan server tersembunyi. Edit variabel `$py` di skrip tersebut sesuai path Python Anda, lalu daftarkan task (sekali saja):
+Saat start, server membaca data IDX EOD (rilis ±17:00 WIB) dan **daftar tanggal sekali saja**. Selama server hidup:
+
+- Pre-Market, Explorer, dan chart tetap memakai tanggal terakhir saat server start.
+- Antrean broker tidak pernah mengambil tanggal baru, karena server belum tahu tanggal itu ada.
+- Tombol ⟳ di rail hanya memuat ulang data KSEI/IDX kepemilikan (BEI 1 Persen/Konglo), **bukan** data harga harian.
+
+Karena itu server perlu di-restart tiap hari setelah EOD rilis (lihat [Autostart dan restart harian](#autostart-dan-restart-harian-task-scheduler)).
+
+### Antrean broker Stockbit (background)
+
+Data broker per saham per hari diambil dari Stockbit dan disimpan sebagai file `data/broker/<KODE>/<YYYY-MM-DD>.json`. Hari yang sudah punya file tidak diambil lagi.
+
+**Kapan saham masuk antrean**
+
+| Pemicu | Prioritas | Keterangan |
+|---|---|---|
+| Buka `/chart/<KODE>` atau MM Detector | Depan (foreground) | Saham itu langsung didahulukan |
+| Prefetch Pre-Market (20 detik setelah start, lalu tiap 30 menit) | Belakang (background) | Semua kandidat watchlist Pre-Market dimasukkan |
+| Hari yang gagal | — | Dicoba lagi bila saham masuk antrean lagi, minimal 10 menit setelah job sebelumnya selesai |
+
+- Worker mengambil **1 saham dalam satu waktu**, kecepatan sekitar **3 hari data per menit**.
+- Kalau semua hari sudah lengkap, tidak ada request baru ke Stockbit.
+- Saham yang tidak masuk watchlist Pre-Market dan tidak pernah dibuka chart-nya **tidak diambil**.
+
+**Memantau antrean**
+
+Buka `http://127.0.0.1:8765/queue` (atau `http://foreign-flow.test/queue`). Status per saham: `/status/<KODE>`.
+
+| Kolom | Arti |
+|---|---|
+| `state` | `running` sedang diambil, `queued` menunggu, `done` selesai (tampil 30 menit) |
+| `bg` | `true` = antrean background dari prefetch Pre-Market |
+| `total` / `ok` / `left` | Jumlah hari target / sudah tersimpan / belum ada |
+| `tried` / `failed` | Hari yang sudah dicoba / gagal (setelah job selesai) |
+| `wait` / `run` | Detik menunggu di antrean / detik berjalan |
+| `eta` | Perkiraan menit sampai saham itu selesai |
+
+### Autostart dan restart harian (Task Scheduler)
+
+`scripts/start_server.ps1` mematikan proses server lama, menunggu koneksi ke idx.co.id (maks ±5 menit), lalu menjalankan server tersembunyi. Edit variabel `$py` di skrip tersebut sesuai path Python Anda, lalu daftarkan task (sekali saja):
 
 ```powershell
 $ps1 = "$env:USERPROFILE\.cursor\skills\idx-foreign-flow-pro\scripts\start_server.ps1"
-$act = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ps1`""
-$trg = @((New-ScheduledTaskTrigger -AtLogOn), (New-ScheduledTaskTrigger -Daily -At 17:30))
-Register-ScheduledTask -TaskName "FF Pro Server" -Action $act -Trigger $trg
+$act = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ps1`""
+$trg = @((New-ScheduledTaskTrigger -AtLogOn), (New-ScheduledTaskTrigger -Daily -At 17:30), (New-ScheduledTaskTrigger -Daily -At 06:30))
+$set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit 0
+Register-ScheduledTask -TaskName "FF Pro Server" -Action $act -Trigger $trg -Settings $set
 ```
+
+| Jadwal | Fungsi |
+|---|---|
+| Saat login Windows | Menyalakan server setelah laptop dinyalakan |
+| Tiap hari 17:30 | Restart setelah EOD rilis; data hari itu masuk dan broker tanggal baru mulai diambil |
+| Tiap hari 06:30 | Cadangan bila EOD terlambat rilis setelah 17:30; Pre-Market pagi tetap memakai data terbaru |
+
+- `StartWhenAvailable`: bila laptop mati/sleep tepat di jam jadwal, restart dijalankan begitu laptop aktif lagi.
+- Restart menghentikan pengambilan broker yang sedang jalan, tetapi tidak menghilangkan data: tiap hari tersimpan sebagai file sendiri, jadi setelah start server hanya melanjutkan hari yang belum ada.
+- Setelah start: data EOD dimuat → 20 detik kemudian watchlist Pre-Market dihitung → broker tanggal baru masuk antrean.
 
 | Aksi | Perintah |
 |---|---|
 | Restart manual | `Start-ScheduledTask "FF Pro Server"` |
 | Nonaktifkan | `Disable-ScheduledTask "FF Pro Server"` |
+| Cek jadwal berikutnya | `Get-ScheduledTaskInfo "FF Pro Server"` |
+| Hapus jadwal 06:30 saja | `$t=Get-ScheduledTask "FF Pro Server"; Set-ScheduledTask "FF Pro Server" -Trigger ($t.Triggers \| ? StartBoundary -notmatch 'T06:30')` |
 | Log | `%LOCALAPPDATA%\ff-pro\server.log` (dan `server.log.err`) |
+
+### Keep-warm (mencegah loading lama setelah idle)
+
+**Gejala:** halaman dibiarkan idle lalu di-refresh, loading lama atau terlihat stuck.
+
+**Penyebab:** server memegang data IDX di RAM (±500 MB). Bila RAM laptop hampir penuh (Cursor, Chrome, Windows Defender), Windows memindahkan memori proses yang idle ke pagefile di disk. Refresh pertama harus membaca ratusan MB itu kembali dari disk. Selain itu, cache hasil Pre-Market hanya berlaku 5 menit; setelah itu request pertama menghitung ulang (±3–4 detik).
+
+**Solusi:** task `ForeignFlow-KeepWarm` memanggil server langsung tiap 5 menit, tanpa jendela. Tiap panggilan menghitung ulang Pre-Market (cache sudah kedaluwarsa), sehingga data utama tetap di RAM dan cache selalu baru. Server juga punya thread `keep_warm` internal (tiap 180 detik) yang menyentuh kolom angka data IDX.
+
+```powershell
+$act = New-ScheduledTaskAction -Execute "conhost.exe" -Argument '--headless curl.exe -s -o NUL -m 120 "http://127.0.0.1:8765/premarketapi?min_value=20&min_fp=20&top=50"'
+$trg = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 3)
+Register-ScheduledTask -TaskName "ForeignFlow-KeepWarm" -Action $act -Trigger $trg -Settings $set -Force
+```
+
+- Parameter URL sama dengan default halaman Pre-Market (Value ≥ 20, FP ≥ 20, top 50), jadi cache yang dihangatkan adalah cache yang dipakai halaman.
+- Hanya menjaga data Pre-Market. Halaman lain (mis. chart per saham) masih bisa lambat sesekali bila RAM terus hampir penuh; menutup tab/aplikasi yang tidak dipakai membantu.
+- Tidak mencegah server mati; bila server mati, ping juga gagal (lihat log Apache di bawah).
+- Hapus: `Unregister-ScheduledTask ForeignFlow-KeepWarm -Confirm:$false`.
 
 ### Domain lokal (opsional)
 
@@ -262,6 +334,12 @@ Untuk memakai `http://foreign-flow.test/`:
    ```
 
 3. Reload Apache di Laragon.
+
+Konfigurasi yang terpasang saat ini memakai `ProxyPass / http://127.0.0.1:8765/ retry=0` dan `ProxyTimeout 600`:
+
+- `retry=0`: Apache langsung mencoba lagi ke server Python (tidak menahan backend sebagai "mati" selama 60 detik setelah gagal).
+- `ProxyTimeout 600`: request lambat ditunggu hingga 10 menit. Akibatnya, bila server Python lambat (mis. baru bangun dari pagefile), browser terlihat "loading terus" tanpa pesan error.
+- Log: `C:\laragon\bin\apache\<versi>\logs\foreign-flow.test-error.log`. Pesan `AH00957 ... 127.0.0.1:8765 ... actively refused` berarti server Python sedang mati/restart, bukan lambat.
 
 ## Halaman web
 
@@ -377,7 +455,14 @@ Daftar kode broker per kelompok ada di `brokers.json`. Daftar ini heuristik; ses
 | Garis broker tidak muncul di chart | Tidak ada token, atau `idx-bandarmologi` tidak ada di folder sejajar |
 | Banyak hari ⚠ di Highlight | Stockbit throttle; refresh setelah ±10 menit |
 | Port 8765 sudah dipakai | Matikan proses `ff_pro.py serve` lama, atau pakai `--port` lain |
-| Data hari ini belum ada | Tunggu ±17:00 WIB lalu restart server |
+| Data hari ini belum ada | Tunggu ±17:00 WIB lalu restart server (otomatis 17:30 dan 06:30 via `FF Pro Server`) |
+| Halaman tidak bisa dibuka tak lama setelah laptop dinyalakan | Server masih memuat data IDX (beberapa menit setelah login); tunggu lalu refresh |
+| Loading lama/stuck setelah idle lalu refresh | Memori server dipindah ke pagefile karena RAM penuh; pastikan task `ForeignFlow-KeepWarm` aktif, tutup aplikasi yang tidak dipakai |
+| Request pertama Pre-Market ±3–4 detik | Cache 5 menit kedaluwarsa atau valuasi masih diambil (cache dilewati selama `fund_pending` belum kosong) |
+| Apache: `AH00957 ... actively refused` | Server Python mati/sedang restart; `Start-ScheduledTask "FF Pro Server"` |
+| Broker tanggal baru tidak pernah diambil | Server belum di-restart sejak EOD rilis; daftar tanggal hanya dimuat saat start |
+| Broker saham tertentu tidak diambil | Saham tidak di watchlist Pre-Market dan belum pernah dibuka chart-nya; buka `/chart/<KODE>` |
+| Cek progres pengambilan broker | Buka `/queue` (lihat [Antrean broker Stockbit](#antrean-broker-stockbit-background)) |
 | Chart kosong / tidak ter-render | Butuh internet untuk library lightweight-charts dari unpkg |
 | Valuasi 5Y kosong | `yfinance` belum terpasang atau data Yahoo tidak tersedia |
 | BEI 1 Persen tidak memuat | `openpyxl` belum terpasang; run pertama ±3 menit |
