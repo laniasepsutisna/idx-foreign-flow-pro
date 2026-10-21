@@ -961,7 +961,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, "ok", "text/plain")
             if gate(self):
                 return None
-            if path in ("", "explorer"):
+            if path in ("stock-explorer", "explorer"):
                 return self.send(200, html_of("explorer.html", explorer))
             if path.startswith("chart/"):
                 sym = path[6:].upper()
@@ -1054,7 +1054,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
                 return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
-            if path == "premarket":
+            if path in ("", "premarket"):
                 return self.send(200, html_of("premarket.html", {"tickers": tickers, "dates": dates[-60:]}))
             if path == "premarketapi":
                 from urllib.parse import parse_qsl
