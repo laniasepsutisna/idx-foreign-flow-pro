@@ -114,6 +114,9 @@ class Live:
         self._wl_lock = threading.Lock()
         self._tok: tuple[float, str | None] = (0.0, None)
         self.empty = 0
+        self.poll_ok: float | None = None
+        self.poll_err: str | None = None
+        self._fday: tuple[str | None, dict] = (None, {})
         DIR.mkdir(parents=True, exist_ok=True)
         pf = DIR / "pins.json"
         self.pins: list[str] = json.loads(pf.read_text()) if pf.exists() else []
@@ -271,15 +274,21 @@ class Live:
     def poll_flow_one(self) -> str | None:
         tok = self.token()
         q = self._queue()
-        if not tok or not q:
+        if not tok:
+            self.poll_err = "token Stockbit tidak tersedia / kedaluwarsa"
+            return None
+        if not q:
             return None
         today = dt.date.today().isoformat()
         sym = min(q, key=lambda s: (self.flow.get(s, {}).get("ts", 0) if self.flow.get(s, {}).get("date") == today else 0))
         net = sb_today(tok, sym, today)
         if not net:
             self.empty += 1
+            if self.empty >= EMPTY_MAX:
+                self.poll_err = f"Stockbit belum memberi data broker ({self.empty}× kosong berturut-turut)"
             return None
         self.empty = 0
+        self.poll_ok, self.poll_err = time.time(), None
         now = dt.datetime.now()
         g = self._groups(net)
         fco, ret = g["FOREIGN_CO"], g["KORBAN"] + g["BATALION_XL"]
@@ -301,19 +310,36 @@ class Live:
         (d / "flow.json").write_text(json.dumps(self.flow))
         return sym
 
-    def flow_today(self, sym: str) -> dict | None:
-        """Flow live Stockbit; bila tidak ada, pakai cache broker EOD tanggal data harga (terisi setelah 16:15)."""
-        d = self.qdate or dt.date.today().isoformat()
+    def _flow_rec(self, sym: str, d: str) -> dict | None:
+        """Rekaman intraday tanggal d: memori, lalu DIR/d/flow.json (tahan restart/deploy setelah tengah malam)."""
         f = self.flow.get(sym)
-        if f and f["date"] == d:
-            return {**f, "src": "live"}
+        if f and f.get("date") == d:
+            return f
+        if self._fday[0] != d:
+            ff = DIR / d / "flow.json"
+            try:
+                data = json.loads(ff.read_text()) if ff.exists() else {}
+            except ValueError:
+                data = {}
+            self._fday = (d, data)
+        f = self._fday[1].get(sym)
+        return f if f and f.get("date") == d else None
+
+    def flow_today(self, sym: str) -> dict | None:
+        """Total/vonis/MMD dari cache broker EOD bila sudah ada (setelah 16:15), S1/tren/flip dari rekaman intraday."""
+        d = self.qdate or dt.date.today().isoformat()
+        f = self._flow_rec(sym, d)
         net = fc._cached(sym, d)
         if not net:
-            return None
+            return {**f, "src": "live"} if f else None
         g = self._groups(net)
         fco, ret = g["FOREIGN_CO"], round(g["KORBAN"] + g["BATALION_XL"], 3)
-        return {"date": d, "t": "EOD", "src": "eod", "net": net, "g": g, "fco": fco, "ret": ret,
-                "v": pm_verdict(fco, ret), "mmd": mmd.classify(net, self.retail), "hist": [], "flip": None, "s1": None}
+        rec = {"date": d, "t": "EOD", "src": "eod", "net": net, "g": g, "fco": fco, "ret": ret,
+               "v": pm_verdict(fco, ret), "mmd": mmd.classify(net, self.retail), "hist": [], "flip": None, "s1": None}
+        if f:
+            rec.update({"src": "eod+live", "t_live": f["t"], "flip": f.get("flip"), "s1": f.get("s1"),
+                        "hist": f.get("hist", []) + [{"t": "EOD", "fco": fco, "ret": ret}]})
+        return rec
 
     # ---------- loops ----------
     def run(self) -> None:
@@ -335,6 +361,7 @@ class Live:
                     try:
                         self.poll_flow_one()
                     except Exception as e:  # noqa: BLE001
+                        self.poll_err = f"poll gagal: {e}"
                         print(f"[live] flow gagal: {e}", flush=True)
                     if self.empty >= EMPTY_MAX:
                         print(f"[live] Stockbit belum memberi broker hari ini ({self.empty}× kosong) — jeda {EMPTY_WAIT // 60} menit",
@@ -396,7 +423,7 @@ class Live:
                 "lose": [mv(s) for s in sorted(liq, key=lambda s: ch[s])[:10]],
                 "spike": [mv(s) for s in sorted((s for s in liq if (qs[s]["vol_x"] or 0) >= SPIKE_X),
                                                key=lambda s: -qs[s]["vol_x"])[:10]],
-                "wl_flow": {"n": len(fl), "of": len(wl), "eod": sum(f["src"] == "eod" for f in fl),
+                "wl_flow": {"n": len(fl), "of": len(wl), "eod": sum(f["src"] != "live" for f in fl),
                             "fco": _f(sum(f["fco"] for f in fl), 2), "ret": _f(sum(f["ret"] for f in fl), 2)}}
 
     def monitor(self) -> dict:
@@ -420,13 +447,15 @@ class Live:
             c = r["code"]
             f = self.flow_today(c)
             s2 = None
-            if f and f.get("s1") and f["t"] >= "13:30":
+            if f and f.get("s1") and (f["src"] != "live" or f["t"] >= "13:30"):
                 s2 = {"fco": round(f["fco"] - f["s1"]["fco"], 3), "ret": round(f["ret"] - f["s1"]["ret"], 3)}
             out.append({"code": c, "grade": r.get("grade"), "pin": bool(r.get("pin")),
                         "flow": {k: v for k, v in f.items() if k != "net"} if f else None, "s2": s2,
                         "top_buy": sorted(f["net"], key=lambda k: -f["net"][k])[:3] if f else [],
                         "top_sell": sorted(f["net"], key=lambda k: f["net"][k])[:3] if f else []})
-        return {**self.meta(), "rows": out, "every": FLOW_EVERY}
+        poll = {"ok": dt.datetime.fromtimestamp(self.poll_ok).strftime("%Y-%m-%d %H:%M") if self.poll_ok else None,
+                "err": self.poll_err}
+        return {**self.meta(), "rows": out, "every": FLOW_EVERY, "poll": poll}
 
     def overlay(self, sym: str) -> dict:
         self.touch(sym)

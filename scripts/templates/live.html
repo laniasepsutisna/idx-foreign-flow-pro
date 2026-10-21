@@ -173,7 +173,7 @@ function lots(r){const p=r.plan;if(!p||!P)return null;const per=p.e_hi-p.stop,mo
   return Math.max(0,Math.min(Math.floor(modal*risk/100*P.mode.size/100/(per*100)),Math.floor(modal*.25/(p.e_hi*100))))}
 function posBar(r){const p=r.plan;if(!p||!r.last)return'<span class="mut">—</span>';const lo=Math.min(p.stop,r.low||r.last)*0.99,hi=Math.max(p.tgt,r.high||r.last)*1.01,x=v=>((v-lo)/(hi-lo)*100).toFixed(1);
   return `<div class="pos" style="--s:${x(p.stop)}%;--e:${x(p.tgt)}%" title="Stop ${nf(p.stop)} · zona ${nf(p.e_lo)}–${nf(p.e_hi)} · target ${nf(p.tgt)} · last ${nf(r.last)}"><i style="left:${x(r.last)}%"></i></div>`}
-const fbadge=f=>f?`<span class="badge sm ${BV[f.v]||''}" title="Foreign&amp;Co ${sg(f.fco,2)} M vs Korban+XL ${sg(f.ret,2)} M (${f.src==='eod'?'EOD final':'update '+f.t})">${f.v}</span>`+(f.flip?`<span class="badge sm ${f.flip.dir==='masuk'?'bB':'bS'}" title="${f.flip.t}: ${sg(f.flip.from,2)} → ${sg(f.flip.to,2)} M">asing ${f.flip.dir}</span>`:''):'<span class="chip">antre Stockbit</span>';
+const fbadge=f=>f?`<span class="badge sm ${BV[f.v]||''}" title="Foreign&amp;Co ${sg(f.fco,2)} M vs Korban+XL ${sg(f.ret,2)} M (${f.src==='live'?'update '+f.t:'EOD final'})">${f.v}</span>`+(f.flip?`<span class="badge sm ${f.flip.dir==='masuk'?'bB':'bS'}" title="${f.flip.t}: ${sg(f.flip.from,2)} → ${sg(f.flip.to,2)} M">asing ${f.flip.dir}</span>`:''):'<span class="chip">antre Stockbit</span>';
 const pinBtn=(c,on)=>`<button class="pin${on?' on':''}" data-pin="${c}" title="${on?'Lepas pin':'Pin'}">${IC.pin}</button>`;
 
 function vMon(){if(!M)return'';const rs=M.rows;
@@ -193,13 +193,15 @@ function spark(h){if(!h||h.length<2)return'<span class="mut">—</span>';const v
   return `<svg width="${W}" height="${H}" style="vertical-align:middle"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="${v[v.length-1]>=0?'var(--up)':'var(--dn)'}" stroke-width="1.6"/></svg>`}
 const mmdLab=m=>!m?'—':m.lRes>0?`<span class="up">Akumulasi ${LV[m.lRes]}</span>`:m.lRes<0?`<span class="dn">Distribusi ${LV[-m.lRes]}</span>`:'<span class="mut">Netral</span>';
 
-function vFlow(){if(!F)return'';
+const NOI='title="Tidak ada rekaman intraday untuk saham ini pada tanggal data — S1/S2/Tren hanya dari poll Stockbit jam bursa"';
+function vFlow(){if(!F)return'';const pl=F.poll||{},noLive=F.rows.length&&F.rows.every(r=>!r.flow||r.flow.src==='eod');
   return `<div class="card"><h3>Intraday Foreign &amp; Broker Flow <small>(Stockbit hari berjalan · 1 saham tiap ${F.every} detik, round-robin · nilai dalam Rp miliar)</small></h3>
+  ${pl.err?`<div class="warn" style="margin-top:8px">Poller intraday bermasalah: <b>${esc(pl.err)}</b> · terakhir sukses ${esc(pl.ok||'—')}. Kolom S1/S2/Tren tidak terisi sampai poll kembali normal.</div>`:noLive?`<div class="warn" style="margin-top:8px">Tidak ada rekaman intraday untuk ${esc(F.date||'tanggal ini')} — angka dari broker EOD saja, jadi F&amp;Co S1/S2/Tren kosong.</div>`:''}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th>Update</th><th>Foreign&amp;Co</th><th>Korban+XL</th><th class="l">Vonis</th><th class="l">MMD hari ini</th><th title="Foreign&amp;Co sesi 1">F&amp;Co S1</th><th title="Foreign&amp;Co sesi 2 = total − sesi 1">F&amp;Co S2</th><th class="l">Tren F&amp;Co</th><th class="l">Top beli</th><th class="l">Top jual</th></tr></thead><tbody>
   ${F.rows.map(r=>{const f=r.flow;if(!f)return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)}</td><td colspan="10" class="l mut">Menunggu giliran Stockbit (atau belum ada transaksi hari ini)</td></tr>`;
-    return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)}</td><td class="mut">${f.src==='eod'?'<span class="chip">EOD final</span>':f.t}</td><td class="${cl(f.fco)} b">${sg(f.fco,2)}</td><td class="${cl(f.ret)}">${sg(f.ret,2)}</td>
+    return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)}</td><td class="mut">${f.src==='live'?f.t:f.src==='eod+live'?`<span class="chip" title="Total/vonis/MMD = broker EOD; S1 &amp; tren = poll intraday (terakhir ${f.t_live})">EOD + intraday</span>`:'<span class="chip">EOD final</span>'}</td><td class="${cl(f.fco)} b">${sg(f.fco,2)}</td><td class="${cl(f.ret)}">${sg(f.ret,2)}</td>
     <td class="l">${fbadge(f)}</td><td class="l" title="BXS ${nf(f.mmd.bxs,1)}% · Pengendali ${nf(f.mmd.ctl,1)}% · Ritel ${nf(f.mmd.ret,1)}%">${mmdLab(f.mmd)}</td>
-    <td class="${cl(f.s1&&f.s1.fco)}">${f.s1?sg(f.s1.fco,2):'—'}</td><td class="${cl(r.s2&&r.s2.fco)}">${r.s2?sg(r.s2.fco,2):'—'}</td><td class="l">${spark(f.hist)}</td>
+    <td class="${cl(f.s1&&f.s1.fco)}" ${f.s1?'':NOI}>${f.s1?sg(f.s1.fco,2):'—'}</td><td class="${cl(r.s2&&r.s2.fco)}" ${r.s2?'':NOI}>${r.s2?sg(r.s2.fco,2):'—'}</td><td class="l" ${f.hist&&f.hist.length>1?'':NOI}>${spark(f.hist)}</td>
     <td class="l up">${r.top_buy.join(' ')}</td><td class="l dn">${r.top_sell.join(' ')}</td></tr>`}).join('')}</tbody></table></div>
   <div class="note">Foreign&amp;Co = broker asing + partner (brokers.json) · Korban+XL = broker ritel. Vonis: AKUMULASI (F&amp;Co beli, ritel jual) · RAMAI (keduanya beli) · DISTRIBUSI (F&amp;Co jual, ritel beli) · PANIK (keduanya jual). "Asing balik arah" = tanda net F&amp;Co berubah dibanding update sebelumnya dengan selisih ≥ Rp1 M. Data hari berjalan, belum final.</div></div>`}
 

@@ -574,7 +574,7 @@ Pre-Market = menyusun daftar belanja semalam. Live Market = <b>berdiri di pasar<
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
 <tr><td>Pulse</td><td>KPI IHSG (last, Δ hari ini), <b>mode intraday</b>, breadth naik/turun, flow watchlist (Σ Foreign&amp;Co vs Σ Korban+XL), porsi sesi berjalan; chart IHSG 5 menit; heatmap grup Konglo (rata-rata Δ% anggota + pace value; klik kotak grup → Konglo Screener tab Rotasi, terfilter ke grup itu dengan daftar saham anggota terbuka); Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume.</td></tr>
 <tr><td>Watchlist Monitor</td><td>Per saham: close kemarin, last, Δ%, bar posisi (merah = di bawah stop, hijau = stop→target, garis = last), zona/stop/target dari Pre-Market, lot (ikut mode intraday), Vol×, Pace, vonis flow hari ini, dan <b>aksi</b>.</td></tr>
-<tr><td>Intraday Flow</td><td>Per saham: jam update, Foreign&amp;Co, Korban+XL, vonis, MMD hari ini (Result level), F&amp;Co sesi 1 vs sesi 2, tren F&amp;Co (sparkline per update), top 3 broker beli/jual, badge <i>asing masuk/keluar</i>.</td></tr>
+<tr><td>Intraday Flow</td><td>Per saham: jam update, Foreign&amp;Co, Korban+XL, vonis, MMD hari ini (Result level), F&amp;Co sesi 1 vs sesi 2, tren F&amp;Co (sparkline per update, ditutup titik EOD bila sudah ada), top 3 broker beli/jual, badge <i>asing masuk/keluar</i>. Kolom Update: jam update (live), <b>EOD + intraday</b> (total/vonis/MMD dari broker EOD, S1 &amp; tren dari poll intraday), atau <b>EOD final</b> (tidak ada rekaman intraday → S1/S2/Tren "—"; arahkan kursor ke "—" untuk penjelasan). Banner kuning muncul bila poller bermasalah (token Stockbit tidak tersedia, ≥3× kosong berturut-turut, atau error poll) beserta waktu sukses terakhir, atau bila seluruh baris hanya punya data EOD.</td></tr>
 <tr><td>Alert</td><td>Pilih aturan, aktifkan notifikasi browser &amp; bunyi; log alert hari ini. Alert hanya dicek saat halaman Live terbuka dan data berstatus LIVE; tiap saham × aturan cukup sekali per hari.</td></tr>
 </table>
 <h3 id="live-rumus">Rumus &amp; ambang</h3>
@@ -589,7 +589,8 @@ Aksi        = last &lt; stop → BATAL · last ≥ target → TARGET KENA · las
               zona entry → ENTRY · di bawah zona (di atas stop) → ENTRY bertahap · selain itu → ANTRE
 Vonis flow  = Foreign&amp;Co &gt; 0 &gt; Korban+XL → AKUMULASI · F&amp;Co &lt; 0 &lt; Korban+XL → DISTRIBUSI · keduanya beli → RAMAI · keduanya jual → PANIK
 Asing balik = tanda net F&amp;Co berubah dibanding update sebelumnya DAN |selisih| ≥ Rp1 M
-F&amp;Co S2    = F&amp;Co total − F&amp;Co pada update terakhir sebelum sesi 2 dibuka</div>
+F&amp;Co S1    = F&amp;Co pada update intraday terakhir sebelum sesi 2 dibuka
+F&amp;Co S2    = F&amp;Co total − F&amp;Co S1   (total = broker EOD bila sudah ada; saat live hanya tampil bila update ≥ 13:30)</div>
 <h3 id="live-alert">Aturan alert</h3>
 <table>
 <tr><th>Aturan</th><th>Terpicu bila</th></tr>
@@ -769,6 +770,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-22</td><td>Halaman <b>Login</b> (<code>/login</code>) menggantikan popup Basic Auth bila <code>FF_PRO_AUTH</code> diset: sesi cookie bertanda tangan HMAC-SHA256 (HttpOnly, Secure di HTTPS, SameSite=Lax) berlaku 7 hari; maksimal 5 percobaan gagal per IP per 15 menit; ganti password = semua sesi batal. Keluar lewat <code>/logout</code>. Request API tanpa sesi dibalas 401 JSON, halaman diarahkan ke login lalu kembali ke halaman asal.</td></tr>
 <tr><td>2026-10-22</td><td>Env <code>FF_PRO_STOCKBIT</code>: <code>on</code> (ambil + refresh token, dipakai server prod), <code>readonly</code> (pakai token yang masih valid tanpa refresh), <code>off</code> (tanpa Stockbit; antrean broker nonaktif, chart memakai cache broker yang ada). Server lokal (<code>start_server.ps1</code>) default <code>off</code> agar tidak merotasi token milik server prod.</td></tr>
 <tr><td>2026-10-22</td><td>Chart: tombol rentang (50/100/200/All) dan zoom/geser kini menghitung ulang total sidebar kiri + label "sejak", garis kumulatif (rebase ke 0 di awal rentang), tabel korelasi, Korelasi FF-Harga &amp; Δ Kepemilikan. Klik tombol rentang juga menghitung ulang badge fase, Why &amp; How (Bandarmologi Periode N hari) dan link MM Detector lewat <code>/why/{TICKER}?days=N</code>.</td></tr>
+<tr><td>2026-10-22</td><td>Live Market · Intraday Flow: sesudah tutup, total/vonis/MMD memakai broker EOD tetapi S1, tren, dan asing balik arah tetap dari rekaman intraday (label <b>EOD + intraday</b>); S2 = total EOD − S1. Rekaman intraday dibaca dari <code>data/live/&lt;tanggal data&gt;/flow.json</code> sehingga tidak hilang saat server restart/deploy setelah tengah malam. Banner status poller (token Stockbit, kosong berturut-turut, error) + tooltip pada "—".</td></tr>
 </table>
 </section>
 
@@ -780,7 +782,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-22.3';
+const DOC_VERSION = '2026-10-22.4';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
