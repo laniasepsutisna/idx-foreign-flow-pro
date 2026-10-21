@@ -210,7 +210,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <div class="callout tip"><b class="t"><i class="ic" data-i="bulb"></i>Kapan data "hari ini" muncul?</b>
 Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</code> me-restart server otomatis setiap 17:30 WIB. Jika Anda membuka sebelum itu, yang tampil adalah data hari bursa sebelumnya. Data broker harian hanya disimpan permanen setelah 16:15 WIB (setelah sesi tutup).</div>
 <h3>Antrean data broker</h3>
-<p>Saat membuka chart/MMD, hari broker yang belum ada di cache diambil di <b>background</b> (1 saham sekali, kuota Stockbit ±3 hari/menit). Urutan antrean: saham dengan <b>sisa hari paling sedikit</b> dikerjakan lebih dulu, supaya saham kecil cepat siap; total waktu semua antrean tetap sama karena kuota dibagi bersama. Banner progres menampilkan posisi antrean &amp; ETA dan halaman auto-refresh. Stockbit kadang membalas "sukses tapi kosong" (throttle) — balasan kosong <b>tidak</b> disimpan dan dicoba lagi setelah ±10 menit. Hari yang gagal ditandai <i class="ic" data-i="alert"></i>di Highlight.</p>
+<p>Saat membuka chart/MMD, hari broker yang belum ada di cache diambil di <b>background</b> (1 saham sekali, kuota Stockbit ±3 hari/menit). Urutan antrean: saham dengan <b>sisa hari paling sedikit</b> dikerjakan lebih dulu, supaya saham kecil cepat siap; total waktu semua antrean tetap sama karena kuota dibagi bersama. Saham <b>Pre-Market Watchlist</b> (preset default) juga dimasukkan otomatis ke antrean <b>latar</b> saat server start, tiap 30 menit, dan saat halaman Pre-Market dibuka — jadi biasanya sudah siap sebelum diklik. Saham yang Anda buka sendiri selalu didahulukan di atas antrean latar (ditandai "latar" di modal antrean). Banner progres menampilkan posisi antrean &amp; ETA dan halaman auto-refresh. Stockbit kadang membalas "sukses tapi kosong" (throttle) — balasan kosong <b>tidak</b> disimpan dan dicoba lagi setelah ±10 menit. Hari yang gagal ditandai <i class="ic" data-i="alert"></i>di Highlight.</p>
 </section>
 
 <!-- ======================================================= -->
@@ -683,6 +683,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-20</td><td>Urutan rail diubah mengikuti alur kerja: <b>Cari Ide</b> (Pre-Market → Stock Explorer → Explorer Bandarmologi → Konglo) │ <b>Bedah Saham</b> (MM Detector → BEI 1 Persen) │ Reload, Tema, Dokumentasi. Peta Menu disesuaikan.</td></tr>
 <tr><td>2026-10-20</td><td>Daftar Isi: ikon dihapus, nama menu selalu satu baris (kolom 290px, terlalu panjang → "…" dengan tooltip nama lengkap).</td></tr>
 <tr><td>2026-10-20</td><td>MM Detector: baris Periode &amp; Price Change di panel Result dijadikan bar dua kolom (kiri Periode + jumlah hari broker, kanan Price Change sebagai chip hijau/merah).</td></tr>
+<tr><td>2026-10-21</td><td>Antrean broker: saham Pre-Market Watchlist diambil otomatis di latar (saat server start, tiap 30 menit, dan saat halaman Pre-Market dibuka); saham yang Anda buka sendiri tetap didahulukan.</td></tr>
 </table>
 </section>
 
@@ -694,7 +695,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-20.8';
+const DOC_VERSION = '2026-10-21.1';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

@@ -615,6 +615,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         while True:
             *_, sym, ds = q.get()
             j = jobs[sym]
+            if j["state"] != "queued":
+                continue
             j.update(state="running", started=time.time())
 
             def tick():
@@ -710,9 +712,21 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 fund_tried[s] = time.time()
                 fq_set.add(s)
                 fq.put(s)
+        if broker_days:
+            for x in r["rows"]:
+                enqueue(x["code"], dates[-broker_days:], bg=True)
         return {**r, "fund_queue": len(fq_set)}
 
-    def enqueue(sym, ds):
+    def premarket_prefetch():
+        time.sleep(20)
+        while True:
+            try:
+                premarket_api({})
+            except Exception as e:  # noqa: BLE001
+                print(f"[broker] prefetch watchlist gagal: {e}", flush=True)
+            time.sleep(1800)
+
+    def enqueue(sym, ds, bg=False):
         miss = broker_missing(sym, ds)
         j = jobs.get(sym)
         if not miss:
@@ -721,14 +735,19 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             return 0
         if not (j and j["state"] in ("queued", "running")):
             jobs[sym] = {"state": "queued", "total": len(miss), "done": 0, "failed": 0, "ts": time.time(),
-                         "queued": time.time(), "ds": ds}
-            q.put((len(miss), time.time(), sym, ds))
+                         "queued": time.time(), "ds": ds, "bg": bg}
+            q.put((int(bg), len(miss), time.time(), sym, ds))
+        elif not bg and j["state"] == "queued" and j.get("bg"):
+            j.update(bg=False, ds=ds, total=len(miss))
+            q.put((0, len(miss), time.time(), sym, ds))
         return len(miss)
+
+    threading.Thread(target=premarket_prefetch, daemon=True).start()
 
     def queue_status():
         now, ahead, rows = time.time(), 0.0, []
         rank = {"running": 0, "queued": 1, "done": 2}
-        for sym, j in sorted(list(jobs.items()), key=lambda x: (rank.get(x[1]["state"], 3),
+        for sym, j in sorted(list(jobs.items()), key=lambda x: (rank.get(x[1]["state"], 3), bool(x[1].get("bg")),
                                                              x[1]["total"] if x[1]["state"] == "queued" else 0,
                                                              x[1].get("queued", 0))):
             if j["state"] == "done" and now - j["ts"] > 1800:
@@ -737,7 +756,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             st, en = j.get("started"), j.get("ended")
             if j["state"] != "done":
                 ahead += miss / 3
-            rows.append({"sym": sym, "state": j["state"], "total": j["total"], "ok": max(0, j["total"] - miss),
+            rows.append({"sym": sym, "state": j["state"], "bg": bool(j.get("bg")), "total": j["total"], "ok": max(0, j["total"] - miss),
                          "left": miss, "tried": j["done"], "failed": j["failed"] if j["state"] == "done" else 0,
                          "wait": round((st or now) - j.get("queued", j["ts"])),
                          "run": round((en or now) - st) if st else 0,

@@ -29,7 +29,7 @@
       document.getElementById('qBody').innerHTML=r.rows.length?`<table><tr><th>Saham</th><th>Status</th><th>Berhasil</th><th>Belum</th><th>Gagal</th><th>Menunggu</th><th>Berjalan</th><th>Sisa waktu</th></tr>`
         +r.rows.map(x=>{const [lb,c]=ST[x.state]||[x.state,'#475569'], p=x.total?x.ok/x.total*100:0;
           return `<tr class="${x.sym===me?'me':''}"><td><a class="qlink" href="/chart/${x.sym}"><b>${x.sym}</b></a><div class="bar"><i style="width:${p.toFixed(0)}%"></i></div></td>
-          <td><span class="st" style="background:${c}">${lb}</span></td><td>${x.ok}/${x.total}</td><td>${x.left}</td><td>${x.failed||'–'}</td>
+          <td><span class="st" style="background:${c}">${lb}</span>${x.bg?' <small title="Diambil otomatis di latar dari Pre-Market Watchlist; saham yang Anda buka didahulukan" style="color:#94a3b8">latar</small>':''}</td><td>${x.ok}/${x.total}</td><td>${x.left}</td><td>${x.failed||'–'}</td>
           <td>${dur(x.wait)}</td><td>${x.run?dur(x.run):'–'}</td><td>${x.state==='done'?'–':'~'+Math.ceil(x.eta)+' mnt'}</td></tr>`}).join('')+'</table>'
         :'<div class="qs">Belum ada antrean sejak server dijalankan.</div>';
     }catch(e){document.getElementById('qBody').textContent='Gagal memuat status antrean.'}
