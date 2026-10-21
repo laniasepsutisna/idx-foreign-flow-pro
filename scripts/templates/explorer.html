@@ -105,7 +105,7 @@ const REPORTS = [
 const list=(arr,el)=>$(el).innerHTML=arr.map(p=>`<div class="p" data-id="${p.id}">${p.n}<small>${p.d}</small></div>`).join('');
 list(PRESETS,'presets'); list(REPORTS,'reports');
 
-let cur = PRESETS[0], sortKey=null, asc=false;
+let cur = [...PRESETS,...REPORTS].find(x=>x.id===localStorage.explorerPreset)||PRESETS[0], sortKey=null, asc=false;
 const COLS = [['code','Ticker'],['acc','Foreign Acc (M)'],['ratio','Ratio Acc'],['spark','Trend 20H'],['chg','% Change'],
   ['close','Close'],['avg10','Avg Trans (M)'],['fp','FP %'],['power','Badge']];
 function spark(a){const m=Math.max(...a.map(Math.abs))||1,w=4;
@@ -132,7 +132,7 @@ function draw(){
 }
 document.querySelector('aside').addEventListener('click',e=>{
   const p=e.target.closest('.p'); if(!p)return;
-  cur=[...PRESETS,...REPORTS].find(x=>x.id===p.dataset.id); sortKey=null; draw()});
+  cur=[...PRESETS,...REPORTS].find(x=>x.id===p.dataset.id); localStorage.explorerPreset=cur.id; sortKey=null; draw()});
 $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='spark')return;
   asc = sortKey===k?!asc:false; sortKey=k; draw()});
 $('q').addEventListener('input',draw);
@@ -166,6 +166,7 @@ $('apply').onclick=()=>{
     &&(n('avg10')===null||r.avg10>=n('avg10'))&&(n('in5')===null||r.in5>=n('in5'))&&(!pw||(pw==='HM'?HM(r):r.power===pw))};
   sortKey=null; draw()};
 draw();
+document.querySelector('.p.on')?.scrollIntoView({block:'center'});
 </script>
 </body>
 </html>
