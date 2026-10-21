@@ -302,8 +302,18 @@ class Live:
         return sym
 
     def flow_today(self, sym: str) -> dict | None:
+        """Flow live Stockbit; bila tidak ada, pakai cache broker EOD tanggal data harga (terisi setelah 16:15)."""
+        d = self.qdate or dt.date.today().isoformat()
         f = self.flow.get(sym)
-        return f if f and f["date"] == dt.date.today().isoformat() else None
+        if f and f["date"] == d:
+            return {**f, "src": "live"}
+        net = fc._cached(sym, d)
+        if not net:
+            return None
+        g = self._groups(net)
+        fco, ret = g["FOREIGN_CO"], round(g["KORBAN"] + g["BATALION_XL"], 3)
+        return {"date": d, "t": "EOD", "src": "eod", "net": net, "g": g, "fco": fco, "ret": ret,
+                "v": pm_verdict(fco, ret), "mmd": mmd.classify(net, self.retail), "hist": [], "flip": None, "s1": None}
 
     # ---------- loops ----------
     def run(self) -> None:
@@ -386,7 +396,8 @@ class Live:
                 "lose": [mv(s) for s in sorted(liq, key=lambda s: ch[s])[:10]],
                 "spike": [mv(s) for s in sorted((s for s in liq if (qs[s]["vol_x"] or 0) >= SPIKE_X),
                                                key=lambda s: -qs[s]["vol_x"])[:10]],
-                "wl_flow": {"n": len(fl), "fco": _f(sum(f["fco"] for f in fl), 2), "ret": _f(sum(f["ret"] for f in fl), 2)}}
+                "wl_flow": {"n": len(fl), "of": len(wl), "eod": sum(f["src"] == "eod" for f in fl),
+                            "fco": _f(sum(f["fco"] for f in fl), 2), "ret": _f(sum(f["ret"] for f in fl), 2)}}
 
     def monitor(self) -> dict:
         rows = []
@@ -400,7 +411,7 @@ class Live:
                          "last": last, "chg": (q or {}).get("chg"), "high": (q or {}).get("high"), "low": (q or {}).get("low"),
                          "vol_x": (q or {}).get("vol_x"), "pace": (q or {}).get("pace"),
                          "act": action(r.get("plan"), last),
-                         "flow": {k: f[k] for k in ("fco", "ret", "v", "t", "flip")} if f else None})
+                         "flow": {k: f[k] for k in ("fco", "ret", "v", "t", "flip", "src")} if f else None})
         return {**self.meta(), "pins": self.pins, "max": MAX_WL, "rows": rows}
 
     def flows(self) -> dict:
