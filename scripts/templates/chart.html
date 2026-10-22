@@ -81,12 +81,16 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 .wh-sec{margin-bottom:8px}.wh-sec .wt{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wh-act{background:var(--in);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:6px 8px;margin-top:6px;font-size:11.5px}
 .b-acc{background:#166534;color:#fff}.b-dist{background:#991b1b;color:#fff}.b-neu{background:#334155;color:#fff}
+.rail .more{display:none}
 @media(max-width:760px){
 body{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
-.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;border-top:1px solid var(--line)}
-.rail>*{flex:none}h1 .pro{white-space:nowrap}.rail .logo{margin:0 2px 0 0}.rail hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 2px}.rail>[style*="margin-top"]{margin-top:0!important;margin-left:auto}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
+.rail .logo,.rail hr{display:none}.grp:has(#dark){display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a.on{background:#2563eb;border-color:#2563eb;color:#fff}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"]) .more{background:#2563eb;color:#fff!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
 main{order:-1;flex:none;height:82svh;min-height:520px}
-header{flex-wrap:wrap}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}#tk{width:110px}#legend{flex-basis:100%}
+header{flex-wrap:wrap;gap:6px;padding:8px 10px}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}
+#search{order:2;flex:1 1 0;flex-wrap:nowrap}#tk{flex:1;min-width:0;width:auto}#home,#btnWhy .wl{display:none}
+#range{order:1;flex-wrap:nowrap;flex:none}#range .btn{padding:4px 8px}#legend,#heat{order:3}
+#tv-attr-logo{transform:scale(.55);transform-origin:left bottom;opacity:.35}#legend{flex-basis:100%;font-size:11px}
 .info{flex-wrap:wrap}.info div{flex:1 1 33%;padding:4px 6px;border-bottom:1px solid var(--line)}.info b{font-size:12px}
 #lbox,#hlbox,#lbox.min,#hlbox.min{width:auto;height:auto;border-left:0;border-right:0;border-top:1px solid var(--line)}
 #lbox .lbody,#hlbox .hbody{overflow:visible}
@@ -94,6 +98,12 @@ header{flex-wrap:wrap}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}#tk{width:11
 #lbox.min #sym,#hlbox.min #hlTitle{writing-mode:horizontal-tb;transform:none}
 #lbox.min #lArr,#hlbox.min .arr{margin:0 0 0 auto}
 #hlbox{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+#lbox,#lbox.min{display:contents}
+#lhd,#lbox.min .lhd{order:-2;pointer-events:none;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+#lhd>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#lArr{display:none}
+#lhd,#lbox.min .lhd{align-items:center}.lact{display:flex;gap:6px;flex:none;pointer-events:auto}
+#lbox.min #meta{display:block}#lbox.min #sym{font-size:20px;letter-spacing:0}
+#lbox .lbody,#lbox.min .lbody{display:block;background:var(--panel);border-top:1px solid var(--line)}
 }
 </style>
 </head>
@@ -112,6 +122,7 @@ header{flex-wrap:wrap}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}#tk{width:11
   <button class="ri box" title="Muat ulang data KSEI/IDX (cek bulan baru)" onclick="this.disabled=1;fetch('/ownapi/reload',{cache:'no-store'}).finally(()=>setTimeout(()=>location.reload(),4000))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
   <button class="ri box" id="railTheme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   <a class="ri" href="/docs" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
+  <button class="ri more" title="Lainnya: Explorer Bandarmologi, Tema &amp; Dokumentasi" onclick="this.parentNode.classList.toggle('mo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
 </nav>
 <aside id="lbox">
   <div class="lhd" id="lhd" title="Klik untuk Collapse / Expand Sidebar Kiri">
@@ -179,7 +190,7 @@ header{flex-wrap:wrap}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}#tk{width:11
   <header>
     <form id="search" class="row">
       <input id="tk" type="text" list="tklist" placeholder="Cari ticker… (Enter)" autocomplete="off">
-      <datalist id="tklist"></datalist><a href="/stock-explorer" id="home" class="btn">Explorer</a><a id="toMMD" class="btn">MM Detector</a><button type="button" id="btnWhy" class="btn" title="Lihat alasan Akumulasi/Distribusi (Why & How)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg> Why &amp; How</button>
+      <datalist id="tklist"></datalist><a href="/stock-explorer" id="home" class="btn">Explorer</a><a id="toMMD" class="btn">MM Detector</a><button type="button" id="btnWhy" class="btn" title="Lihat alasan Akumulasi/Distribusi (Why & How)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></svg><span class="wl"> Why &amp; How</span></button>
     </form>
     <div class="row" id="range"></div>
     <div id="legend"></div>
@@ -513,7 +524,9 @@ charts.forEach(c=>c.timeScale().subscribeVisibleLogicalRangeChange(r=>{
   if(!syncing){syncing=true;charts.forEach(o=>o!==c&&shown(o)&&o.timeScale().setVisibleLogicalRange(r));syncing=false}
   if(c===c1)saveZoom(r);
 }));
-$('range').innerHTML=[50,100,200,'All'].map(v=>`<button class="btn" data-n="${v}">${v}${v==='All'?'':' hari'}</button>`).join('');
+const MOB=matchMedia('(max-width:760px)').matches;
+if(MOB){const a=document.createElement('div');a.className='lact';a.onclick=e=>e.stopPropagation();a.append($('toMMD'),$('btnWhy'));$('lhd').append(a)}
+$('range').innerHTML=[50,100,200,'All'].map(v=>`<button class="btn" data-n="${v}">${v}${v==='All'?'':MOB?'H':' hari'}</button>`).join('');
 function setRange(v){document.querySelectorAll('#range .btn').forEach(b=>b.classList.toggle('on',b.dataset.n==v));
   const k=v==='All'?n:Math.min(+v,n), r={from:n-k-.5,to:n+2};
   saveCfg({range:String(v),zoom:{span:+(r.to-r.from).toFixed(2),rOff:2}});
