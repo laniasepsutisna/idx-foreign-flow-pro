@@ -18,7 +18,7 @@
   const m=document.getElementById('qModal');let t=null;
   const dur=s=>s<60?`${s} dtk`:s<3600?`${Math.floor(s/60)} mnt ${s%60} dtk`:`${Math.floor(s/3600)} jam ${Math.floor(s%3600/60)} mnt`;
   const ST={running:['Berjalan','#2563eb'],queued:['Antre','#a16207'],done:['Selesai','#15803d']};
-  const me=typeof D!=='undefined'&&D?D.sym:'';
+  const me=(location.pathname.match(/^\/(?:chart|mmd)\/([^/]+)/)||[])[1]?.toUpperCase()||'';
   async function load(){
     try{
       const r=await (await fetch('/queue',{cache:'no-store'})).json();

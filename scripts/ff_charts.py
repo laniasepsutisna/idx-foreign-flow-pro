@@ -770,6 +770,7 @@ def html_of(template: str, data: dict) -> str:
 
 
 PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "text/javascript; charset=utf-8",
+             "spa.js": "text/javascript; charset=utf-8",
              "icon-192.png": "image/png", "icon-512.png": "image/png", "icon-maskable-512.png": "image/png",
              "apple-touch-icon.png": "image/png"}
 
@@ -782,7 +783,7 @@ def serve_pwa(h, path: str) -> bool:
     h.send_response(200)
     h.send_header("Content-Type", PWA_FILES[path])
     h.send_header("Content-Length", str(len(b)))
-    h.send_header("Cache-Control", "no-cache" if path == "sw.js" else "public, max-age=86400")
+    h.send_header("Cache-Control", "no-cache" if path.endswith(".js") else "public, max-age=86400")
     h.send_header("X-Content-Type-Options", "nosniff")
     h.end_headers()
     h.wfile.write(b)

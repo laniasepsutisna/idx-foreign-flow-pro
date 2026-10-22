@@ -599,7 +599,7 @@ $('railTheme').onclick=()=>{$('dark').checked=!$('dark').checked;$('dark').dispa
 if(!served)$('rail').style.display='none';
 $('search').addEventListener('submit',e=>{e.preventDefault();
   const t=$('tk').value.trim().toUpperCase();if(!t)return;
-  if(served){document.body.style.opacity=.5;location.href='/chart/'+t}
+  if(served){document.body.style.opacity=.5;spaGo('/chart/'+t)}
   else{const c=`python ff_pro.py chart --symbol ${t}`;navigator.clipboard?.writeText(c);
     alert('Mode file statis: jalankan "ff_pro.py serve" untuk cari ticker langsung.\nCommand disalin: '+c)}});
 

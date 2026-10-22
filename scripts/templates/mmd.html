@@ -175,7 +175,7 @@ const retNet=d=>[...RET].reduce((s,c)=>s+(D.nets[d][c]||0),0);
 
 $('tk').value=D.sym; $('navFF').href='/chart/'+D.sym; localStorage.mmdLast=D.sym;
 $('tklist').innerHTML=(D.tickers||[]).map(t=>`<option value="${t}">`).join('');
-$('search').addEventListener('submit',e=>{e.preventDefault();const t=$('tk').value.trim().toUpperCase();if(t)location.href='/mmd/'+t});
+$('search').addEventListener('submit',e=>{e.preventDefault();const t=$('tk').value.trim().toUpperCase();if(t)spaGo('/mmd/'+t)});
 if(D.broker_pending>0){
   const total=D.broker_pending;
   const poll=async()=>{

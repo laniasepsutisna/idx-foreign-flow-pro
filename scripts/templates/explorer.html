@@ -160,13 +160,13 @@ $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
 if(!served){$('rail').style.display='none';document.body.style.paddingLeft='0'}
 if(served) $('cmd').textContent='Mode server: klik ticker atau ketik ticker + Enter di kotak cari → buka chart.';
 $('q').addEventListener('keydown',e=>{const t=$('q').value.trim().toUpperCase();
-  if(e.key==='Enter'&&served&&t) location.href='/chart/'+t});
+  if(e.key==='Enter'&&served&&t) spaGo('/chart/'+t)});
 $('body').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;
-  if(served){location.href='/chart/'+c;return}
+  if(served){spaGo('/chart/'+c);return}
   const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)});
 $('ffchart').onclick=()=>{
   const c=$('q').value.trim().toUpperCase()||rows()[0]?.code; if(!c)return;
-  if(served){location.href='/chart/'+c;return}
+  if(served){spaGo('/chart/'+c);return}
   const s=`python ff_pro.py chart --symbol ${c}`; $('cmd').textContent=s; navigator.clipboard?.writeText(s)};
 document.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x===t));
