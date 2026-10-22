@@ -471,7 +471,7 @@ def cmd_serve(a):
                 self.send_response(200)
                 self.end_headers()
                 return
-            if fc.gate(self):
+            if fc.serve_pwa(self, self.path.split("?")[0].strip("/")) or fc.gate(self):
                 return
             b = ("<meta http-equiv='refresh' content='5'><body style='background:#0f1115;color:#ddd;"
                  "font:16px sans-serif;padding:40px'>Foreign Flow Pro sedang memuat data IDX… "

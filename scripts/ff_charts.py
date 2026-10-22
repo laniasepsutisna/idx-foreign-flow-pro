@@ -765,7 +765,28 @@ def html_of(template: str, data: dict) -> str:
     html = (HERE / "templates" / template).read_text(encoding="utf-8")
     if "<!--__QUEUE__-->" in html:
         html = html.replace("<!--__QUEUE__-->", (HERE / "templates" / "_queue.html").read_text(encoding="utf-8"))
+    html = html.replace("</head>", (HERE / "templates" / "_pwa.html").read_text(encoding="utf-8") + "</head>", 1)
     return html.replace("/*__DATA__*/null", json.dumps(data, default=float))
+
+
+PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "text/javascript; charset=utf-8",
+             "icon-192.png": "image/png", "icon-512.png": "image/png", "icon-maskable-512.png": "image/png",
+             "apple-touch-icon.png": "image/png"}
+
+
+def serve_pwa(h, path: str) -> bool:
+    """File PWA publik (tanpa login): manifest, service worker, ikon."""
+    if path not in PWA_FILES:
+        return False
+    b = (HERE / "static" / path).read_bytes()
+    h.send_response(200)
+    h.send_header("Content-Type", PWA_FILES[path])
+    h.send_header("Content-Length", str(len(b)))
+    h.send_header("Cache-Control", "no-cache" if path == "sw.js" else "public, max-age=86400")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.end_headers()
+    h.wfile.write(b)
+    return True
 
 
 def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
@@ -982,7 +1003,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             path = self.path.split("?")[0].strip("/")
             if path == "healthz":
                 return self.send(200, "ok", "text/plain")
-            if gate(self):
+            if serve_pwa(self, path) or gate(self):
                 return None
             if path in ("stock-explorer", "explorer"):
                 return self.send(200, html_of("explorer.html", explorer))

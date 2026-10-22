@@ -145,6 +145,15 @@ Bayangkan pasar seperti pasar ikan. Pembeli grosir (asing/institusi) membeli dal
   <li>Jika semua searah (asing beli + bandar akumulasi + ritel jual + valuasi murah) → kandidat kuat. Masuk bertahap, pasang batas rugi.</li>
 </ol>
 
+<h3>Pasang sebagai aplikasi (PWA) &amp; mode offline</h3>
+<p>Aplikasi ini adalah <b>Progressive Web App</b>: bisa dipasang ke home screen ponsel atau desktop tanpa App Store/Play Store, dan halaman yang sudah pernah dibuka tetap bisa dilihat saat koneksi putus.</p>
+<ul>
+  <li><b>Android / Chrome / Edge desktop:</b> buka situs (via HTTPS) → menu browser → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>. Tekan lama ikon untuk pintasan Pre-Market, Live Market, Explorer, MM Detector.</li>
+  <li><b>iPhone / iPad (Safari):</b> tombol Bagikan → <b>Tambah ke Layar Utama</b>.</li>
+  <li><b>Offline:</b> setiap halaman &amp; data API diambil dari jaringan lebih dulu lalu disimpan di perangkat. Bila jaringan gagal atau error server (≥500), atau belum menjawab dalam <b>6 detik</b> padahal salinan ada, yang tampil adalah <b>salinan terakhir</b>. Halaman utama (Pre-Market, Live, Explorer, Explorer Bandarmologi, Konglo, BEI 1 Persen, Docs) disimpan otomatis saat aplikasi pertama dipasang; halaman saham (Chart/MM Detector) tersimpan setelah dibuka sekali. Saat offline muncul label oranye <b>Offline · data cache</b> di pojok kanan bawah — angka di layar adalah data terakhir, bukan real-time.</li>
+  <li><b>Tidak disimpan:</b> login/logout, status antrean broker, dan proses scan Explorer Bandarmologi (selalu butuh koneksi). <b>Logout menghapus semua salinan</b> di perangkat.</li>
+</ul>
+
 <div class="warn"><b class="t"><i class="ic" data-i="alert"></i>Wajib dipahami</b>
 Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumusnya <b>rumus lokal sendiri</b> (bukan rumus proprietary produk komersial). Kode broker ≠ identitas investor sebenarnya. Data adalah <b>end-of-day</b> (tersedia ±17:00 WIB).</div>
 </section>
@@ -752,7 +761,9 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>BEI 1 Persen loading lama</td><td>Run pertama ±3 menit; butuh <code>openpyxl</code>.</td></tr>
 <tr><td>Live Market status SNAPSHOT saat jam bursa</td><td>Yahoo baru menampilkan bar ±10–15 menit setelah 09:00; hari libur bursa tetap SNAPSHOT. Cek log <code>[live] harga …</code> di <code>%LOCALAPPDATA%\ff-pro\server.log</code>.</td></tr>
 <tr><td>Intraday Flow "antre Stockbit" terus</td><td>Token Stockbit expired, saham belum ditransaksikan hari ini, atau Stockbit belum membuka broker summary hari berjalan untuk akun Anda (balasan kosong; log <code>[live] Stockbit belum memberi broker hari ini</code>). Giliran 1 saham / 25 detik.</td></tr>
-<tr><td>Chart tidak ter-render</td><td>Butuh internet untuk library lightweight-charts (unpkg).</td></tr>
+<tr><td>Chart tidak ter-render</td><td>Butuh internet untuk library lightweight-charts (unpkg) saat pertama kali; sesudahnya library disimpan di perangkat oleh service worker.</td></tr>
+<tr><td>Tombol "Instal aplikasi" tidak muncul</td><td>PWA hanya bisa dipasang lewat <b>HTTPS</b> (atau <code>localhost</code>). Bila sudah terpasang, tombolnya memang tidak muncul lagi.</td></tr>
+<tr><td>Angka tidak berubah / label "Offline · data cache"</td><td>Perangkat sedang offline atau server lambat (&gt; 6 detik) sehingga salinan terakhir ditampilkan; refresh saat koneksi normal.</td></tr>
 </table>
 </section>
 
@@ -785,6 +796,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-22</td><td>Halaman utama <code>/</code> kini <b>Pre-Market Watchlist</b> (<code>/premarket</code> tetap bisa dibuka). Stock Explorer pindah ke <code>/stock-explorer</code> (alias lama <code>/explorer</code> tetap jalan); ikon rail dan tombol Explorer di Chart ikut diarahkan ke sana.</td></tr>
 <tr><td>2026-10-22</td><td>Antrean broker tidak lagi macet oleh saham tanpa transaksi: hari yang kosong 2x (request pertama di dua menit berbeda) dicatat sebagai tanpa transaksi dan tidak diambil ulang; saham latar yang gagal semua ditahan 6 jam (sebelumnya 10 menit, sehingga job ±13 menit terulang tiap 30 menit); job latar yang sedang berjalan dijeda bila ada saham yang Anda buka menunggu.</td></tr>
 <tr><td>2026-10-22</td><td>Tampilan <b>mobile</b> (lebar layar ≤ 760px) di semua halaman: rail pindah menjadi bilah ikon di bawah layar (6 ikon halaman utama + tombol Lainnya untuk Explorer Bandarmologi, Tema &amp; Dokumentasi, dibagi rata tanpa digeser), kartu/grid menjadi satu kolom, tabel lebar digeser di dalam kartunya. Foreign Flow Chart: baris info saham (kode · harga · % perubahan · tanggal) di paling atas bersama tombol MM Detector dan ikon Why &amp; How, header ringkas (rentang 50H/100H/200H/All di kiri + cari ticker di kanan dalam satu baris; legenda OHLC; logo atribusi TradingView dikecilkan & disamarkan di Chart/MM Detector/Live; badge fase — tombol Explorer cukup di menu bawah), chart tampil paling atas, sidebar kiri dan Highlight &amp; Alasan Flow ditumpuk di bawahnya. MM Detector: panel kanan pindah ke bawah chart; header 3 baris tanpa label (ticker + Korelasi + AI Score · tanggal Start/End · Quick + preset geser + tombol "Pilih"). Chart: switch "Dark Version" di sidebar disembunyikan (tema lewat tombol Lainnya). Pre-Market: judul satu baris dengan badge "PRA-BUKA", ringkasan data cukup "Data tanggal · N lolos · x/y terverifikasi" (sumber data hanya di desktop). BEI 1 Persen: kotak cari global di header disembunyikan saat tab Emiten/Investor menampilkan kotak cari sendiri (juga di desktop). Konglo: filter grup + periode + tanggal dalam satu baris; kartu Daily Konglo Report hanya tampil di tab Top Gainer &amp; Loser (juga di desktop). Stock Explorer: preset Basic Search dan Market Report menjadi deret chip satu baris (geser ke samping, deskripsi preset tampil di atas tabel) agar tabel saham langsung terlihat. Pre-Market Watchlist: isian Value/FP/Modal/Risiko dilipat di balik tombol ikon filter, sehingga header cukup satu baris (filter · Semua/Terverifikasi · tanggal). Kartu Kondisi Pasar kini hanya tampil di tab Watchlist (tidak lagi di Checklist Pagi/Tersaring). Live Market: kotak kode saham + tombol Pin digabung menjadi satu kontrol selebar layar; di tab Intraday Flow keterangan "tanpa rekaman intraday" kini catatan kecil (bukan kotak peringatan kedua) agar tidak menumpuk dengan banner status pasar.</td></tr>
+<tr><td>2026-10-22</td><td>Aplikasi kini <b>PWA</b>: bisa dipasang ke home screen/desktop (manifest + ikon, pintasan Pre-Market/Live/Explorer/MM Detector) dan tetap terbuka saat offline lewat service worker (network-first, fallback salinan terakhir bila gagal, error ≥500, atau &gt; 6 detik; halaman utama disimpan otomatis; library chart disimpan di perangkat; label "Offline · data cache"; logout menghapus salinan). Lihat <a href="#mulai">Mulai di Sini</a>.</td></tr>
 </table>
 </section>
 
@@ -796,7 +808,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-22.24';
+const DOC_VERSION = '2026-10-22.25';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
