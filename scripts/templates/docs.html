@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dokumentasi — IDX Foreign Flow Pro</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -81,7 +82,15 @@ mark{background:#facc15;color:#000;border-radius:2px}
 .hide{display:none!important}
 body.lvl-awam .only-pro{display:none}
 body.lvl-pro .only-awam{display:none}
-@media(max-width:1000px){.side{grid-template-columns:1fr}.toc{display:none}}
+@media(max-width:1000px){.side{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
+@media(max-width:760px){
+body{height:100dvh}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;border-top:1px solid var(--line)}
+.rail>*{flex:none}h1 .pro{white-space:nowrap}.rail .logo{margin:0 2px 0 0}.rail hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 2px}.rail>[style*="margin-top"]{margin-top:0!important;margin-left:auto}
+main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
+.srch{margin-left:0;width:100%}#q{width:100%;flex:1 1 180px}.title{font-size:22px}.card{padding:12px}
+.g4{grid-template-columns:1fr}#doc table{display:block;overflow-x:auto}
+}
 @media print{.rail,.srch,.nav,.toc{display:none!important}body{display:block;height:auto;overflow:visible}main{overflow:visible}.side{display:block}}
 </style>
 </head>
@@ -141,7 +150,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <!-- ======================================================= -->
 <section class="card" id="peta" data-t="Peta Menu">
 <h2>2. Peta Menu Aplikasi <span class="badge sm bL">AWAM</span></h2><div class="uline"></div>
-<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi dua kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham) lalu <b>Bedah Saham</b> (analisis per ticker), diikuti tombol utilitas. Urutan dari atas:</p>
+<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi dua kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham) lalu <b>Bedah Saham</b> (analisis per ticker), diikuti tombol utilitas. Di HP (layar ≤ 760px) rail tampil sebagai bilah ikon di bawah layar dengan urutan yang sama dari kiri; geser ke samping untuk ikon berikutnya. Urutan dari atas:</p>
 <h3>Kelompok 1 — Cari Ide</h3>
 <div class="g4">
   <div class="kpi"><a href="/"><i class="ic" data-i="sunrise"></i>Pre-Market Watchlist</a><span class="sub">Halaman utama <code>/</code> · ikon pertama</span><p>Rutinitas harian: kandidat akumulasi untuk sesi besok — skor 0–100, grade A/B/C, zona entry, stop, target, lot, dan checklist IEP pagi.</p></div>
@@ -773,6 +782,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-22</td><td>Live Market · Intraday Flow: sesudah tutup, total/vonis/MMD memakai broker EOD tetapi S1, tren, dan asing balik arah tetap dari rekaman intraday (label <b>EOD + intraday</b>); S2 = total EOD − S1. Rekaman intraday dibaca dari <code>data/live/&lt;tanggal data&gt;/flow.json</code> sehingga tidak hilang saat server restart/deploy setelah tengah malam. Banner status poller (token Stockbit, kosong berturut-turut, error) + tooltip pada "—".</td></tr>
 <tr><td>2026-10-22</td><td>Halaman utama <code>/</code> kini <b>Pre-Market Watchlist</b> (<code>/premarket</code> tetap bisa dibuka). Stock Explorer pindah ke <code>/stock-explorer</code> (alias lama <code>/explorer</code> tetap jalan); ikon rail dan tombol Explorer di Chart ikut diarahkan ke sana.</td></tr>
 <tr><td>2026-10-22</td><td>Antrean broker tidak lagi macet oleh saham tanpa transaksi: hari yang kosong 2x (request pertama di dua menit berbeda) dicatat sebagai tanpa transaksi dan tidak diambil ulang; saham latar yang gagal semua ditahan 6 jam (sebelumnya 10 menit, sehingga job ±13 menit terulang tiap 30 menit); job latar yang sedang berjalan dijeda bila ada saham yang Anda buka menunggu.</td></tr>
+<tr><td>2026-10-22</td><td>Tampilan <b>mobile</b> (lebar layar ≤ 760px) di semua halaman: rail pindah menjadi bilah ikon di bawah layar (bisa digeser ke samping), kartu/grid menjadi satu kolom, tabel lebar digeser di dalam kartunya. Foreign Flow Chart: chart tampil paling atas, sidebar kiri dan Highlight &amp; Alasan Flow ditumpuk di bawahnya. MM Detector: panel kanan pindah ke bawah chart. Stock Explorer: daftar preset di atas tabel.</td></tr>
 </table>
 </section>
 
@@ -784,7 +794,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-22.6';
+const DOC_VERSION = '2026-10-22.7';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

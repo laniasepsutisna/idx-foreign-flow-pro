@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Foreign Flow Stock Explorer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -37,6 +38,16 @@ tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-
 .f{display:grid;grid-template-columns:1fr 70px 80px;gap:5px;margin-bottom:6px;align-items:center}
 .btn{background:var(--acc);border:0;color:#fff;padding:6px 12px;border-radius:5px;cursor:pointer}
 .cmd{font-family:Consolas,monospace;font-size:11px;color:var(--mut);background:#0b0d11;padding:6px;border-radius:4px;margin-top:6px;word-break:break-all}
+@media(max-width:760px){
+body{padding:0 0 calc(56px + env(safe-area-inset-bottom))}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;border-top:1px solid var(--line)}
+.rail>*{flex:none}h1 .pro{white-space:nowrap}.rail .logo{margin:0 2px 0 0}.rail hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 2px}.rail>[style*="margin-top"]{margin-top:0!important;margin-left:auto}
+header{flex-wrap:wrap;gap:8px 14px;padding:12px}
+.tabs{order:3;flex-basis:100%;overflow-x:auto}.tab{white-space:nowrap;padding:6px 10px}#meta{margin-left:0!important}
+.wrap{flex-direction:column;height:auto}
+aside{width:auto;max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}
+main{overflow-x:auto;padding:0 12px 12px}th{top:0}
+}
 </style>
 </head>
 <body>

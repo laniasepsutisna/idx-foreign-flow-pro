@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Konglo Screener — Daily Konglo Report</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -39,7 +40,7 @@ h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 14px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-@media(max-width:1100px){.g2,.g3,.g4{grid-template-columns:1fr}}
+@media(max-width:1100px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th{color:var(--mut);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;user-select:none;background:color-mix(in srgb,var(--panel) 85%,var(--bg))}
@@ -76,6 +77,14 @@ body.light .warn{background:#fffbeb;color:#92400e}
 .gh td{cursor:pointer}.gh.open td{background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
 .sub2 td{background:var(--panel2);font-size:12px}
 .badge.sm{padding:1px 6px;font-size:10px;margin-left:4px}
+@media(max-width:760px){
+body{height:100dvh}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;border-top:1px solid var(--line)}
+.rail>*{flex:none}h1 .pro{white-space:nowrap}.rail .logo{margin:0 2px 0 0}.rail hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 2px}.rail>[style*="margin-top"]{margin-top:0!important;margin-left:auto}
+main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
+.srch{margin-left:0;width:100%}.title{font-size:22px}.card{padding:12px}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi .v{font-size:20px}
+}
 </style>
 </head>
 <body>

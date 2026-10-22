@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Foreign Flow Pro</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -80,6 +81,20 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 .wh-sec{margin-bottom:8px}.wh-sec .wt{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wh-act{background:var(--in);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:6px 8px;margin-top:6px;font-size:11.5px}
 .b-acc{background:#166534;color:#fff}.b-dist{background:#991b1b;color:#fff}.b-neu{background:#334155;color:#fff}
+@media(max-width:760px){
+body{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;border-top:1px solid var(--line)}
+.rail>*{flex:none}h1 .pro{white-space:nowrap}.rail .logo{margin:0 2px 0 0}.rail hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 2px}.rail>[style*="margin-top"]{margin-top:0!important;margin-left:auto}
+main{order:-1;flex:none;height:82svh;min-height:520px}
+header{flex-wrap:wrap}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}#tk{width:110px}#legend{flex-basis:100%}
+.info{flex-wrap:wrap}.info div{flex:1 1 33%;padding:4px 6px;border-bottom:1px solid var(--line)}.info b{font-size:12px}
+#lbox,#hlbox,#lbox.min,#hlbox.min{width:auto;height:auto;border-left:0;border-right:0;border-top:1px solid var(--line)}
+#lbox .lbody,#hlbox .hbody{overflow:visible}
+#lbox.min .lhd,#hlbox.min .hd{flex-direction:row;align-items:center;padding:10px 12px;height:auto}
+#lbox.min #sym,#hlbox.min #hlTitle{writing-mode:horizontal-tb;transform:none}
+#lbox.min #lArr,#hlbox.min .arr{margin:0 0 0 auto}
+#hlbox{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
