@@ -1,4 +1,4 @@
-const VER = 'ffpro-v2';
+const VER = 'ffpro-v3';
 const PAGES = ['/', '/premarket', '/live', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
 const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/spa.js'];
 const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx)/;
@@ -73,7 +73,7 @@ self.addEventListener('fetch', e => {
     if (/^\/(logout|login)/.test(u.pathname)) e.waitUntil(caches.delete(VER).then(() => caches.open(VER)).then(c =>
       c.put('/__offline', new Response(OFFLINE, {headers: {'Content-Type': 'text/html; charset=utf-8'}}))));
     if (NO_CACHE.test(u.pathname)) return;
-    if (STATIC.includes(u.pathname) && !u.pathname.endsWith('.js')) return e.respondWith(cacheFirst(e, req));
+    if (STATIC.includes(u.pathname) && u.pathname.endsWith('.png')) return e.respondWith(cacheFirst(e, req));
     return e.respondWith(networkFirst(e, req));
   }
   if (u.hostname === 'unpkg.com') e.respondWith(cacheFirst(e, req));

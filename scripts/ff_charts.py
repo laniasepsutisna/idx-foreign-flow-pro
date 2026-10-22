@@ -783,7 +783,7 @@ def serve_pwa(h, path: str) -> bool:
     h.send_response(200)
     h.send_header("Content-Type", PWA_FILES[path])
     h.send_header("Content-Length", str(len(b)))
-    h.send_header("Cache-Control", "no-cache" if path.endswith(".js") else "public, max-age=86400")
+    h.send_header("Cache-Control", "no-cache" if not path.endswith(".png") else "public, max-age=86400")
     h.send_header("X-Content-Type-Options", "nosniff")
     h.end_headers()
     h.wfile.write(b)

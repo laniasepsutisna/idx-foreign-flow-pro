@@ -110,11 +110,14 @@
     progress(100);
   }
   W.spaGo = href => go(href);
+  // Di PWA terpasang / HP, tab baru = layar/aplikasi baru; link internal target=_blank dibuka di layar yang sama.
+  const inApp = W.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (max-width: 760px), (pointer: coarse)');
 
   oAdd.call(W, 'click', e => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    if (!a || a.hasAttribute('download')) return;
+    if (a.target && a.target !== '_self' && !(a.target === '_blank' && (inApp.matches || navigator.standalone))) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || !PAGE.test(u.pathname)) return;
     if (u.pathname + u.search === location.pathname + location.search && u.hash) return;
