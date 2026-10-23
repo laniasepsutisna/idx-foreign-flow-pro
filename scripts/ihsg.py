@@ -50,6 +50,20 @@ def jkse(last: str) -> dict[str, dict]:
             new = {i.strftime("%Y-%m-%d"): {"open": float(r.Open), "high": float(r.High), "low": float(r.Low),
                                             "close": float(r.Close)}
                    for i, r in d.dropna(subset=["Open", "High", "Low", "Close"]).iterrows()}
+            # bar harian Yahoo sering belum final (Close NaN) beberapa jam setelah tutup → susun dari bar 5 menit
+            try:
+                m = yf.download("^JKSE", period="5d", interval="5m", progress=False, auto_adjust=False)
+                if isinstance(m.columns, pd.MultiIndex):
+                    m.columns = m.columns.get_level_values(0)
+                m = m.dropna(subset=["Open", "High", "Low", "Close"])
+                if getattr(m.index, "tz", None) is not None:
+                    m.index = m.index.tz_convert("Asia/Jakarta")
+                for day, g in m.groupby(m.index.strftime("%Y-%m-%d")):
+                    if day not in new and day not in rows:
+                        new[day] = {"open": float(g.Open.iloc[0]), "high": float(g.High.max()),
+                                    "low": float(g.Low.min()), "close": float(g.Close.iloc[-1])}
+            except Exception as e:  # noqa: BLE001
+                print(f"[ihsg] Yahoo ^JKSE 5m gagal: {e}", flush=True)
             new.pop(open_day, None)
             if new:
                 rows.update(new)

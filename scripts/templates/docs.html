@@ -885,6 +885,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-24</td><td>Tab <b>Berita</b> IHSG Flow dirombak menjadi <b>Desk Berita</b>: Brief otomatis, KPI (sentimen + gauge, volume, komposisi, tema dominan), Headline Utama, Arus Berita (filter, cari, Dampak tinggi, urut Prioritas/Terbaru per hari), Peta Tema, dan Sumber. Artikel tidak lagi terbuka otomatis; klik berita membuka panel baca di samping dengan navigasi ← → / Esc dan Berita terkait. Artikel yang gagal diambil menampilkan alasan + tombol Buka di portal.</td></tr>
 <tr><td>2026-10-24</td><td>IHSG Flow: keterangan data (mis. broker Stockbit s/d tanggal tertentu) dipisah lagi dari banner vonis menjadi baris info tipis netral di bawahnya (ikon info + garis kiri kuning, detail teknis di tooltip) — terpisah, tetapi tidak lagi berupa kotak kuning besar.</td></tr>
 <tr><td>2026-10-24</td><td>IHSG Flow: banner vonis dikecilkan menjadi badge pill selebar isinya (ikon + vonis + saran aksi + badge mode intraday), tidak lagi bar penuh selebar halaman. Di HP badge vonis dan baris info data diperkecil; baris info tampil 1 baris (ketuk untuk membaca lengkap). Gaya badge vonis disamakan dengan baris info data (garis tepi tipis, garis kiri berwarna, latar gelap tembus), warnanya mengikuti vonis: hijau = akumulasi, merah = distribusi, abu = netral.</td></tr>
+<tr><td>2026-10-24</td><td>IHSG Flow: candle IHSG tidak lagi jatuh ke garis indeks proxy saat bar harian Yahoo ^JKSE hari itu belum final (Close kosong beberapa jam setelah bursa tutup) — candle hari tersebut disusun dari bar 5 menit Yahoo (open pertama, high/low, close terakhir).</td></tr>
 </table>
 </section>
 
@@ -896,7 +897,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-24.8';
+const DOC_VERSION = '2026-10-24.9';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
