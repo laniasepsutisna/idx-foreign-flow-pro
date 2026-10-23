@@ -234,7 +234,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <tr><td>IDX Pemegang Saham &gt;5%</td><td>Mutasi harian pemegang besar</td><td>Harian (45 hari terakhir)</td><td>Transaksi Big Player ≥5%</td></tr>
 </table>
 <div class="callout tip"><b class="t"><i class="ic" data-i="bulb"></i>Kapan data "hari ini" muncul?</b>
-Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</code> me-restart server otomatis setiap 17:30 WIB. Jika Anda membuka sebelum itu, yang tampil adalah data hari bursa sebelumnya. Data broker harian hanya disimpan permanen setelah 16:15 WIB (setelah sesi tutup).</div>
+Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</code> me-restart server otomatis setiap 17:30 WIB (server cloud: 06:30 &amp; 17:30 WIB; bila data hari itu belum dipublish IDX, dicek ulang tiap 15 menit dan restart otomatis begitu tersedia). Jika Anda membuka sebelum itu, yang tampil adalah data hari bursa sebelumnya. Data broker harian hanya disimpan permanen setelah 16:15 WIB (setelah sesi tutup).</div>
 <h3>Antrean data broker</h3>
 <p>Saat membuka chart/MMD, hari broker yang belum ada di cache diambil di <b>background</b> (1 saham sekali, kuota Stockbit ±3 hari/menit). Urutan antrean: saham dengan <b>sisa hari paling sedikit</b> dikerjakan lebih dulu, supaya saham kecil cepat siap; total waktu semua antrean tetap sama karena kuota dibagi bersama. Saham <b>Pre-Market Watchlist</b> (preset default) juga dimasukkan otomatis ke antrean <b>latar</b> saat server start, tiap 30 menit, dan saat halaman Pre-Market dibuka — jadi biasanya sudah siap sebelum diklik. Saham yang Anda buka sendiri selalu didahulukan di atas antrean latar (ditandai "latar" di modal antrean): job latar yang sedang berjalan <b>dijeda di sela hari</b> lalu dilanjutkan setelahnya. Banner progres menampilkan posisi antrean &amp; ETA dan halaman auto-refresh. Stockbit kadang membalas "sukses tapi kosong" (throttle) — balasan kosong <b>tidak</b> disimpan dan dicoba lagi setelah ±10 menit. Pengecualian: bila hari yang sudah lewat kosong pada request <b>pertama</b> di menit itu dan sekali lagi saat dicoba ulang di menit lain, hari itu dianggap <b>tanpa transaksi</b> (mis. saham disuspensi), dicatat sebagai file kosong, dan tidak diambil ulang. Saham latar yang semua harinya gagal ditahan <b>6 jam</b> sebelum masuk antrean lagi (job lain: 10 menit). Hari yang gagal ditandai <i class="ic" data-i="alert"></i>di Highlight.</p>
 </section>
@@ -802,6 +802,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-22</td><td>Aplikasi kini <b>SPA</b>: pindah halaman (rail, ticker, cari saham, Back/Forward) tidak lagi me-reload seluruh halaman — konten diambil di latar dan ditukar ±0,1–0,2 detik, dengan indikator garis biru di atas. Skrip tiap halaman berjalan di scope terpisah; timer, listener, observer, dan fetch halaman lama dihentikan saat pindah. Gagal ambil / sesi habis → otomatis reload biasa.</td></tr>
 <tr><td>2026-10-22</td><td>PWA terpasang kini <b>layar penuh</b> (manifest <code>display: fullscreen</code>): bilah status &amp; navigasi HP disembunyikan sehingga tidak bertumpuk dengan menu bawah; area kamera/notch terisi latar dan konten diberi jarak aman <code>env(safe-area-inset-*)</code>. Manifest &amp; skrip kini selalu dicek ulang ke server (no-cache). Aplikasi lama perlu dipasang ulang.</td></tr>
 <tr><td>2026-10-22</td><td>Di PWA terpasang &amp; HP (layar ≤ 760px / layar sentuh), link internal yang biasanya membuka tab baru (ticker, Chart, MMD, grup Konglo di Live Market) kini dibuka di layar yang sama lewat navigasi SPA; desktop tetap membuka tab baru.</td></tr>
+<tr><td>2026-10-23</td><td>Server cloud: bila restart 17:30 WIB belum mendapat data IDX hari itu (IDX belum publish), server mengecek ulang tiap 15 menit (hari kerja, ≥ 17:00 WIB) dan restart otomatis begitu data tersedia — tidak lagi tertahan di data hari sebelumnya sampai 06:30 besok.</td></tr>
 </table>
 </section>
 
@@ -813,7 +814,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-22.28';
+const DOC_VERSION = '2026-10-23.1';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

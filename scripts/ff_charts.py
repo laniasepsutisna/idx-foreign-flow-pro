@@ -857,12 +857,24 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     threading.Thread(target=keep_warm, daemon=True).start()
 
     def restarter(at: list[str]):
-        t0 = time.time()
+        t0, last_try = time.time(), 0.0
         while True:
             time.sleep(30)
-            if time.time() - t0 > 300 and dt.datetime.now().strftime("%H:%M") in at:
+            now = dt.datetime.now()
+            if time.time() - t0 > 300 and now.strftime("%H:%M") in at:
                 print("[serve] restart terjadwal (muat data IDX terbaru)", flush=True)
                 os._exit(3)
+            # IDX kadang belum publish saat restart sore: cek ulang tiap 15 menit sampai data hari ini ada
+            if (now.weekday() < 5 and now.hour >= 17 and dates[-1] < f"{now:%Y-%m-%d}"
+                    and time.time() - last_try > 900):
+                last_try = time.time()
+                try:
+                    import ff_pro
+                    if ff_pro.Idx().day(now.date()):
+                        print("[serve] data IDX hari ini tersedia — restart untuk memuat", flush=True)
+                        os._exit(3)
+                except Exception as e:  # noqa: BLE001
+                    print(f"[serve] cek data IDX hari ini gagal: {e}", flush=True)
 
     if at := os.environ.get("FF_PRO_RESTART_AT"):
         threading.Thread(target=restarter, args=(at.split(","),), daemon=True).start()
