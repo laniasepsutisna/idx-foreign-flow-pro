@@ -82,6 +82,7 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1p
 .wh-act{background:var(--in);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:6px 8px;margin-top:6px;font-size:11.5px}
 .b-acc{background:#166534;color:#fff}.b-dist{background:#991b1b;color:#fff}.b-neu{background:#334155;color:#fff}
 .rail .more{display:none}
+#tv-attr-logo,a[href*="tradingview.com"]{transform:scale(.4);transform-origin:left bottom;opacity:.15;transition:opacity .2s}#tv-attr-logo:hover,a[href*="tradingview.com"]:hover{opacity:.5}
 @media(max-width:760px){
 body{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
 .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
@@ -90,7 +91,7 @@ main{order:-1;flex:none;height:82svh;min-height:520px}
 header{flex-wrap:wrap;gap:6px;padding:8px 10px}.row{flex-wrap:wrap;flex-shrink:1;min-width:0}
 #search{order:2;flex:1 1 0;flex-wrap:nowrap}#tk{flex:1;min-width:0;width:auto}#home,#btnWhy .wl{display:none}
 #range{order:1;flex-wrap:nowrap;flex:none}#range .btn{padding:4px 8px}#legend,#heat{order:3}
-#tv-attr-logo{transform:scale(.55);transform-origin:left bottom;opacity:.35}#legend{flex-basis:100%;font-size:11px}
+#legend{flex-basis:100%;font-size:11px}
 .info{flex-wrap:wrap}.info div{flex:1 1 33%;padding:4px 6px;border-bottom:1px solid var(--line)}.info b{font-size:12px}
 #lbox,#hlbox,#lbox.min,#hlbox.min{width:auto;height:auto;border-left:0;border-right:0;border-top:1px solid var(--line)}
 #lbox .lbody,#hlbox .hbody{overflow:visible}

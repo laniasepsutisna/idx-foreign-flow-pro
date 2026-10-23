@@ -555,6 +555,8 @@ Cakupan (%)          = Σ value saham ber-cache broker hari itu ÷ Σ value univ
 Korban + XL (ritel)  = KORBAN + BATALION_XL
 Indeks               = universe IHSG → candle Yahoo ^JKSE (bila ≥ 80% hari tersedia termasuk hari terakhir)
                        lainnya / fallback → proxy = 1000 × Π (Σ Close×Listed ÷ Σ Previous×Listed)
+                       candle proxy: Open/High/Low = level kemarin × Σ Open/High/Low×Listed ÷ Σ Previous×Listed
+                       (high/low perkiraan: puncak tiap saham tidak terjadi bersamaan)
 z Foreign Flow       = (FF hari ini − mean FF 60H sebelumnya) ÷ std FF 60H sebelumnya</div>
 <h3>Vonis (5 hari terakhir)</h3>
 <table>
@@ -752,7 +754,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>Asing balik arah (Live)</td><td>tanda net Foreign&amp;Co hari ini berubah vs update sebelumnya dan |Δ| ≥ Rp1 M</td><td>Stockbit</td></tr>
 <tr><td>Foreign Flow pasar (IHSG Flow)</td><td><code>Σ NF semua saham universe</code>; z = <code>(FF hari ini − mean 60H) ÷ std 60H</code></td><td>IDX</td></tr>
 <tr><td>Kelompok broker pasar &amp; cakupan</td><td><code>Σ net kelompok saham ber-cache</code>; cakupan = <code>Σ value ber-cache ÷ Σ value universe × 100</code> (&lt; 40% tidak dihitung)</td><td>Stockbit + IDX</td></tr>
-<tr><td>Indeks proxy (IHSG Flow)</td><td><code>1000 × Π (Σ Close×Listed ÷ Σ Previous×Listed)</code>; universe IHSG memakai candle ^JKSE</td><td>IDX / Yahoo</td></tr>
+<tr><td>Indeks proxy (IHSG Flow)</td><td><code>1000 × Π (Σ Close×Listed ÷ Σ Previous×Listed)</code>; candle O/H/L = level kemarin × Σ Open/High/Low×Listed ÷ Σ Previous×Listed; universe IHSG memakai candle ^JKSE</td><td>IDX / Yahoo</td></tr>
 <tr><td>Poin penggerak (IHSG Flow)</td><td><code>(Close − Previous) × Listed ÷ Σ (Previous × Listed) × level indeks</code></td><td>IDX</td></tr>
 <tr><td>Skor sentimen berita</td><td><code>(Σ kata positif − Σ kata negatif) ÷ (Σ positif + Σ negatif)</code> per judul; agregat 48 jam = Σ skor × bobot ÷ Σ bobot (dampak tinggi 2, lainnya 1) ≥ 0,15 POSITIF · ≤ −0,15 NEGATIF; urutan berita = bobot × 0,5^(umur jam ÷ 24)</td><td>Google News (portal kredibel)</td></tr>
 <tr><td>IHSG live (proxy)</td><td><code>level kemarin × Σ Last×Listed ÷ Σ Prev×Listed</code> saham universe yang ada quote live; poin penggerak live = <code>(Last − Prev) × Listed ÷ Σ Prev×Listed × level live</code></td><td>Yahoo 5m</td></tr>
@@ -886,6 +888,8 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-24</td><td>IHSG Flow: keterangan data (mis. broker Stockbit s/d tanggal tertentu) dipisah lagi dari banner vonis menjadi baris info tipis netral di bawahnya (ikon info + garis kiri kuning, detail teknis di tooltip) — terpisah, tetapi tidak lagi berupa kotak kuning besar.</td></tr>
 <tr><td>2026-10-24</td><td>IHSG Flow: banner vonis dikecilkan menjadi badge pill selebar isinya (ikon + vonis + saran aksi + badge mode intraday), tidak lagi bar penuh selebar halaman. Di HP badge vonis dan baris info data diperkecil; baris info tampil 1 baris (ketuk untuk membaca lengkap). Gaya badge vonis disamakan dengan baris info data (garis tepi tipis, garis kiri berwarna, latar gelap tembus), warnanya mengikuti vonis: hijau = akumulasi, merah = distribusi, abu = netral.</td></tr>
 <tr><td>2026-10-24</td><td>IHSG Flow: candle IHSG tidak lagi jatuh ke garis indeks proxy saat bar harian Yahoo ^JKSE hari itu belum final (Close kosong beberapa jam setelah bursa tutup) — candle hari tersebut disusun dari bar 5 menit Yahoo (open pertama, high/low, close terakhir).</td></tr>
+<tr><td>2026-10-24</td><td>Logo atribusi TradingView di semua chart (IHSG Flow, Foreign Flow Chart, MM Detector, Live Watchlist) dikecilkan ke 40% dan disamarkan (opacity 15%, sedikit lebih jelas saat disorot) — berlaku di desktop dan HP.</td></tr>
+<tr><td>2026-10-24</td><td>IHSG Flow: universe <b>Saham Konglo</b> dan <b>Top 50 Likuid</b> kini tampil sebagai <b>candle</b> indeks proxy (bukan garis) — Open/High/Low = level kemarin × Σ Open/High/Low×Listed ÷ Σ Previous×Listed; high/low bersifat perkiraan.</td></tr>
 </table>
 </section>
 
@@ -897,7 +901,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-24.9';
+const DOC_VERSION = '2026-10-24.11';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

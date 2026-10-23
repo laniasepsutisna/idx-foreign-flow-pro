@@ -135,6 +135,7 @@ table.mini td{padding:5px 4px;font-size:12px}table.mini tr.sep td{padding:0;bord
 .art img{width:100%;max-height:360px;object-fit:cover;border-radius:8px;margin:4px 0 14px;display:block}
 .art p{font-size:14.5px;line-height:1.75;margin:0 0 12px}.art p.lead{color:var(--mut);font-style:italic}
 .rail .more{display:none}
+#tv-attr-logo,a[href*="tradingview.com"]{transform:scale(.4);transform-origin:left bottom;opacity:.15;transition:opacity .2s}#tv-attr-logo:hover,a[href*="tradingview.com"]:hover{opacity:.5}
 @media(max-width:1200px){.lay2,.lay3,.desk{grid-template-columns:minmax(0,1fr)}.side2>.in,.nwc>.card{position:static}.nwc{min-height:0}.nwc .nw{max-height:420px}.chips{margin-left:0}}
 @media(max-width:760px){
 body{height:100dvh}
@@ -194,7 +195,7 @@ main .mtg{display:block}
   <div class="nav" id="nav"><a data-t="chart" href="#chart">Kondisi Pasar</a><a data-t="tbl" href="#tbl">Tabel Harian</a><a data-t="news" href="#news">Berita</a></div>
   <div id="warn"></div>
   <div id="view"><div class="card empty"><div class="prog"><i></i></div>Memuat…</div></div>
-  <div class="note">Foreign Flow = Σ (ForeignBuy − ForeignSell) × Close semua saham di universe (IDX, lengkap) · Foreign &amp; Co / Korban / XL / Semi Ritel = Σ net broker Stockbit per kelompok (brokers.json) dari saham yang sudah ter-cache — hari dengan cakupan &lt; 40% nilai transaksi tidak digambar · Candle IHSG dari Yahoo ^JKSE; universe lain memakai indeks proxy market cap (basis 1000) · bukan rekomendasi.</div>
+  <div class="note">Foreign Flow = Σ (ForeignBuy − ForeignSell) × Close semua saham di universe (IDX, lengkap) · Foreign &amp; Co / Korban / XL / Semi Ritel = Σ net broker Stockbit per kelompok (brokers.json) dari saham yang sudah ter-cache — hari dengan cakupan &lt; 40% nilai transaksi tidak digambar · Candle IHSG dari Yahoo ^JKSE; universe lain memakai candle indeks proxy market cap (basis 1000; high/low perkiraan dari Σ High/Low saham) · bukan rekomendasi.</div>
 </main>
 <aside class="drw" id="drw"><div class="dbk" data-dclose></div><div class="dpn">
   <div class="dhd"><button class="ri box" data-dclose title="Tutup (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>

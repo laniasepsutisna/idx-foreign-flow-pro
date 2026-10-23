@@ -26,6 +26,7 @@ def pivots(df: pd.DataFrame) -> dict:
     g = df.sort_values("Date")
     pv = lambda c: g.pivot_table(index="Date", columns="StockCode", values=c, aggfunc="last")  # noqa: E731
     return {"close": pv("Close").ffill(), "prev": pv("Previous"), "high": pv("High"), "low": pv("Low"),
+            "open": pv("OpenPrice") if "OpenPrice" in g else pv("Previous"),
             "listed": pv("ListedShares").ffill(), "val": pv("Value").fillna(0) / 1e9,
             "vol": pv("Volume").fillna(0), "nf": pv("nf").fillna(0)}
 

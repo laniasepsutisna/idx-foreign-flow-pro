@@ -67,6 +67,7 @@ th{color:var(--mut);font-size:10px;font-weight:600;text-transform:uppercase;text
 input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
 #pick .sm{display:none}
 .rail .more{display:none}
+#tv-attr-logo,a[href*="tradingview.com"]{transform:scale(.4);transform-origin:left bottom;opacity:.15;transition:opacity .2s}#tv-attr-logo:hover,a[href*="tradingview.com"]:hover{opacity:.5}
 @media(max-width:760px){
 body{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
 .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
@@ -80,7 +81,7 @@ header>.fld:has(input[type=date]){order:2;flex:1 1 40%;min-width:0}header input[
 #presets{order:3;flex:1 1 150px;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#presets .btn{padding:4px 8px}
 #quickBtn,#pick{order:3}#pick .lg{display:none}#pick .sm{display:inline}
 #chart{height:320px}#vol{height:90px}
-#tv-attr-logo{transform:scale(.55);transform-origin:left bottom;opacity:.35}
+
 .split{grid-template-columns:minmax(0,1fr)}
 }
 </style>

@@ -95,6 +95,23 @@ def proxy_index(pv: dict, cs: list[str]) -> pd.Series:
     return 1000 * r.fillna(1.0).cumprod()
 
 
+def proxy_candles(pv: dict, cs: list[str], px: pd.Series, ds: list[str]) -> list[dict]:
+    """Candle indeks proxy: level kemarin × Σ Open/High/Low×Listed ÷ Σ Previous×Listed (high/low = perkiraan)."""
+    c, li = pv["close"][cs], pv["listed"][cs]
+    base = pv["prev"][cs].where(pv["prev"][cs] > 0).fillna(c.shift(1))
+    ok = (c * li).notna() & (base * li).notna()
+    den = (base * li).where(ok).sum(axis=1).replace(0, np.nan)
+    lv0 = px.shift(1).fillna(px)
+
+    def lv(k, fb):
+        x = pv[k][cs] if k in pv else fb
+        return (lv0 * (x.where(x > 0).fillna(fb) * li).where(ok).sum(axis=1) / den).fillna(px)
+
+    o, h, lo = lv("open", base), lv("high", c), lv("low", c)
+    return [{"time": d, "open": _r(a), "high": _r(max(a, b, z)), "low": _r(min(a, l_, z)), "close": _r(z)}
+            for d, a, b, l_, z in zip(ds, o, h, lo, px)]
+
+
 def streak(xs: list) -> int:
     """Hari berturut-turut bertanda sama dari hari terakhir (bertanda: + beli / − jual)."""
     st = sg = 0
@@ -156,6 +173,8 @@ def ihsg_data(pv: dict, u: str = "ihsg") -> dict:
             src, candles = "yahoo", cd
     px = proxy_index(pv, cs)
     line = [{"time": d, "value": _r(v)} for d, v in zip(ds, px)]
+    if candles is None:
+        candles = proxy_candles(pv, cs, px, ds)
     close = pd.Series([c["close"] for c in candles], index=[c["time"] for c in candles]) if candles \
         else pd.Series(px.values, index=ds)
 
