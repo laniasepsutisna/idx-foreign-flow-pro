@@ -803,6 +803,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-22</td><td>PWA terpasang kini <b>layar penuh</b> (manifest <code>display: fullscreen</code>): bilah status &amp; navigasi HP disembunyikan sehingga tidak bertumpuk dengan menu bawah; area kamera/notch terisi latar dan konten diberi jarak aman <code>env(safe-area-inset-*)</code>. Manifest &amp; skrip kini selalu dicek ulang ke server (no-cache). Aplikasi lama perlu dipasang ulang.</td></tr>
 <tr><td>2026-10-22</td><td>Di PWA terpasang &amp; HP (layar ≤ 760px / layar sentuh), link internal yang biasanya membuka tab baru (ticker, Chart, MMD, grup Konglo di Live Market) kini dibuka di layar yang sama lewat navigasi SPA; desktop tetap membuka tab baru.</td></tr>
 <tr><td>2026-10-23</td><td>Server cloud: bila restart 17:30 WIB belum mendapat data IDX hari itu (IDX belum publish), server mengecek ulang tiap 15 menit (hari kerja, ≥ 17:00 WIB) dan restart otomatis begitu data tersedia — tidak lagi tertahan di data hari sebelumnya sampai 06:30 besok.</td></tr>
+<tr><td>2026-10-23</td><td>Banner progres broker di Chart/MMD diringkas jadi pill kecil (<i>Broker 59/120 · ~21 mnt</i>) dengan ikon putar SVG agar tidak melebihi lebar layar HP; teks lengkap (antrean, auto-refresh) ada di tooltip, klik pill = detail antrean.</td></tr>
 </table>
 </section>
 
@@ -814,7 +815,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-23.1';
+const DOC_VERSION = '2026-10-23.2';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
