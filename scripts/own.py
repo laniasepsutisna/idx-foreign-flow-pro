@@ -322,6 +322,25 @@ class Own:
             return
         self.load_feed(idx)
 
+    def auto(self, every: int = 1800):
+        """Job latar: muat saat start, lalu tiap `every` detik cek bulan KSEI baru + perbarui feed ≥5% harian."""
+        self.load()
+        while True:
+            time.sleep(every)
+            if self.state == "loading" or self.feed_state == "loading":
+                continue
+            try:
+                idx = self.src.index(0)
+                months = sorted({d[:6] for d in idx["one"]} & {d[:6] for d in idx["bp"]})
+            except Exception as e:  # noqa: BLE001
+                print(f"[own] cek data KSEI/IDX gagal: {e}", flush=True)
+                continue
+            if self.state != "ready" or months[-1:] != self.months[-1:]:
+                print("[own] data KSEI bulan baru — memuat ulang", flush=True)
+                self.load(True)
+            else:
+                self.load_feed(idx)
+
     def _add_month(self, m: str, day: str, rows: list[dict], bp: dict):
         by = defaultdict(list)
         hold: dict[str, dict] = {}

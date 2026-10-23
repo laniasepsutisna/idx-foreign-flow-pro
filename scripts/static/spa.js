@@ -7,7 +7,7 @@
   const oAdd = EventTarget.prototype.addEventListener, oRm = EventTarget.prototype.removeEventListener;
   const oST = W.setTimeout.bind(W), oSI = W.setInterval.bind(W), oCT = W.clearTimeout.bind(W), oCI = W.clearInterval.bind(W);
   const oRAF = W.requestAnimationFrame.bind(W), oCAF = W.cancelAnimationFrame.bind(W), oFetch = W.fetch.bind(W);
-  const PAGE = /^\/(premarket|live|stock-explorer|explorer|mmd-explorer|konglo|own|docs|chart\/[^/]+|mmd\/[^/]+)?\/?$/;
+  const PAGE = /^\/(ihsg|premarket|pre-market-watchlist|live|stock-explorer|explorer|mmd-explorer|konglo|own|docs|chart\/[^/]+|mmd\/[^/]+)?\/?$/;
   const fresh = () => ({t: new Set(), i: new Set(), r: new Set(), l: [], o: []});
   let gen = 0, res = fresh(), nav = 0, at = location.pathname + location.search;
 

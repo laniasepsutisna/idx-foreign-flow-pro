@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Halaman Bermasalah — Foreign Flow Pro</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#0f1115;--line:#252a33;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#f97316;--blue:#2563eb;--in:#0f1115;color-scheme:dark}
+body.light{--bg:#ffffff;--panel:#f5f6f8;--panel2:#ffffff;--line:#e2e5ea;--txt:#1f2937;--mut:#6b7280;--in:#ffffff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif;display:flex;height:100vh;overflow:hidden}
+a{color:inherit}
+.rail{width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;flex-shrink:0}
+.rail .logo{width:34px;height:34px;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
+.ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:var(--blue);border-color:var(--blue);color:#fff}.ri svg{width:17px;height:17px}
+.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
+main{flex:1;overflow-y:auto;padding:16px 20px 30px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
+.pro{font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle;margin-left:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;min-width:0}
+h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+.uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
+.bS{color:#f87171;border-color:#b91c1c;background:color-mix(in srgb,#b91c1c 22%,transparent)}
+.bF{color:#fb923c;border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)}
+.note{color:var(--mut);font-size:11px;margin-top:10px}
+.wrap{max-width:620px;margin:6vh auto 0}
+.hero{display:flex;gap:16px;align-items:flex-start}
+.hero .ic{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+.hero .ic svg{width:24px;height:24px}
+.hero h2{font-size:17px;margin:0 0 4px}.hero p{margin:0;color:var(--mut);font-size:13px;line-height:1.55}
+.code{font:700 11px Consolas,monospace;letter-spacing:.08em;color:var(--mut);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.path{font-family:Consolas,monospace;font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;margin-top:12px;color:var(--mut);word-break:break-all}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:7px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--mut)}.btn svg{width:14px;height:14px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.links a{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--panel2);font-size:12px}
+.links a:hover{border-color:var(--blue)}.links svg{width:15px;height:15px;color:var(--mut);flex:none}
+.rail .more{display:none}
+@media(max-width:760px){
+body{height:100dvh}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
+.rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
+main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
+.wrap{margin-top:2vh}.card{padding:12px}.hero{flex-direction:column;gap:10px}
+}
+</style>
+</head>
+<body>
+<nav class="rail">
+  <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ri" href="/" title="IHSG Flow — Kondisi Pasar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/><path d="M8 6v2M8 16v2"/><rect x="6.5" y="8" width="3" height="8" rx=".5"/></svg></a>
+  <a class="ri" href="/pre-market-watchlist" title="Pre-Market Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg></a>
+  <a class="ri" href="/live" title="Live Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
+  <a class="ri" href="/stock-explorer" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
+  <a class="ri" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
+  <hr>
+  <a class="ri" href="/mmd/BBRI" title="MM Detector Pro (Bandarmologi)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></a>
+  <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
+  <hr>
+  <button class="ri box" title="Muat ulang halaman" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <a class="ri" href="/docs#mulai" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
+  <button class="ri more" title="Lainnya: Tema &amp; Dokumentasi" onclick="this.parentNode.classList.toggle('mo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</nav>
+<main>
+  <div class="top">
+    <div><h1>FOREIGN FLOW <span class="pro" id="tag">ERROR</span></h1>
+      <div class="sub" id="sub">Halaman tidak dapat ditampilkan</div></div>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div class="hero">
+        <div class="ic" id="ic"></div>
+        <div style="min-width:0;flex:1">
+          <div class="code"><span id="code"></span><span class="badge" id="bd"></span></div>
+          <h2 id="ttl"></h2>
+          <p id="msg"></p>
+          <div class="path" id="path"></div>
+        </div>
+      </div>
+      <div class="acts">
+        <a class="btn pri" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Ke Beranda</a>
+        <button class="btn" id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Kembali</button>
+        <button class="btn" type="button" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Coba Lagi</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Halaman yang tersedia</h3>
+      <div class="uline"></div>
+      <div class="links">
+        <a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>IHSG Flow</a>
+        <a href="/pre-market-watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg>Pre-Market</a>
+        <a href="/live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live Watchlist</a>
+        <a href="/stock-explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Stock Explorer</a>
+        <a href="/konglo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/></svg>Konglo</a>
+        <a href="/own"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>BEI 1 Persen</a>
+        <a href="/docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Dokumentasi</a>
+      </div>
+    </div>
+    <div class="note" id="foot"></div>
+  </div>
+</main>
+<script>
+const D = /*__DATA__*/null || {};
+const $ = id => document.getElementById(id);
+const S = {
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/>',
+  alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>'
+};
+const code = D.code || 500;
+const kind = code === 404 ? 'search' : code === 401 || code === 403 ? 'lock' : code === 422 ? 'db' : 'alert';
+$('ic').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${S[kind]}</svg>`;
+$('code').textContent = 'HTTP ' + code;
+$('bd').textContent = code >= 500 ? 'Gangguan server' : 'Permintaan';
+$('bd').className = 'badge ' + (code >= 500 ? 'bS' : 'bF');
+$('ttl').textContent = D.title || 'Terjadi kesalahan';
+$('msg').textContent = D.msg || 'Silakan coba lagi beberapa saat lagi.';
+$('path').textContent = D.path || location.pathname;
+$('sub').textContent = D.title || 'Halaman tidak dapat ditampilkan';
+$('foot').textContent = (D.ref ? `Kode referensi ${D.ref} · ` : '') + new Date().toLocaleString('id-ID') + ' · bila berulang, catat kode ini dan cek log server.';
+document.title = `${D.title || 'Error'} — Foreign Flow Pro`;
+$('back').onclick = () => history.length > 1 ? history.back() : location.assign('/');
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
+applyTheme(localStorage.ffDark!=='0');
+$('theme').onclick = () => applyTheme(document.body.classList.contains('light'));
+</script>
+</body>
+</html>

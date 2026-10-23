@@ -766,7 +766,7 @@ def html_of(template: str, data: dict) -> str:
     if "<!--__QUEUE__-->" in html:
         html = html.replace("<!--__QUEUE__-->", (HERE / "templates" / "_queue.html").read_text(encoding="utf-8"))
     html = html.replace("</head>", (HERE / "templates" / "_pwa.html").read_text(encoding="utf-8") + "</head>", 1)
-    return html.replace("/*__DATA__*/null", json.dumps(data, default=float))
+    return html.replace("/*__DATA__*/null", json.dumps(data, default=float).replace("<", "\\u003c"))
 
 
 PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "text/javascript; charset=utf-8",
@@ -892,7 +892,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     import own as own_mod
     own = own_mod.Own(df)
-    threading.Thread(target=own.load, daemon=True).start()
+    threading.Thread(target=own.auto, daemon=True).start()
 
     import konglo as kg
     kpv: list = []
@@ -978,6 +978,25 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     threading.Thread(target=premarket_prefetch, daemon=True).start()
 
+    import ihsg as ih
+    ih_cache: dict = {}
+    ih.context()
+
+    def ihsg_api(p):
+        u = p.get("u", "ihsg")
+        if u not in ih.UNIVERSES:
+            raise ValueError(u)
+        if not kpv:
+            kpv.append(kg.pivots(df))
+        ts, r = ih_cache.get(u, (0, None))
+        if r is None or time.time() - ts > 120:
+            r = ih.ihsg_data(kpv[0], u)
+            ih_cache[u] = (time.time(), r)
+        if broker_days and not live_mod.active():
+            for c in r["prefetch"]:
+                enqueue(c, dates[-min(broker_days, ih.PREFETCH_DAYS):], bg=True)
+        return r
+
     lv = live_mod.Live(df, lambda: premarket_api({})["rows"])
     lv.run()
 
@@ -1012,7 +1031,30 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             self.end_headers()
             self.wfile.write(b)
 
+        def fail(self, code, title, msg=""):
+            if "text/html" not in self.headers.get("Accept", ""):
+                return self.send(code, json.dumps({"error": title}), "application/json")
+            ref = f"{time.strftime('%H%M%S')}-{os.urandom(2).hex()}" if code >= 500 else ""
+            if ref:
+                import traceback
+                print(f"[serve] error {ref} {self.command} {self.path}\n{traceback.format_exc()}", flush=True)
+            return self.send(code, html_of("error.html", {"code": code, "title": title, "msg": msg, "ref": ref,
+                                                          "path": self.path.split("?")[0][:200]}))
+
         def do_GET(self):
+            try:
+                self._get()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception:  # noqa: BLE001
+                try:
+                    self.fail(500, "Terjadi gangguan di server",
+                              "Permintaan Anda tidak dapat diproses saat ini. Data Anda aman — silakan coba lagi "
+                              "beberapa saat lagi atau kembali ke beranda.")
+                except Exception:  # noqa: BLE001
+                    pass
+
+        def _get(self):
             path = self.path.split("?")[0].strip("/")
             if path == "healthz":
                 return self.send(200, "ok", "text/plain")
@@ -1023,15 +1065,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             if path.startswith("chart/"):
                 sym = path[6:].upper()
                 if sym not in tickers:
-                    return self.send(404, f"<body style='background:#0f1115;color:#ddd;font:16px sans-serif;padding:40px'>"
-                                          f"Ticker <b>{sym}</b> tidak ada di data IDX. <a href='/' style='color:#60a5fa'>Kembali</a></body>")
+                    return self.fail(404, "Kode saham tidak ditemukan",
+                                     f"Ticker {sym[:12]} tidak ada di data IDX. Periksa kembali kodenya (contoh: BBRI, TLKM).")
                 bds = dates[-broker_days:] if broker_days else []
                 pending = enqueue(sym, bds) if bds else 0
                 broker = broker_daily(sym, bds, fetch=False) if bds else None
                 try:
                     data = chart_data(df, sym, broker)
                 except SystemExit as e:
-                    return self.send(422, str(e), "text/plain; charset=utf-8")
+                    return self.fail(422, "Data saham belum cukup", str(e))
                 data["tickers"] = tickers
                 data["broker_pending"] = pending
                 print(f"[serve] chart {sym}", flush=True)
@@ -1071,14 +1113,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 import mmd
                 sym = path[4:].upper()
                 if sym not in tickers:
-                    return self.send(404, f"Ticker {sym} tidak ada di data IDX", "text/plain; charset=utf-8")
+                    return self.fail(404, "Kode saham tidak ditemukan",
+                                     f"Ticker {sym[:12]} tidak ada di data IDX. Periksa kembali kodenya (contoh: BBRI, TLKM).")
                 ds = dates[-mmd.DAYS:]
                 pending = enqueue(sym, ds)
                 nets = {d: n for d in ds if (n := _cached(sym, d))}
                 try:
                     data = mmd.mmd_data(df, sym, nets or None)
                 except SystemExit as e:
-                    return self.send(422, str(e), "text/plain; charset=utf-8")
+                    return self.fail(422, "Data saham belum cukup", str(e))
                 lq = lv.overlay(sym)["quote"] if lv.is_live() else None
                 if lq and lq["live"] and lq["date"] > data["asof"]:
                     d0, f = lq["date"], lv.flow_today(sym)
@@ -1100,10 +1143,6 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             if path.startswith("ownapi/"):
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
-                if path == "ownapi/reload":
-                    if own.state != "loading" and own.feed_state != "loading":
-                        threading.Thread(target=own.load, args=(True,), daemon=True).start()
-                    return self.send(200, json.dumps({"state": "reloading"}), "application/json")
                 return self.send(200, json.dumps(own.api(path[7:], p), default=float), "application/json")
             if path == "konglo":
                 return self.send(200, html_of("konglo.html", {"tickers": tickers, "dates": dates[-60:]}))
@@ -1111,7 +1150,35 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
                 return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
-            if path in ("", "premarket"):
+            if path in ("", "ihsg"):
+                return self.send(200, html_of("ihsg.html", {"universes": ih.UNIVERSES}))
+            if path == "ihsgctx":
+                return self.send(200, json.dumps(ih.context(), default=float), "application/json")
+            if path == "ihsgnews":
+                from urllib.parse import parse_qsl
+                nid = dict(parse_qsl(self.path.partition("?")[2])).get("id", "")
+                a = ih.article(nid) if len(nid) == 12 and all(c in "0123456789abcdef" for c in nid) else None
+                if a is None:
+                    return self.send(404, json.dumps({"error": "berita tidak ada di daftar terkurasi"}), "application/json")
+                return self.send(200, json.dumps(a, default=float), "application/json")
+            if path == "ihsgapi":
+                from urllib.parse import parse_qsl
+                try:
+                    r = ihsg_api(dict(parse_qsl(self.path.partition("?")[2])))
+                except ValueError:
+                    return self.send(400, json.dumps({"error": "parameter tidak valid"}), "application/json")
+                try:
+                    lvo = ih.live(lv, kpv[0], r["u"], r)
+                except Exception as e:  # noqa: BLE001
+                    lvo = {"on": False, "active": live_mod.active(), "err": str(e)[:160]}
+                try:
+                    mkt = lv.market() if lv.quotes else None
+                except Exception:  # noqa: BLE001
+                    mkt = None
+                return self.send(200, json.dumps({**{k: v for k, v in r.items() if k != "prefetch"}, "live": lvo, "mkt": mkt,
+                                                  "queue": bool(broker_days) and SB_MODE != "off"}, default=float),
+                                 "application/json")
+            if path in ("pre-market-watchlist", "premarket"):
                 return self.send(200, html_of("premarket.html", {"tickers": tickers, "dates": dates[-60:]}))
             if path == "premarketapi":
                 from urllib.parse import parse_qsl
@@ -1145,11 +1212,21 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if j["state"] == "done":
                     body["rows"] = j["rows"]
                 return self.send(200, json.dumps(body, default=float), "application/json")
-            self.send(404, "not found", "text/plain")
+            self.fail(404, "Halaman tidak ditemukan",
+                      "Alamat yang Anda buka tidak tersedia atau sudah dipindah. Pilih halaman dari menu di kiri "
+                      "atau daftar di bawah.")
 
         def do_POST(self):
-            if not gate(self):
-                self.send(404, "not found", "text/plain")
+            try:
+                if not gate(self):
+                    self.fail(404, "Halaman tidak ditemukan", "Alamat ini tidak menerima pengiriman data.")
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception:  # noqa: BLE001
+                try:
+                    self.fail(500, "Terjadi gangguan di server", "Permintaan Anda tidak dapat diproses. Silakan coba lagi.")
+                except Exception:  # noqa: BLE001
+                    pass
 
     url = f"http://{HOST}:{port}/"
     print(f"Foreign Flow Pro server: {url}  (chart: {url}chart/BMRI) — Ctrl+C untuk berhenti", flush=True)

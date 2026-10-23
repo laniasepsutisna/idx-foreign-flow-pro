@@ -391,6 +391,14 @@ class Live:
                 "elapsed": _f((elapsed() if self.qdate == dt.date.today().isoformat() else 1.0) * 100, 0)}
 
     def pulse(self) -> dict:
+        wl = self.watch()
+        fl = [f for r in wl if (f := self.flow_today(r["code"]))]
+        return {**self.market(),
+                "wl_flow": {"n": len(fl), "of": len(wl), "eod": sum(f["src"] != "live" for f in fl),
+                            "fco": _f(sum(f["fco"] for f in fl), 2), "ret": _f(sum(f["ret"] for f in fl), 2)}}
+
+    def market(self) -> dict:
+        """Kondisi pasar intraday (tanpa watchlist): IHSG 5m, breadth, mode, heatmap grup, movers."""
         qs = self.quotes
         ch = {s: q["chg"] for s, q in qs.items() if q["chg"] is not None}
         up, dn = sum(v > 0 for v in ch.values()), sum(v < 0 for v in ch.values())
@@ -413,8 +421,6 @@ class Live:
         liq = [s for s in ch if (qs[s]["value"] or 0) >= 1]
         mv = lambda s: {"code": s, "chg": ch[s], "last": qs[s]["last"], "value": qs[s]["value"],  # noqa: E731
                         "vol_x": qs[s]["vol_x"], "pace": qs[s]["pace"]}
-        wl = self.watch()
-        fl = [f for r in wl if (f := self.flow_today(r["code"]))]
         return {**self.meta(), "index": self.index,
                 "breadth": {"up": up, "dn": dn, "flat": len(ch) - up - dn, "n": len(ch)},
                 "mode": {"mode": mode, "size": size, "ihsg": c1, "breadth": c2},
@@ -422,9 +428,7 @@ class Live:
                 "gain": [mv(s) for s in sorted(liq, key=lambda s: -ch[s])[:10]],
                 "lose": [mv(s) for s in sorted(liq, key=lambda s: ch[s])[:10]],
                 "spike": [mv(s) for s in sorted((s for s in liq if (qs[s]["vol_x"] or 0) >= SPIKE_X),
-                                               key=lambda s: -qs[s]["vol_x"])[:10]],
-                "wl_flow": {"n": len(fl), "of": len(wl), "eod": sum(f["src"] != "live" for f in fl),
-                            "fco": _f(sum(f["fco"] for f in fl), 2), "ret": _f(sum(f["ret"] for f in fl), 2)}}
+                                               key=lambda s: -qs[s]["vol_x"])[:10]]}
 
     def monitor(self) -> dict:
         rows = []
