@@ -344,8 +344,10 @@ CTX_TTL, CTX_TTL_MKT = 1800, 600
 MACRO = [  # (simbol Yahoo, label, arah dampak ke IHSG bila naik: +1 positif / −1 negatif / 0 netral, satuan Δ)
     ("IDR=X", "USD/IDR", -1, "%"), ("DX-Y.NYB", "DXY (dolar AS)", -1, "%"), ("^TNX", "US 10Y yield", -1, "bp"),
     ("EIDO", "EIDO (ETF Indonesia)", 1, "%"), ("^GSPC", "S&P 500", 1, "%"), ("^HSI", "Hang Seng", 1, "%"),
-    ("BZ=F", "Minyak Brent", 0, "%"), ("GC=F", "Emas", 0, "%"),
+    ("BZ=F", "Minyak Brent", 0, "%"), ("GC=F", "Emas (Rp/gram)", 0, "%"),
 ]
+TROY_OZ_G = 31.1034768
+MACRO_IDR_G = {"GC=F": "IDR=X"}  # USD/troy ons → Rp/gram memakai kurs USD/IDR hari yang sama
 NEWS_Q = [  # (query Google News, bahasa) — fokus dampak ke pasar saham & ekonomi Indonesia
     ("IHSG", "id"), ('"investor asing" OR "net sell" OR "net buy" saham', "id"), ("MSCI saham Indonesia", "id"),
     ('"Bank Indonesia" OR "BI Rate" OR rupiah', "id"), ('OJK "pasar modal" OR BEI', "id"),
@@ -412,7 +414,10 @@ def _macro() -> list[dict]:
     out = []
     for s, lab, sign, unit in MACRO:
         try:
-            cl = d[s]["Close"].dropna()
+            cl = d[s]["Close"]
+            if s in MACRO_IDR_G:
+                cl = cl * d[MACRO_IDR_G[s]]["Close"].ffill() / TROY_OZ_G
+            cl = cl.dropna()
         except KeyError:
             continue
         if len(cl) < 2:
@@ -421,7 +426,8 @@ def _macro() -> list[dict]:
         ch = (lambda b: (last - b) * 100) if unit == "bp" else (lambda b: (last / b - 1) * 100)
         c1, c5 = ch(p1), ch(p5)
         eff = sign * (c1 / 10 if unit == "bp" else c1)
-        out.append({"sym": s, "label": lab, "last": _r(last, 2), "c1": _r(c1, 2), "c5": _r(c5, 2), "unit": unit,
+        dp = 0 if s in MACRO_IDR_G else 2
+        out.append({"sym": s, "label": lab, "last": _r(last, dp), "dp": dp, "c1": _r(c1, 2), "c5": _r(c5, 2), "unit": unit,
                     "date": cl.index[-1].strftime("%Y-%m-%d"), "sign": sign,
                     "tone": "neu" if sign == 0 or abs(eff) < 0.15 else ("up" if eff > 0 else "dn")})
     return out

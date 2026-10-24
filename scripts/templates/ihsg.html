@@ -324,7 +324,7 @@ const ago=ts=>{if(!ts)return'';const m=(Date.now()/1e3-ts)/60;return m<60?`${Mat
 const SL={POSITIF:'bB',NEGATIF:'bS',NETRAL:'bF'};
 const ctxLoading=t=>`<div class="card empty"><div class="prog"><i></i></div>Memuat ${t}…</div>`;
 function vMacro(){if(!X)return ctxLoading('makro');const E=X.err||{};
-  const mac=X.macro.length?`<table class="mini"><tbody>${X.macro.map(m=>`<tr title="${m.sign>0?'Naik = positif untuk IHSG':m.sign<0?'Naik = negatif untuk IHSG':'Dampak tidak langsung'} · data ${esc(m.date)} · Δ5H ${sg(m.c5,2,m.unit==='bp'?' bp':'%')}"><td class="l"><i class="dot ${m.tone}"></i>${esc(m.label)}</td><td>${nf(m.last,2)}</td><td class="${cl(m.c1)}">${sg(m.c1,m.unit==='bp'?0:2,m.unit==='bp'?' bp':'%')}</td></tr>`).join('')}</tbody></table>`
+  const mac=X.macro.length?`<table class="mini"><tbody>${X.macro.map(m=>`<tr title="${m.sign>0?'Naik = positif untuk IHSG':m.sign<0?'Naik = negatif untuk IHSG':'Dampak tidak langsung'} · data ${esc(m.date)} · Δ5H ${sg(m.c5,2,m.unit==='bp'?' bp':'%')}"><td class="l"><i class="dot ${m.tone}"></i>${esc(m.label)}</td><td>${nf(m.last,m.dp??2)}</td><td class="${cl(m.c1)}">${sg(m.c1,m.unit==='bp'?0:2,m.unit==='bp'?' bp':'%')}</td></tr>`).join('')}</tbody></table>`
     :`<div class="mut">${E.macro?'Gagal memuat: '+esc(E.macro):'Belum ada data.'}</div>`;
   return `<div class="card"><h3>Makro &amp; Intermarket</h3><div class="uline"></div>${mac}
     <div class="note">Titik hijau/merah = arah gerak hari terakhir positif/negatif untuk IHSG (Rupiah/DXY/yield naik = negatif; EIDO/S&amp;P/HSI naik = positif).</div></div>`}
