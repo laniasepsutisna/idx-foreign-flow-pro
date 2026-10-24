@@ -20,10 +20,11 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 
 import ff_charts as fc
+import thresholds as TH
 
 DAYS = 250
 LV = ["Undetected", "Small", "Normal", "Big", "Massive"]
-TH_MAIN, TH_RET = [5, 20, 30, 40], [3, 10, 20, 30]
+TH_MAIN, TH_RET = TH.MMD_TH_MAIN, TH.MMD_TH_RET
 TIERS = {"low": (0, 5), "mid": (5, 100), "high": (100, float("inf"))}
 
 
@@ -67,6 +68,7 @@ def mmd_data(df: pd.DataFrame, sym: str, nets: dict | None) -> dict:
         prev = g.Previous.where(g.Previous > 0).fillna(prev)
     op = (g.OpenPrice.where(g.OpenPrice > 0).fillna(prev) if "OpenPrice" in g else prev).clip(lower=g.Low, upper=g.High)
     cfg = fc.broker_cfg()
+    m = fc.wh_metrics(g)
     return {
         "sym": sym, "asof": dates[-1],
         "candles": [{"time": d, "open": float(o), "high": float(h), "low": float(l), "close": float(c)}
@@ -74,9 +76,11 @@ def mmd_data(df: pd.DataFrame, sym: str, nets: dict | None) -> dict:
         "vol": [{"time": d, "value": round(float(v) / 1e6, 2)} for d, v in zip(dates, g.Volume)],
         "value": {d: round(float(v) / 1e9, 3) for d, v in zip(dates, g.Value)},
         "nf": {d: round(float(v), 2) for d, v in zip(dates, g.nf)},
-        "fp20": round(float(g.fp.tail(20).mean()), 1),
-        "fbs5": round(float(g.fbs.tail(5).mean()), 1),
+        "fp20": round(m["fp20"], 1),
+        "fbs5": round(m["fbs5"], 1),
         "nets": nets or {},
+        "th": {"main": TH_MAIN, "ret": TH_RET},
+        "gate": fc.cicil_gate(g),
         "fund": fc.fund_data(sym, fetch=False),
         "groups": {"retail": sorted(cfg.get("MMD_RETAIL", [])), "semi": sorted(cfg.get("SEMI_RITEL", [])),
                    "foreign": sorted(cfg.get("FOREIGN", [])), "partner": sorted(cfg.get("PARTNER", []))},
@@ -111,8 +115,13 @@ def classify(net: dict[str, float], retail: set[str], daily: list[dict[str, floa
     m = (lb + lp - lr) / 3
     lres = 0 if abs(m) < .5 else (1 if m > 0 else -1) * min(4, math.ceil(abs(m) - 1e-9))
     return {"bxs": round(bxs, 1), "ctl": round(ctl_pct, 1), "ret": round(ret_pct, 1),
-            "lB": lb, "lP": lp, "lR": lr, "lRes": lres, "top": buyers[:3], "denom": round(denom, 3),
-            "exact": bool(daily)}
+            "lB": lb, "lP": lp, "lR": lr, "lRes": lres, "mixed": is_mixed(lb, lp), "top": buyers[:3],
+            "denom": round(denom, 3), "exact": bool(daily)}
+
+
+def is_mixed(lb: int, lp: int) -> bool:
+    """Buyer×Seller dan Broker Pengendali sama-sama terdeteksi tapi berlawanan arah."""
+    return lb * lp < 0
 
 
 def range_net(token: str, sym: str, a: str, b: str, days: list[str], tries: int = 1) -> dict[str, float] | None:

@@ -161,7 +161,8 @@ const RET0=[...D.groups.retail], RET=new Set(RET0), SEMI=new Set(D.groups.semi),
 try{const ex=JSON.parse(localStorage.mmdRetBandar||'[]');ex.forEach(c=>RET.delete(c))}catch{}
 const saveRetBandar=()=>{try{localStorage.mmdRetBandar=JSON.stringify(RET0.filter(c=>!RET.has(c)))}catch{}};
 const LV=['Undetected','Small','Normal','Big','Massive'];
-const TH={main:[5,20,30,40],ret:[3,10,20,30]}, BIGP=12, BIGMIN=.3;
+const TH=D.th, BIGP=12, BIGMIN=.3;
+const MIXED='<span class="badge b-neu" title="Buyer×Seller dan Broker Pengendali berlawanan arah — Result hasil saling meniadakan">Mixed/Konflik</span>';
 const level=(p,th)=>{const a=Math.abs(p);let l=0;th.forEach((t,i)=>{if(a>=t)l=i+1});return l?l*Math.sign(p):0};
 const fmt=(v,d=1)=>(v>0?'+':'')+(+v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const cls=v=>v>=0?'up':'dn';
@@ -203,7 +204,7 @@ function compute(a,b){
   const ctlPct=pct(sum(ctl)), ret=[...RET].filter(c=>net[c]!==undefined).sort((x,y)=>net[x]-net[y]), retPct=pct(sum(ret));
   const lB=level(bxsPct,TH.main), lP=level(ctlPct,TH.main), lR=level(retPct,TH.ret), m=(lB+lP-lR)/3;
   const lRes=Math.abs(m)<.5?0:Math.sign(m)*Math.min(4,Math.ceil(Math.abs(m)-1e-9));
-  return {days,net,buyD,denom,buyers,sellers,bxs,bxsPct,ctl:new Set(ctl),ctlList:ctl,ctlPct,ret,retPct,lB,lP,lR,lRes,pct};
+  return {days,net,buyD,denom,buyers,sellers,bxs,bxsPct,ctl:new Set(ctl),ctlList:ctl,ctlPct,ret,retPct,lB,lP,lR,lRes,mixed:lB*lP<0,pct};
 }
 const cat=(c,R)=>R.ctl.has(c)?'Pengendali':RET.has(c)?'Retail':SEMI.has(c)?'Semi-Ritel':FOR.has(c)?'Asing':'Others';
 function priceChg(a,b){const ti=T.findIndex(t=>t>=a), te=T.filter(t=>t<=b).pop();
@@ -314,8 +315,13 @@ function whyHowHtml(R,a,b,chg,score){
   how.push(`<b>Peta Pengendali vs Ritel:</b> Pengendali <b>${fmt(R.ctlPct)}%</b> (${lbl(R.lP)}) vs Ritel <b>${fmt(R.retPct)}%</b> (Net <b>Rp${fmt(retTot,1)} M</b>). Top Buyer: ${topB} · Top Seller: ${topS}.`);
 
   const sup=F&&F.px_pbv2?` (Band PBV -1/-2SD: Rp${(+F.px_pbv1).toLocaleString('id-ID')} / Rp${(+F.px_pbv2).toLocaleString('id-ID')})`:'';
-  const act=R.lRes>0&&score>=65?`<b>KESIMPULAN — SIAP CICIL (T1):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>). Antre di area support/bid bawah modal broker pengendali${sup}.`
+  const G=D.gate, gn=(v,d=0)=>(+v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const gTxt=G?` Gate: Bid (Support 20H) <b>Rp${gn(G.bid)}</b> · jarak <b>${gn(G.dist,1)}%</b> · Stop <b>Rp${gn(G.stop)}</b> · Target (Resistance 20H) <b>Rp${gn(G.target)}</b> · R:R <b>${gn(G.rr,2)}</b> · Value 20H <b>Rp${gn(G.val20,1)} M</b>.`:'';
+  const siap=R.lRes>0&&score>=65&&!R.mixed;
+  const act=siap&&G&&G.ok?`<b>KESIMPULAN — SIAP CICIL (T1):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>). Antre di area support/bid bawah modal broker pengendali${sup}.${gTxt}`
+    :siap?`<b>KESIMPULAN — PANTAU ENTRY (GATE CICIL BELUM LOLOS):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>) tetapi ${G?G.fails.join('; '):'data gate tidak tersedia'}. Tunggu harga mendekati bid${sup}.${gTxt}`
     :R.lRes<0||score<=40?`<b>KESIMPULAN — TUNGGU / HINDARI:</b> Distribusi masih dominan (AI Score <b>${score}/100</b>). Tunggu ritel berbalik <i>net sell</i> dan Broker Pengendali kembali akumulasi.`
+    :R.mixed?`<b>KESIMPULAN — PANTAU (MIXED/KONFLIK):</b> Buyer×Seller (${lbl(R.lB)}) dan Broker Pengendali (${lbl(R.lP)}) berlawanan arah (AI Score <b>${score}/100</b>). Tunggu keduanya searah sebelum cicil.`
     :`<b>KESIMPULAN — PANTAU:</b> Sinyal masih transisi (AI Score <b>${score}/100</b>). Tunggu konfirmasi akumulasi pengendali di area support${sup}.`;
   return `<div class="wh-sec"><div class="wt">WHY — Fundamental, Valuasi 5Y &amp; Konteks Asing</div><ul>${why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
     +`<div class="wh-sec"><div class="wt">HOW — Mekanisme Eksekusi Bandar (${idDate(a)} – ${idDate(b)})</div><ul>${how.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
@@ -329,6 +335,7 @@ function commentary(R,a,b,chg,score,H){
     +(R.lRes<0&&chg>0?' Distribusi saat harga naik — waspada markup untuk jualan (bandar keluar ke ritel).':'')
     +(R.lRes>0&&chg>0?' Harga naik searah akumulasi — tren didukung bandar.':'')
     +(R.lRes<0&&chg<0?' Harga turun searah distribusi — belum ada tanda bandar menahan harga.':''));
+  if(R.mixed)p.push(`<b>Mixed/Konflik:</b> Buyer×Seller ${fmt(R.bxsPct)}% (${lbl(R.lB)}) berlawanan dengan Broker Pengendali ${fmt(R.ctlPct)}% (${lbl(R.lP)}) — Result hasil saling meniadakan, jangan dibaca sebagai sinyal searah.`);
   if(R.ret.length)p.push(`Ritel ${R.retPct<0?'net jual':'net beli'} ${fmt(Math.abs(R.retPct))}% dari total net beli — ${R.retPct<0?'barang berpindah dari ritel ke tangan kuat.':'ritel menampung barang, potensi jadi beban (supply) ke depan.'}`);
   if(R.ctlList.length){const top=R.ctlList.slice(0,3), nf=top.filter(c=>FOR.has(c)).length;
     p.push(`Broker pengendali: ${top.map(c=>`<b>${c}</b> (${fmt(R.net[c],2)} M)`).join(', ')}${nf>=2?' — didominasi broker asing.':'.'}`)}
@@ -359,7 +366,8 @@ function render(a,b){
   $('per').innerHTML=`<div><small>Periode</small><div class="pv">${idDate(a)} – ${idDate(b)} <i>· ${R.days.length} hari broker</i></div></div><div class="pc"><small>Price Change</small><b class="chip ${cls(chg)}">${fmt(chg,2)}%</b></div>`;
   $('res').innerHTML=[['Buyer × Seller',R.bxsPct,badge(R.lB)],['Broker Pengendali',R.ctlPct,badge(R.lP)],
     ['Retail Action',R.retPct,badge(R.lR,'Buy','Sell',true)]].map(([k,v,bd])=>`<tr><td>${k}</td><td>${fmt(v)}%</td><td>${bd}</td></tr>`).join('')
-    +`<tr class="tot"><td>Result</td><td></td><td>${badge(R.lRes)}</td></tr>`;
+    +`<tr class="tot"><td>Result</td><td></td><td>${badge(R.lRes)}</td></tr>`
+    +(R.mixed?`<tr><td>Status</td><td></td><td>${MIXED}</td></tr>`:'');
   $('ret').innerHTML='<tr><th></th><th style="text-align:left">Broker</th><th>Net</th><th>%Net</th><th>Hari beli</th></tr>'+RET0.slice().sort((x,y)=>(R.net[x]||0)-(R.net[y]||0)).map(c=>{
     const v=R.net[c]||0, on=RET.has(c);
     return `<tr style="${on?'':'opacity:.75'}"><td><input type="checkbox" data-rb="${c}" ${on?'checked':''}></td><td style="text-align:left"><b>${c}</b> ${on?'':'<span class="tag bd">BANDAR</span>'}</td>

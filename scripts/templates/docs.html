@@ -299,6 +299,7 @@ Kombinasi terbaik untuk swing: Custom → periode 5H, Foreign Acc ≥ 0, % chang
 <tr><td>Garis kumulatif di chart (termasuk MA, trendline, legend, garis LIVE)</td><td class="up">Ya (rebase)</td><td>Nilai = kumulatif − Σ flow harian sebelum hari pertama terlihat → garis mulai dari ±0 di kiri, titik paling kanan = total sidebar.</td></tr>
 <tr><td>Tabel korelasi, Korelasi FF-Harga NH, Δ Kepemilikan NH</td><td class="up">Ya</td><td>Korelasi kumulatif vs Close hanya di hari yang terlihat (min. 5 titik); Δ kepemilikan = Σ (FB − FS) lembar ÷ free float × 100 di rentang itu.</td></tr>
 <tr><td>Badge fase (contoh <i>Big Acc 50H · Big Acc 10H</i>) &amp; Why &amp; How (poin <i>Bandarmologi Periode</i>), link MM Detector</td><td class="up">Ya, hanya saat tombol diklik</td><td>Server <code>/why/{TICKER}?days=N</code> → Result MMD dari N hari bursa terakhir (min. 10 hari broker). <b>All</b> atau N ≥ jumlah data = seluruh periode. Hasil di-cache per N di browser.</td></tr>
+<tr><td>Top1/Top2 Hari FF NH, Gap FF − F&amp;Co NH (strip KPI) &amp; poin <i>Konsentrasi Flow</i> di Why &amp; How</td><td class="up">Ya, hanya saat tombol diklik</td><td>Ikut <code>/why/{TICKER}?days=N</code> (N hari bursa terakhir; awal buka/All = seluruh data). Gap memakai hari yang punya data broker saja.</td></tr>
 <tr><td>Partisipasi Asing 20H, FBS 5H, NF Hari Ini, Value, H (heat), Bandarmologi 10H, fundamental &amp; valuasi</td><td>Tidak</td><td>Sinyal berjendela tetap (label sudah menyebut jendelanya).</td></tr>
 </table>
 <div class="warn">Data chart dimulai dari hari pertama data IDX yang tersedia (≈120 hari bursa). Selama data belum lebih panjang, <b>200 hari</b> dan <b>All</b> menampilkan hasil yang sama.</div>
@@ -355,7 +356,7 @@ Jika data broker tersedia, <b>Result MMD periode panjang</b> (sama dengan period
 <tr><td>lr ≥ +2 dan sr = −1</td><td>"Melemah, pantau" (neu)</td></tr>
 <tr><td>lr ≤ −2 dan sr = +1</td><td>"Transisi, pantau" (neu)</td></tr>
 <tr><td>lr ≤ −2</td><td>"Hindari" — inflow 5H dianggap hanya pantulan (dist)</td></tr>
-<tr><td>lr ≥ +2</td><td>"Siap cicil" atau "Koreksi 5H, pantau entry" (acc)</td></tr>
+<tr><td>lr ≥ +2</td><td>"Siap cicil" (wajib lolos gate 7.5) atau "Koreksi 5H, pantau entry" (acc)</td></tr>
 <tr><td>lr = ±1 berlawanan dengan sinyal 5H</td><td>"Transisi, pantau" (neu)</td></tr>
 </table></div>
 
@@ -363,30 +364,34 @@ Jika data broker tersedia, <b>Result MMD periode panjang</b> (sama dengan period
 <table>
 <tr><th>Komponen</th><th>Aturan</th></tr>
 <tr><td>Zona valuasi</td><td>close ≤ harga@−2SD × 1,03 (PBV atau PER) → <b>Deep Value</b>; close ≤ harga@−1SD × 1,02 → <b>Undervalued</b>; PBV/PER &lt; rata-rata 5Y → <b>di bawah rata-rata</b>; selain itu → <b>Premium</b>.</td></tr>
+<tr><td>Vs median sektor</td><td>PER &amp; PBV saat ini dibanding median emiten lain di sektor yang sama (sektor Yahoo; hanya emiten yang valuasinya sudah ter-cache, rugi/ekuitas negatif/outlier PER &gt; 100x atau PBV &gt; 20x dibuang, minimal 5 peer). ≤ −20% → <b>Diskon</b> · ≥ +20% → <b>Premium</b> · selain itu <b>Setara</b>. Arti: band 5Y menjawab "murah dibanding masa lalunya", median sektor menjawab "murah dibanding sejenisnya". Paling meyakinkan bila keduanya diskon; bila PER dan PBV berbeda arah (mis. PER premium, PBV diskon) baca sebagai netral. Cakupan peer bergantung pada saham yang pernah dibuka, jadi <code>n</code> ditampilkan.</td></tr>
 <tr><td>ROE</td><td>≥15% tinggi/efisien · ≥10% solid · &lt;10% rendah</td></tr>
 <tr><td>DER</td><td>≤0,45 neraca benteng · ≤1,1 moderat · &gt;1,1 leverage tinggi</td></tr>
 <tr><td>Dividend Yield</td><td>≥5% = penahan downside kuat</td></tr>
 <tr><td>Tren EPS</td><td>EPS terakhir ≥ awal &amp; ≥ tahun lalu = tumbuh stabil; positif tapi tidak = fluktuatif; ≤0 = tertekan</td></tr>
-<tr><td>Struktur partisipasi</td><td>HFP + NF20 &lt; 0 + NF5 &lt; 0 → <b>de-risking / rebalancing MSCI</b>; HFP + NF5 &gt; 0 + harga 20H &lt; −3% → <b>rotasi selektif institusi</b>; selain itu → narasi FBS + korelasi.</td></tr>
+<tr><td>Struktur partisipasi</td><td>HFP + NF20 &lt; 0 + NF5 &lt; 0 → <b>de-risking / rebalancing MSCI</b>; HFP + NF5 &gt; 0 + harga 20H &lt; −3% → <b>rotasi selektif institusi</b>; selain itu → narasi FBS + korelasi (≥ 5/10 = dikendalikan asing; &lt; 0 dengan NF20 &gt; 0 = divergensi akumulasi; selain itu = broker lokal).</td></tr>
 </table>
+<p class="note">Sumber tunggal: semua angka di Why &amp; How (FP 20H, FBS 5H, korelasi FF-harga, z-score, NF 1/5/20H, Support/Resistance 20H, broker 5H, VSA, gate, konsentrasi flow) dihitung sekali di objek hasil yang juga mengisi strip KPI, Highlight, dan badge fase chart serta FP/FBS di MM Detector. Narasi hanya menampilkan objek itu, jadi angka di teks selalu sama dengan panel. Ambang klasifikasi narasi ada di <code>scripts/thresholds.py</code>.</p>
 
 <h3>7.3 HOW — Mekanisme Eksekusi</h3>
 <table>
 <tr><th>Pola</th><th>Syarat</th><th>Arti</th></tr>
 <tr><td>Passive Absorption</td><td>NF5 &gt; 0 dan harga 5H &lt; −1%</td><td>Institusi menampung di bid saat harga ditekan.</td></tr>
-<tr><td>Markup Accumulation</td><td>NF5 &gt; 0 dan harga 5H ≥ −1%</td><td>Institusi mulai mengangkat harga.</td></tr>
+<tr><td>Markup Accumulation</td><td>NF5 &gt; 0, harga 5H ≥ −1%, <b>dan Foreign &amp; Co 5H &gt; 0</b> (data broker wajib ada)</td><td>Institusi mulai mengangkat harga — inflow IDX dikonfirmasi broker asing.</td></tr>
 <tr><td>Aggressive Markdown / Outflow</td><td>NF5 &lt; 0 dan harga 5H &lt; 0</td><td>Tekanan jual institusi belum selesai.</td></tr>
-<tr><td>Distribusi saat Rebound / Campuran</td><td>lainnya</td><td>Harga naik tapi asing jual / sinyal campur.</td></tr>
+<tr><td>Distribusi saat Rebound / Campuran</td><td>lainnya (termasuk NF5 &gt; 0 &amp; harga 5H ≥ −1% tetapi Foreign &amp; Co 5H ≤ 0 atau data broker belum ada)</td><td>Harga naik tapi asing jual / sinyal campur. Bila NF5 positif tanpa konfirmasi Foreign &amp; Co, narasi menyebut "belum terkonfirmasi broker asing" — jangan dibaca sebagai markup.</td></tr>
 <tr><td>Peta Broker 5H</td><td>F&amp;Co5 &gt; 0 &gt; Korban5 atau Ritel5 &lt; 0 &lt; BxS</td><td>Barang pindah ke tangan kuat. Kebalikannya = ritel "tangkap pisau".</td></tr>
+<tr><td>Konsentrasi Flow</td><td>Top-2 ≥ 50% → <b>terkonsentrasi</b>; |net| ÷ Σ|harian| &lt; 0,10 → % tidak dihitung (arah tipis)</td><td>Kumulatif yang besarnya hanya dari 1–2 hari (sering crossing/nego) bukan akumulasi merata — jangan disamakan dengan cicilan beli rutin. Dihitung untuk Foreign Flow IDX dan Foreign &amp; Co.</td></tr>
+<tr><td>Gap FF IDX − Foreign &amp; Co</td><td>Tanda kumulatif FF IDX ≠ tanda Foreign &amp; Co → <b>berlawanan arah</b></td><td>Flow asing versi IDX tidak dikonfirmasi broker asing (bisa lewat broker lokal / crossing). Pakai sebagai peringatan: sinyal "asing akumulasi" kurang kuat bila hanya satu sisi yang positif.</td></tr>
 </table>
 <h4>VSA (Volume Spread Analysis)</h4>
 <div class="f">v_ratio = Volume hari ini ÷ MA20 volume
-v5_max  = Volume tertinggi 5H ÷ MA20 volume
+v5_max  = Volume tertinggi 5H ÷ MA20 volume   ← info saja, tidak memicu label
 CP      = (Close − Low) ÷ (High − Low)      ← posisi close dalam range harian</div>
 <table>
 <tr><th>Sinyal</th><th>Syarat</th></tr>
-<tr><td class="up">Stopping Volume / Climax Absorption</td><td>v5_max ≥ 1,8 dan tone = acc</td></tr>
-<tr><td class="dn">High-Volume Distribution / Capitulation</td><td>v5_max ≥ 1,8 dan tone = dist</td></tr>
+<tr><td class="up">Stopping Volume / Climax Absorption</td><td>v_ratio ≥ 1,5 dan tone = acc</td></tr>
+<tr><td class="dn">High-Volume Distribution / Capitulation</td><td>v_ratio ≥ 1,5 dan tone = dist</td></tr>
 <tr><td class="up">Low Volume Test / No Supply</td><td>v_ratio &lt; 0,85 dan close ≥ low 20H</td></tr>
 <tr><td class="dn">Supply Dominance</td><td>v_ratio ≥ 1,5 dan CP &lt; 0,35 dan NF1 &lt; 0</td></tr>
 </table>
@@ -394,10 +399,29 @@ CP      = (Close − Low) ÷ (High − Low)      ← posisi close dalam range ha
 <h3>7.4 AKSI</h3>
 <table>
 <tr><th>Tone</th><th>Aksi</th></tr>
-<tr><td class="up">acc</td><td><b>SIAP CICIL (Tranche 1)</b> di area support (low 20H / band PBV −1SD/−2SD). Batasi risiko jika close &lt; low20 × 0,96.</td></tr>
+<tr><td class="up">acc + gate lolos</td><td><b>SIAP CICIL (Tranche 1)</b> di area Support 20H. Batasi risiko jika close &lt; low20 × 0,96.</td></tr>
+<tr><td class="up">acc + gate gagal</td><td><b>PANTAU ENTRY (gate cicil belum lolos)</b> + alasan yang gagal. Tunggu harga mendekati bid (Support 20H).</td></tr>
 <tr><td class="dn">dist</td><td><b>TUNGGU / HINDARI</b>. Jangan average down sebelum outflow menyusut ≥70%, FBS ≥52% selama 3 hari, dan ritel berhenti menampung.</td></tr>
-<tr><td>neu</td><td><b>PANTAU</b>. Tunggu Secondary Test volume rendah di support &amp; pergeseran pengendali ke akumulasi.</td></tr>
+<tr><td>neu</td><td><b>PANTAU</b>. Tunggu Secondary Test volume rendah di Support 20H &amp; pergeseran pengendali ke akumulasi.</td></tr>
 </table>
+<p><b>Support &amp; valuasi di AKSI:</b> Support 20H selalu ditulis bersama jaraknya dari close, supaya jelas berapa persen harga harus turun untuk sampai ke sana. Band PBV −1SD/−2SD ditulis terpisah sebagai posisi close terhadap band (di atas / di bawah), bukan sebagai support. Band yang harganya &lt; 50% close tidak ditampilkan karena tidak realistis (biasanya akibat PBV historis yang naik-turun lebar).</p>
+<div class="f">Jarak support = (Support 20H ÷ close − 1) × 100%
+Band tampil   bila harga band ≥ close × 50%       (VAL_BAND_MIN_PCT)
+Teks band     = "close di bawah PBV −1SD RpX" bila X &gt; close, selain itu "close di atas …"</div>
+<p><b>Contoh MAPA 23-10-2026</b> (close Rp585): "Tunggu harga mendekati bid Rp496 (−15,2% dari close Rp585) … Valuasi: close di bawah PBV −1SD Rp617." Band −2SD Rp166 (28% close) disembunyikan.</p>
+
+<h3 id="gate">7.5 Gate "Siap cicil"</h3>
+<p><b>Arti sederhana:</b> akumulasi saja belum cukup untuk mulai beli. Harga harus masih dekat area beli (bid), potensi untung ke resistance harus minimal 1,5× risiko ke stop, dan sahamnya cukup likuid. Bila salah satu gagal, "Siap cicil" diganti "pantau entry" dan alasannya ditulis.</p>
+<div class="f">Entry  = close terakhir
+Bid    = Support 20H    = close terendah 20 hari
+Target = Resistance 20H = close tertinggi 20 hari
+Stop   = Bid × 0,96
+Jarak  = (Entry ÷ Bid − 1) × 100%                 → lolos bila ≤ 5%
+R:R    = (Target − Entry) ÷ (Entry − Stop)        → lolos bila ≥ 1,5
+Value  = rata-rata value harian 20H (Rp miliar)    → lolos bila ≥ Rp10 M</div>
+<p><b>Efek:</b> gate gagal → vonis "Siap cicil" / "SIAP CICIL T1" diganti "pantau entry" / "PANTAU ENTRY" + akhiran <b>· GATE CICIL BELUM LOLOS</b>; AKSI menjadi <b>PANTAU ENTRY</b>. Di MM Detector, kesimpulan SIAP CICIL (T1) juga butuh gate lolos; bila gagal menjadi <b>PANTAU ENTRY (GATE CICIL BELUM LOLOS)</b>. Rincian bid/jarak/stop/target/R:R/value selalu ditampilkan di AKSI (tone acc) dan kesimpulan MM Detector. Gate dihitung dari 20 hari terakhir data, tidak ikut periode yang dipilih di MM Detector. Semua ambang ada di <code>scripts/thresholds.py</code> (<code>CICIL_*</code>).</p>
+<p><b>Contoh (data 23-10-2026):</b> MAPA close Rp585, bid Rp496 → jarak 17,9% dan R:R 0,60 → gagal. INDF close Rp6.750, bid Rp6.475 → jarak 4,2% lolos, tetapi R:R 0,47 → gagal.</p>
+<p><b>Cara pakai:</b> bila akumulasi kuat tapi gate gagal karena jarak/R:R, pasang antrean beli di sekitar bid alih-alih mengejar harga; bila gagal karena value, ukuran posisi harus kecil atau lewati saham itu.</p>
 </section>
 
 <!-- ======================================================= -->
@@ -422,7 +446,12 @@ Korelasi     = korelasi(kumulatif −net ritel, harga) × 10</div>
 <tr><td>Massive</td><td>≥ 40</td><td>≥ 30</td><td>±4</td></tr>
 </table>
 <div class="f">m      = (level BxS + level Pengendali − level Ritel) ÷ 3
-Result = 0 (Undetected) jika |m| &lt; 0,5; selain itu tanda(m) × min(4, ⌈|m|⌉)   → Acc (+) / Dist (−)</div>
+Result = 0 (Undetected) jika |m| &lt; 0,5; selain itu tanda(m) × min(4, ⌈|m|⌉)   → Acc (+) / Dist (−)
+Mixed  = level BxS × level Pengendali &lt; 0   (keduanya ≥ Small / |%| ≥ 5, tapi berlawanan arah)</div>
+<h3>Status Mixed/Konflik</h3>
+<p><b>Arti sederhana:</b> dua komponen utama bandarmologi saling bertentangan, misalnya top buyer/seller menunjukkan jualan bersih (BxS negatif) sementara Broker Pengendali justru akumulasi (positif). Karena Result adalah rata-rata, keduanya saling meniadakan dan Result bisa terlihat "Acc" atau "Undetected" padahal sinyalnya tidak searah.</p>
+<p><b>Aturan:</b> Mixed hanya bila level BxS dan level Pengendali sama-sama bukan Undetected (|%| ≥ 5) dan tandanya berbeda. Selisih kecil (mis. BxS −3,8% vs Pengendali +8,0%) <i>tidak</i> dihitung Mixed karena BxS masih Undetected. Result tetap dihitung dan ditampilkan apa adanya; Mixed adalah tanda tambahan.</p>
+<p><b>Efek:</b> vonis chart diberi akhiran <b>· MIXED/KONFLIK</b>, "Siap cicil" diganti "pantau" (tone tidak lagi hijau, kesimpulan SIAP CICIL tidak muncul); di MM Detector kesimpulan menjadi <b>PANTAU (MIXED/KONFLIK)</b> + baris Status; badge fase chart diberi "(Mixed)"; Live Watchlist dan Explorer menampilkan tanda Mixed/Konflik (Explorer punya filter khusus). <b>Cara pakai:</b> jangan cicil sampai BxS dan Pengendali searah lagi.</p>
 <h3>AI Score 0–100 &amp; AI Commentary</h3>
 <div class="f">cl(v, m) = batasi v/m ke rentang −1 … +1
 M        = [ cl(BxS%, 40) + cl(Pengendali%, 40) − cl(Ritel%, 30) ] ÷ 3
@@ -433,7 +462,7 @@ AI Score = round( 50 + 50 × (0,75 × M + 0,25 × T) )</div>
 <tr><td>≥ 70</td><td class="up">Akumulasi kuat</td></tr><tr><td>55 – 69</td><td class="up">Akumulasi</td></tr>
 <tr><td>46 – 54</td><td>Netral / wait and see</td></tr><tr><td>31 – 45</td><td class="dn">Distribusi</td></tr><tr><td>≤ 30</td><td class="dn">Distribusi kuat</td></tr>
 </table>
-<p><b>Kesimpulan MMD:</b> Result Acc dan AI Score ≥ 65 → <b>SIAP CICIL (T1)</b> · Result Dist atau AI Score ≤ 40 → <b>TUNGGU / HINDARI</b> · selain itu → <b>PANTAU</b>.</p>
+<p><b>Kesimpulan MMD:</b> Result Acc, AI Score ≥ 65, tidak Mixed, dan <a href="#gate">gate "Siap cicil"</a> lolos → <b>SIAP CICIL (T1)</b> (gate gagal → <b>PANTAU ENTRY</b>) · Result Dist atau AI Score ≤ 40 → <b>TUNGGU / HINDARI</b> · selain itu → <b>PANTAU</b>.</p>
 <p><b>AI Commentary</b> adalah aturan lokal (bukan LLM): membahas korelasi, result vs harga (divergensi), aksi ritel, pengendali, konsistensi mingguan, Big Player, dan likuiditas.</p>
 <h3>Fitur lain</h3>
 <table>
@@ -725,6 +754,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>NF (Rp M)</td><td><code>(ForeignBuy − ForeignSell) × Close ÷ 1e9</code></td><td>IDX</td></tr>
 <tr><td>NF5 / NF20 / NFN</td><td>Σ NF 5 / 20 / N hari terakhir</td><td>IDX</td></tr>
 <tr><td>Streak</td><td>Jumlah hari berturut-turut NF bertanda sama (± = beli/jual)</td><td>IDX</td></tr>
+<tr><td>Jarak Support 20H (AKSI)</td><td><code>(min Close 20H ÷ Close − 1) × 100</code>; band PBV tampil bila <code>harga band ≥ Close × 50%</code></td><td>IDX + Yahoo</td></tr>
 <tr><td>FP</td><td><code>(FB + FS) ÷ (2 × Volume) × 100</code></td><td>IDX</td></tr>
 <tr><td>FBS</td><td><code>FB ÷ (FB + FS) × 100</code></td><td>IDX</td></tr>
 <tr><td>NFR</td><td><code>(FB − FS) ÷ Volume × 100</code></td><td>IDX</td></tr>
@@ -736,12 +766,17 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>z NF</td><td><code>(NF hari ini − mean NF sebelumnya) ÷ std NF sebelumnya</code></td><td>IDX</td></tr>
 <tr><td>Ratio Acc</td><td>Σ NF periode ÷ Σ value periode × 100</td><td>IDX</td></tr>
 <tr><td>Foreign &amp; Co</td><td>Σ net broker kelompok FOREIGN ∪ PARTNER</td><td>Stockbit</td></tr>
+<tr><td>Konsentrasi Top-1 / Top-2</td><td><code>Σ k hari terbesar searah net kumulatif ÷ net kumulatif × 100</code> (k = 1, 2; bisa &gt; 100% bila hari lain berlawanan); kosong bila <code>|net| ÷ Σ|harian| &lt; 0,10</code>; terkonsentrasi bila Top-2 ≥ 50%</td><td>IDX / Stockbit</td></tr>
+<tr><td>Gap FF − F&amp;Co</td><td><code>Σ NF − Σ net Foreign &amp; Co</code> pada hari yang sama (hari tanpa data broker dilewati); berlawanan arah bila hasil kali keduanya &lt; 0</td><td>IDX + Stockbit</td></tr>
 <tr><td>Korban / XL / Semi Ritel</td><td>Σ net broker per kelompok di <code>brokers.json</code></td><td>Stockbit</td></tr>
 <tr><td>Buyer×Seller</td><td>avg<sub>N=3,5,10</sub>(ΣTopN buyer + ΣTopN seller) ÷ Σ net positif × 100</td><td>Stockbit</td></tr>
 <tr><td>Retail Action</td><td>Σ net MMD_RETAIL ÷ Σ net positif × 100 (dibaca terbalik)</td><td>Stockbit</td></tr>
 <tr><td>Broker Pengendali</td><td>Non-ritel di Top-3 harian ≥30% hari → Σ net ÷ Σ net positif</td><td>Stockbit</td></tr>
+<tr><td>Mixed/Konflik</td><td><code>level BxS × level Pengendali &lt; 0</code> (level dari ambang 5/20/30/40%); memblokir "Siap cicil"</td><td>Stockbit</td></tr>
+<tr><td>Gate "Siap cicil"</td><td>Bid = min close 20H, Stop = Bid × 0,96, Target = max close 20H; lolos bila <code>(close ÷ Bid − 1) ≤ 5%</code>, <code>(Target − close) ÷ (close − Stop) ≥ 1,5</code>, <code>avg value 20H ≥ Rp10 M</code></td><td>IDX</td></tr>
 <tr><td>Big Player (MMD)</td><td>1 broker non-ritel net ≥ 12% value harian dan ≥ 2× median</td><td>Stockbit</td></tr>
 <tr><td>Band valuasi</td><td>harga @ rata-rata 5Y, −1SD, −2SD untuk PBV &amp; PER</td><td>Yahoo</td></tr>
+<tr><td>Vs median sektor</td><td><code>(PER atau PBV saat ini ÷ median peer sektor − 1) × 100</code>; peer = cache Valuasi sektor Yahoo yang sama, tanpa emiten sendiri, <code>0 &lt; PER ≤ 100</code>, <code>0 &lt; PBV ≤ 20</code>, minimal 5 peer; ≤ −20% Diskon · ≥ +20% Premium · selain itu Setara</td><td>Yahoo (cache)</td></tr>
 <tr><td>Δ MC</td><td><code>(Close − base) × ListedShares</code></td><td>IDX</td></tr>
 <tr><td>Foreign Hidden</td><td>Asing total − asing ≥1%</td><td>KSEI</td></tr>
 <tr><td>Free Float (KSEI)</td><td>100 − Σ pemegang ≥5%</td><td>KSEI</td></tr>
@@ -891,6 +926,14 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-24</td><td>Logo atribusi TradingView di semua chart (IHSG Flow, Foreign Flow Chart, MM Detector, Live Watchlist) dikecilkan ke 40% dan disamarkan (opacity 15%, sedikit lebih jelas saat disorot) — berlaku di desktop dan HP.</td></tr>
 <tr><td>2026-10-24</td><td>IHSG Flow: universe <b>Saham Konglo</b> dan <b>Top 50 Likuid</b> kini tampil sebagai <b>candle</b> indeks proxy (bukan garis) — Open/High/Low = level kemarin × Σ Open/High/Low×Listed ÷ Σ Previous×Listed; high/low bersifat perkiraan.</td></tr>
 <tr><td>2026-10-25</td><td>IHSG Flow, Makro &amp; Intermarket: Emas kini tampil dalam <b>Rp/gram</b> (patokan yang lazim di Indonesia) = harga emas futures COMEX (USD/troy ons) × USD/IDR hari yang sama ÷ 31,1034768; Δ1H/Δ5H dihitung dari seri rupiah ini. Angka ini harga emas dunia sebelum spread/pajak ritel — sebanding dengan harga buyback Antam, lebih rendah dari harga jual Antam/UBS/Galeri 24.</td></tr>
+<tr><td>2026-10-25</td><td>VSA (Why &amp; How): label <b>Stopping Volume / Climax Absorption</b> dan <b>High-Volume Distribution / Capitulation</b> kini hanya muncul bila volume <b>hari terakhir ≥ 1,5× MA20</b> (sebelumnya cukup puncak 5H ≥ 1,8×, sehingga label bisa muncul walau volume hari ini di bawah rata-rata). Puncak 5H tetap ditampilkan sebagai info. Ambang VSA dipusatkan di <code>scripts/thresholds.py</code>.</td></tr>
+<tr><td>2026-10-25</td><td>Chart: metrik <b>Konsentrasi Flow</b> (porsi net kumulatif dari Top-1 &amp; Top-2 hari, untuk Foreign Flow IDX dan Foreign &amp; Co; Top-2 ≥ 50% = terkonsentrasi) dan <b>Gap FF IDX − Foreign &amp; Co</b> (tanda + bila berlawanan arah). Tampil di strip KPI (detail di tooltip) dan sebagai poin di Why &amp; How — keduanya membaca objek hasil yang sama; ikut rentang 50/100/200/All.</td></tr>
+<tr><td>2026-10-25</td><td>Bandarmologi: status <b>Mixed/Konflik</b> bila level Buyer×Seller dan Broker Pengendali sama-sama terdeteksi (|%| ≥ 5) tetapi berlawanan arah. Result tidak diubah; vonis chart diberi akhiran MIXED/KONFLIK dan "Siap cicil" diblokir (juga kesimpulan SIAP CICIL di MM Detector). Tanda tampil di narasi Why &amp; How, badge fase chart, MM Detector, Live Watchlist, dan Explorer (filter baru). Ambang level MMD dipusatkan di <code>scripts/thresholds.py</code> dan dikirim ke MM Detector.</td></tr>
+<tr><td>2026-10-25</td><td>Gate <b>"Siap cicil"</b>: vonis/aksi SIAP CICIL (chart Why &amp; How dan kesimpulan MM Detector) kini wajib lolos 3 syarat — jarak close ke bid (Support 20H) ≤ 5%, R:R ke Resistance 20H dengan stop = bid × 0,96 ≥ 1,5, dan rata-rata value harian 20H ≥ Rp10 M. Gagal → "pantau entry" + akhiran GATE CICIL BELUM LOLOS dan alasan yang gagal. Sebelumnya tone acc selalu memunculkan SIAP CICIL. Ambang di <code>scripts/thresholds.py</code> (<code>CICIL_*</code>).</td></tr>
+<tr><td>2026-10-25</td><td>Why &amp; How dirapikan agar membaca <b>satu objek hasil</b>: angka dan klasifikasi (zona valuasi, level ROE/DER/DY, tier HFP/MFP/LFP, pola mekanisme, peta broker, VSA) dihitung sekali, lalu narasi hanya menampilkannya. Strip KPI (FP 20H, FBS 5H, korelasi FF-harga, NF hari ini), Highlight (z-score, NF 20H, broker 5H), badge fase tanpa data broker, dan FP/FBS di MM Detector kini membaca objek yang sama — tidak ada lagi perhitungan ganda. Aturan dan angka tidak berubah; ambang narasi dipindah ke <code>scripts/thresholds.py</code>.</td></tr>
+<tr><td>2026-10-25</td><td>Why &amp; How · <b>Markup Accumulation</b> kini wajib <b>Foreign &amp; Co 5H &gt; 0</b> (selain NF5 &gt; 0 dan harga 5H ≥ −1%). Tanpa konfirmasi broker asing (Foreign &amp; Co 5H ≤ 0 atau data broker belum ada) pola jatuh ke <b>Campuran</b> dengan keterangan "belum terkonfirmasi broker asing". Contoh: INDF 23-10-2026 (NF5 +49,5 M, Foreign &amp; Co 5H −23,5 M) tidak lagi berlabel Markup. Ambang <code>MECH_MARKUP_FCO5_MIN</code> di <code>scripts/thresholds.py</code>.</td></tr>
+<tr><td>2026-10-25</td><td>Why &amp; How · <b>Pembanding valuasi vs median sektor</b>: PER &amp; PBV saat ini dibandingkan median peer satu sektor (Yahoo, dari cache Valuasi emiten lain; emiten sendiri, PER/PBV ≤ 0, PER &gt; 100x, PBV &gt; 20x dibuang; minimal 5 peer). Selisih ≤ −20% = <b>Diskon</b>, ≥ +20% = <b>Premium</b>, selain itu Setara. Tampil di poin Valuasi 5Y (WHY) dan tab Valuasi 5Y chart — keduanya membaca objek hasil yang sama. Contoh 23-10-2026: INDF PBV 0,77x vs median 1,28x (−40%, diskon), MAPA PER 8,6x vs 6,5x (+32%, premium) tapi PBV 1,64x vs 2,22x (−26%, diskon). Ambang <code>SECTOR_*</code> di <code>scripts/thresholds.py</code>.</td></tr>
+<tr><td>2026-10-25</td><td>Why &amp; How · <b>AKSI</b>: Support 20H kini ditulis dengan jaraknya dari close (mis. MAPA "Rp496 (−15,2% dari close Rp585)"). Band PBV tidak lagi ditempel di dalam kurung support seolah satu zona; ditulis terpisah sebagai "Valuasi: close di bawah/di atas PBV −1SD RpX". Band &lt; 50% close (mis. MAPA −2SD Rp166) disembunyikan. Ambang <code>VAL_BAND_MIN_PCT</code> di <code>scripts/thresholds.py</code>.</td></tr>
 </table>
 </section>
 
@@ -902,7 +945,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.1';
+const DOC_VERSION = '2026-10-25.9';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

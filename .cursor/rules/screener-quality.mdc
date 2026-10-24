@@ -1,0 +1,31 @@
+---
+description: Kualitas screener IDX (bandarmologi & foreign flow) — signal tidak menyesatkan, narasi konsisten dengan data, tervalidasi backtest
+globs: scripts/**
+alwaysApply: true
+---
+
+# Kualitas Screener
+
+## Konteks
+Tool screener saham IDX berbasis bandarmologi & foreign flow.
+Tujuan perbaikan: signal tidak menyesatkan, narasi konsisten dengan data, hasil tervalidasi backtest.
+
+## Aturan kerja
+- Sebelum ubah kode, temukan dulu modul yang menghitung: label bandarmologi, VSA, "Siap cicil", dan narasi Why & How. Tampilkan path file + fungsi, tunggu konfirmasi bila ada ambiguitas.
+- Semua ambang (threshold) jadi konstanta/config terpusat, bukan angka di dalam logika.
+- Narasi WAJIB digenerate dari objek hasil perhitungan yang sama dengan panel UI (single source of truth). Dilarang menghitung ulang di layer teks.
+- Tiap perubahan logika wajib ada unit test dengan data kasus nyata (lihat fixture MAPA & INDF 2026-10-23).
+- Kerjakan satu tugas per sesi, commit terpisah, jangan refactor di luar scope.
+
+## Contoh
+```python
+# ❌ BAD: angka ajaib di logika, narasi hitung ulang sendiri
+if foreign_net > 5e9 and vol_ratio > 1.8:
+    label = "Akumulasi"
+why = f"Asing beli {df.foreign_buy.sum() - df.foreign_sell.sum()}"
+
+# ✅ GOOD: ambang terpusat, narasi membaca objek hasil yang sama dengan UI
+if res.foreign_net > TH.FOREIGN_NET_MIN and res.vol_ratio > TH.VOL_RATIO_SPIKE:
+    res.label = "Akumulasi"
+why = render_why(res)  # res juga dipakai panel UI
+```

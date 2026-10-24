@@ -92,6 +92,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
           <select id="resF">
             <option value="acc">Semua Akumulasi</option><option value="4">Massive Acc</option><option value="3">Big Acc</option><option value="2">Normal Acc</option><option value="1">Small Acc</option>
             <option value="dist">Semua Distribusi</option><option value="-4">Massive Dist</option><option value="-3">Big Dist</option><option value="-2">Normal Dist</option><option value="-1">Small Dist</option>
+            <option value="mixed">Mixed/Konflik (B×S vs Pengendali berlawanan)</option>
             <option value="all">Semua (termasuk Undetected)</option>
           </select>
           <div class="desc">Result periode = rata-rata level Buyer × Seller, Broker Pengendali, dan Retail Action (dibalik).</div>
@@ -164,7 +165,7 @@ function spark(c){
 }
 function filtered(){
   let r=rows.slice();
-  if(mode==='normal'){const f=$('resF').value;r=r.filter(x=>f==='all'||(f==='acc'?x.lRes>0:f==='dist'?x.lRes<0:x.lRes===+f))}
+  if(mode==='normal'){const f=$('resF').value;r=r.filter(x=>f==='all'||(f==='mixed'?x.mixed:f==='acc'?x.lRes>0:f==='dist'?x.lRes<0:x.lRes===+f))}
   if(mode==='bigplayer'){const s=$('dir').value==='buy'?1:-1,mn=+$('minNet').value||0;r=r.filter(x=>x.bp*s>0&&Math.abs(x.bp)>=mn)}
   const def=mode==='bigplayer'?(a,b)=>($('dir').value==='buy'?b.bp-a.bp:a.bp-b.bp):(a,b)=>b.lRes-a.lRes||b.bxs-a.bxs;
   r.sort(sortK?(a,b)=>{const A=a[sortK],B=b[sortK];return (typeof A==='string'?A.localeCompare(B):A-B)*(asc?1:-1)}:def);
@@ -181,7 +182,7 @@ function draw(){
   $('body').innerHTML=r.map(x=>`<tr data-c="${x.code}"><td class="tk">${x.code}</td><td>${spark(x.spark)}</td>
     <td><b class="${cls(x.chg)}">${fmt(x.chg,2)}%</b><div class="mut" style="font-size:11px">${x.value.toLocaleString('id-ID',{maximumFractionDigits:2})} M</div></td>
     ${mode==='bigplayer'?`<td><b class="${cls(x.bp)}">${fmt(x.bp,2)} M</b><div class="mut" style="font-size:11px">${fmt(x.bpPct)}% value · ${(x.bpTop||[]).map(([c,v])=>c).join(', ')}</div></td>`:''}
-    <td>${badge(x.lRes)}</td></tr>`).join('');
+    <td>${badge(x.lRes)}${x.mixed?'<div class="mut" style="font-size:11px;margin-top:3px" title="Buyer×Seller dan Broker Pengendali berlawanan arah">Mixed/Konflik</div>':''}</td></tr>`).join('');
 }
 $('head').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k||k==='spark')return;asc=sortK===k?!asc:k==='code';sortK=k;draw()});
 $('body').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;localStorage.mmdLast=tr.dataset.c;

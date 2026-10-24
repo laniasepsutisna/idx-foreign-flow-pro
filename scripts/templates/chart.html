@@ -476,6 +476,9 @@ function renderWhyHow(){
       +`<table class="mono" style="font-size:11.5px">
         <tr><td>PER Saat Ini / Avg 5Y</td><td><b>${fn(F.per_now,1)}x</b> / ${fn(F.per_avg,1)}x</td></tr>
         <tr><td>PBV Saat Ini / Avg 5Y</td><td><b>${fn(F.pbv_now,2)}x</b> / ${fn(F.pbv_avg,2)}x</td></tr>
+        ${(()=>{const S=W&&W.sec;if(!S)return'';const L={disc:['Diskon','up'],par:['Setara',''],prem:['Premium','dn']};
+          const c=(k,nm,d)=>{const x=S[k];return x.lv?`<tr><td>${nm} vs Median Sektor (n=${x.n})</td><td>${fn(x.med,d)}x · <b class="${L[x.lv][1]}">${x.pct>0?'+':''}${fn(x.pct,0)}% ${L[x.lv][0]}</b></td></tr>`:''};
+          return c('per','PER',1)+c('pbv','PBV',2)})()}
         <tr><td>Harga @ PBV -1SD / -2SD</td><td><b>Rp${fn(F.px_pbv1,0)}</b> / <b class="up">Rp${fn(F.px_pbv2,0)}</b></td></tr>
         <tr><td>Harga @ PER -1SD / -2SD</td><td><b>Rp${fn(F.px_per1,0)}</b> / <b class="up">Rp${fn(F.px_per2,0)}</b></td></tr>
         <tr><td>ROE / DER</td><td><b>${fn(F.roe,1)}%</b> / <b>${fn(F.der,2)}x</b></td></tr>
@@ -490,14 +493,25 @@ function renderWhyHow(){
 }
 renderWhyHow();
 const I=D.info;
-function renderInfo(own,cf){
-  const h=`${W.i1-W.i0+1}H`;
+let infoArgs=[];
+function renderInfo(...a){
+  if(a.length)infoArgs=a; const [own,cf]=infoArgs, h=`${W.i1-W.i0+1}H`;
   $('info').innerHTML=[
     ['Partisipasi Asing 20H',I.fp.toFixed(1)+'%'],['Foreign Buy Share 5H',I.fbs.toFixed(1)+'%'],
     [`Δ Kepemilikan ${h} (proxy)`,fmt(own??I.own,2)+'% FF'],[`Korelasi FF-Harga ${h}`,(cf??I.corr_ff).toFixed(2)],
     ['NF Hari Ini',`<span class="${cls(I.nf_last)}">${fmtM(I.nf_last)}</span>`],
     ['Value',I.value.toLocaleString('id-ID',{maximumFractionDigits:1})+' M'],
-  ].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+    ...flowKpi(),
+  ].map(([a,b,t])=>`<div${t?` title="${t}"`:''}><small>${a}</small><b>${b}</b></div>`).join('');
+}
+function flowKpi(){
+  const F=D.why_how&&D.why_how.flow; if(!F)return [];
+  const x=F.ff, pc=v=>v===null?'—':Math.round(v)+'%';
+  const r=[[`Top1/Top2 Hari FF ${x.days}H`,`<span class="${x.concentrated?'dn':''}">${pc(x.top1)} / ${pc(x.top2)}</span>`,
+    `Porsi net Foreign Flow IDX kumulatif ${F.from} – ${F.to} dari 1 & 2 hari terbesar searah kumulatif`+(x.top_days.length?` (${x.top_days.join(', ')})`:'')]];
+  if(F.gap)r.push([`Gap FF − F&amp;Co ${F.gap.days}H`,`<span class="${F.gap.conflict?'dn':''}">${fmtM(F.gap.gap)}</span>`,
+    `FF IDX ${fmtM(F.gap.ff)} − Foreign & Co ${fmtM(F.gap.fco)} (${F.gap.from} – ${F.gap.to})${F.gap.conflict?' · berlawanan arah':''}`]);
+  return r;
 }
 renderInfo();
 const heat=Math.round(Math.max(0,Math.min(100,(I.fp-10)*2)));
@@ -570,7 +584,7 @@ const whyC={}, whyP={}; let whyN=null;
 function whyApply(j){
   if(j.fund)D.fund=j.fund;
   if(j.why_how)D.why_how=j.why_how;
-  renderWhyHow();
+  renderWhyHow(); renderInfo();
   if(j.phase){Object.assign(I,j.phase);renderHeat()}
   if(j.mmd)$('toMMD').href=`/mmd/${D.sym}?from=${j.mmd.from}&to=${j.mmd.to}`;
 }

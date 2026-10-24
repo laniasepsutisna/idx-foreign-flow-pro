@@ -177,7 +177,8 @@ function vMon(){if(!M)return'';const rs=M.rows;
 function spark(h){if(!h||h.length<2)return'<span class="mut">—</span>';const v=h.map(x=>x.fco),mn=Math.min(0,...v),mx=Math.max(0,...v),r=mx-mn||1,W=110,H=26;
   const pts=v.map((y,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(H-(y-mn)/r*H).toFixed(1)}`).join(' '),z=(H-(0-mn)/r*H).toFixed(1);
   return `<svg width="${W}" height="${H}" style="vertical-align:middle"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="${v[v.length-1]>=0?'var(--up)':'var(--dn)'}" stroke-width="1.6"/></svg>`}
-const mmdLab=m=>!m?'—':m.lRes>0?`<span class="up">Akumulasi ${LV[m.lRes]}</span>`:m.lRes<0?`<span class="dn">Distribusi ${LV[-m.lRes]}</span>`:'<span class="mut">Netral</span>';
+const mmdLab=m=>!m?'—':(m.lRes>0?`<span class="up">Akumulasi ${LV[m.lRes]}</span>`:m.lRes<0?`<span class="dn">Distribusi ${LV[-m.lRes]}</span>`:'<span class="mut">Netral</span>')
+  +(m.mixed?'<span class="badge sm" title="Buyer×Seller dan Broker Pengendali berlawanan arah — Result hasil saling meniadakan">Mixed/Konflik</span>':'');
 
 const NOI='title="Tidak ada rekaman intraday untuk saham ini pada tanggal data — S1/S2/Tren hanya dari poll Stockbit jam bursa"';
 function vFlow(){if(!F)return'';const pl=F.poll||{},noLive=F.rows.length&&F.rows.every(r=>!r.flow||r.flow.src==='eod');
