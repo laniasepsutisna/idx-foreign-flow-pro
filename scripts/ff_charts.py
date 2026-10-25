@@ -25,6 +25,7 @@ OUT = Path.home() / "Documents" / "ff-pro"
 BROKSUM = Path(os.environ.get("FF_PRO_BROKSUM") or ROOT.parent / "idx-bandarmologi" / "scripts")
 HOST = os.environ.get("FF_PRO_HOST", "127.0.0.1")
 AUTH = os.environ.get("FF_PRO_AUTH", "")
+USERS = os.environ.get("FF_PRO_USERS", "")
 
 
 SESSION_DAYS = 7
@@ -46,33 +47,70 @@ def _key() -> bytes:
                 CACHE.mkdir(parents=True, exist_ok=True)
                 f.write_text(secrets.token_hex(32))
             sec = f.read_text().strip()
-        _session_key.append(hashlib.sha256(f"{sec}|{AUTH}".encode()).digest())
+        _session_key.append(hashlib.sha256(f"{sec}|{AUTH}|{USERS}".encode()).digest())
     return _session_key[0]
 
 
-def _sign(exp: int) -> str:
+def accounts() -> dict[str, str]:
+    """FF_PRO_AUTH="user:pass" (akun utama) + FF_PRO_USERS="user2:pass2,user3:pass3" (akun tambahan, password tanpa koma)."""
+    out: dict[str, str] = {}
+    for item in [AUTH, *USERS.split(",")]:
+        u, _, p = item.strip().partition(":")
+        if u and p:
+            out.setdefault(u, p)
+    return out
+
+
+def _b64(s: str) -> str:
+    import base64
+    return base64.urlsafe_b64encode(s.encode()).decode().rstrip("=")
+
+
+def _unb64(s: str) -> str:
+    import base64
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4)).decode()
+
+
+def _sign(user: str, exp: int) -> str:
     import hashlib
     import hmac
-    return f"{exp}.{hmac.new(_key(), str(exp).encode(), hashlib.sha256).hexdigest()}"
+    return f"{_b64(user)}.{exp}.{hmac.new(_key(), f'{user}|{exp}'.encode(), hashlib.sha256).hexdigest()}"
 
 
-def _session_ok(h) -> bool:
+def _session_user(h) -> str | None:
     import hmac
     from http.cookies import CookieError, SimpleCookie
     try:
         c = SimpleCookie(h.headers.get("Cookie", "")).get("ffs")
     except CookieError:
-        return False
-    if not c:
-        return False
-    exp = c.value.partition(".")[0]
-    return exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(c.value, _sign(int(exp)))
+        return None
+    if not c or c.value.count(".") != 2:
+        return None
+    u, exp, _ = c.value.split(".")
+    try:
+        user = _unb64(u)
+    except ValueError:
+        return None
+    if not exp.isdigit() or int(exp) <= time.time() or user not in accounts():
+        return None
+    return user if hmac.compare_digest(c.value, _sign(user, int(exp))) else None
+
+
+def _session_ok(h) -> bool:
+    return _session_user(h) is not None
+
+
+def current_user(h) -> str | None:
+    """Username sesi; tanpa login (server lokal tanpa FF_PRO_AUTH/FF_PRO_USERS) semua data milik "local"."""
+    return _session_user(h) if accounts() else "local"
 
 
 def _cred_ok(user: str, pw: str) -> bool:
     import hmac
-    u, _, p = AUTH.partition(":")
-    return hmac.compare_digest(user.encode(), u.encode()) & hmac.compare_digest(pw.encode(), p.encode())
+    ok = False
+    for u, p in accounts().items():
+        ok |= hmac.compare_digest(user.encode(), u.encode()) & hmac.compare_digest(pw.encode(), p.encode())
+    return ok
 
 
 def _client_ip(h) -> str:
@@ -128,14 +166,14 @@ def _login_post(h) -> None:
         _fails.pop(ip, None)
     exp = int(now + SESSION_DAYS * 86400)
     secure = "; Secure" if h.headers.get("X-Forwarded-Proto") == "https" else ""
-    cookie = f"ffs={_sign(exp)}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{secure}"
-    print(f"[auth] login OK dari {ip}", flush=True)
+    cookie = f"ffs={_sign(f['username'], exp)}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{secure}"
+    print(f"[auth] login OK {f['username'][:32]!r} dari {ip}", flush=True)
     _reply(h, 303, headers=(("Location", nxt), ("Set-Cookie", cookie)))
 
 
 def gate(h) -> bool:
-    """Login berbasis sesi bila FF_PRO_AUTH="user:pass" diset. True = request sudah dijawab di sini."""
-    if not AUTH:
+    """Login berbasis sesi bila FF_PRO_AUTH / FF_PRO_USERS diset. True = request sudah dijawab di sini."""
+    if not accounts():
         return False
     from urllib.parse import parse_qs, quote
     path, _, qs = h.path.partition("?")
@@ -1330,6 +1368,16 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     ih.TICKERS = set(tickers)
     ih.context()
 
+    pf_lock, pfx = threading.Lock(), {}
+
+    def pf_ctx() -> dict:
+        with pf_lock:
+            if not pfx:
+                import portfolio as pf
+                pfx.update(pf=pf, store=pf.Store(CACHE / "portfolio.db"),
+                           mkt=pf.Market(df, lambda: ih.jkse(dates[-1])))
+        return pfx
+
     def ihsg_api(p):
         u = p.get("u", "ihsg")
         if u not in ih.UNIVERSES:
@@ -1577,6 +1625,22 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if not fn:
                     return self.send(400, json.dumps({"error": "op tidak valid"}), "application/json")
                 return self.send(200, json.dumps(fn(), default=float), "application/json")
+            if path == "portfolio":
+                return self.send(200, html_of("portfolio.html", {"tickers": tickers, "user": current_user(self),
+                                                                 "asof": dates[-1], "lot": TH.PF_LOT,
+                                                                 "fee": {"BUY": TH.PF_FEE_BUY, "SELL": TH.PF_FEE_SELL},
+                                                                 "xirr_min": TH.PF_XIRR_MIN_DAYS}))
+            if path == "pfapi":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                user = current_user(self)
+                if not user:
+                    return self.send(401, json.dumps({"error": "login diperlukan"}), "application/json")
+                if p.get("op") == "ticker" and p.get("sym", "").upper() not in tickers:
+                    return self.send(404, json.dumps({"error": "ticker tidak dikenal"}), "application/json")
+                c = pf_ctx()
+                return self.send(200, json.dumps(c["pf"].api_get(c["store"], user, p, c["mkt"]), default=float),
+                                 "application/json")
             if path == "docs":
                 return self.send(200, html_of("docs.html", {"asof": dates[-1], "n": len(tickers)}))
             if path == "mmd-explorer":
@@ -1593,10 +1657,42 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                       "Alamat yang Anda buka tidak tersedia atau sudah dipindah. Pilih halaman dari menu di kiri "
                       "atau daftar di bawah.")
 
+        def _pf_post(self):
+            from urllib.parse import urlparse
+            js = "application/json"
+            user = current_user(self)
+            org = self.headers.get("Origin")
+            if not user:
+                return self.send(401, json.dumps({"error": "login diperlukan"}), js)
+            if org and urlparse(org).netloc != self.headers.get("Host"):
+                return self.send(403, json.dumps({"error": "origin tidak diizinkan"}), js)
+            n = int(self.headers.get("Content-Length") or 0)
+            if not self.headers.get("Content-Type", "").startswith(js) or not 0 < n <= 8192:
+                return self.send(400, json.dumps({"error": "permintaan tidak valid"}), js)
+            try:
+                body = json.loads(self.rfile.read(n))
+                if not isinstance(body, dict):
+                    raise ValueError
+            except ValueError:
+                return self.send(400, json.dumps({"error": "JSON tidak valid"}), js)
+            c = pf_ctx()
+            today = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date().isoformat()
+            try:
+                res = c["pf"].api_post(c["store"], user, body, c["mkt"], today)
+            except LookupError as e:
+                return self.send(404, json.dumps({"error": str(e)}), js)
+            except ValueError as e:
+                return self.send(400, json.dumps({"error": str(e)}), js)
+            print(f"[serve] portfolio {body.get('op')} oleh {user[:32]!r}", flush=True)
+            return self.send(200, json.dumps(res), js)
+
         def do_POST(self):
             try:
-                if not gate(self):
-                    self.fail(404, "Halaman tidak ditemukan", "Alamat ini tidak menerima pengiriman data.")
+                if gate(self):
+                    return
+                if self.path.split("?")[0].strip("/") == "pfapi":
+                    return self._pf_post()
+                self.fail(404, "Halaman tidak ditemukan", "Alamat ini tidak menerima pengiriman data.")
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except Exception:  # noqa: BLE001

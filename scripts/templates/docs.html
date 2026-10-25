@@ -106,6 +106,8 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
   <a class="ri" id="navMMD" href="/mmd/BBRI" title="MM Detector Pro (Bandarmologi)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></a>
   <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
   <hr>
+  <a class="ri" href="/portfolio" title="Portofolio — Analisis Investor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></a>
+  <hr>
   <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   <a class="ri on" href="/docs" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
   <button class="ri more" title="Lainnya: Tema &amp; Dokumentasi" onclick="this.parentNode.classList.toggle('mo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
@@ -161,7 +163,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <!-- ======================================================= -->
 <section class="card" id="peta" data-t="Peta Menu">
 <h2>2. Peta Menu Aplikasi <span class="badge sm bL">AWAM</span></h2><div class="uline"></div>
-<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi dua kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham) lalu <b>Bedah Saham</b> (analisis per ticker), diikuti tombol utilitas. Di HP (layar ≤ 760px) rail tampil sebagai bilah ikon di bawah layar dengan urutan yang sama dari kiri, berisi 7 ikon halaman utama + tombol <b>Lainnya</b> (tiga titik) yang membuka Tema dan Dokumentasi di atas bilah; tombol Lainnya ikut tersorot biru lembut bila halaman aktif ada di dalamnya (logo, garis pemisah, dan tombol muat ulang data disembunyikan agar ringkas). Urutan dari atas:</p>
+<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi tiga kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham), <b>Bedah Saham</b> (analisis per ticker), lalu <b>Portofolio</b> (posisi milik Anda), diikuti tombol utilitas. Di HP (layar ≤ 760px) rail tampil sebagai bilah ikon di bawah layar dengan urutan yang sama dari kiri, berisi 8 ikon halaman utama + tombol <b>Lainnya</b> (tiga titik) yang membuka Tema dan Dokumentasi di atas bilah; tombol Lainnya ikut tersorot biru lembut bila halaman aktif ada di dalamnya (logo, garis pemisah, dan tombol muat ulang data disembunyikan agar ringkas). Urutan dari atas:</p>
 <h3>Kelompok 1 — Cari Ide</h3>
 <div class="g4">
   <div class="kpi"><a href="/"><i class="ic" data-i="ihsg"></i>IHSG Flow</a><span class="sub">Halaman utama <code>/</code> · ikon pertama</span><p>Kondisi pasar: candle IHSG + Foreign Flow &amp; Korban/XL/Semi Ritel agregat seluruh pasar, vonis aman/belum, dan Highlight Hari Ini.</p></div>
@@ -176,10 +178,14 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
   <div class="kpi"><a href="/own"><i class="ic" data-i="pie"></i>BEI 1 Persen</a><span class="sub"><code>/own</code></span><p>Kepemilikan saham KSEI: asing named/hidden, ritel, big player, konglomerasi, investor, orang terkaya.</p></div>
   <div class="kpi"><a href="/chart/BBRI"><i class="ic" data-i="chart"></i>Foreign Flow Chart</a><span class="sub"><code>/chart/{TICKER}</code> · dibuka dari ticker mana pun</span><p>Chart lilin + garis aliran asing &amp; kelompok broker + indikator + <i class="ic" data-i="bulb"></i>Why &amp; How.</p></div>
 </div>
+<h3>Kelompok 3 — Portofolio</h3>
+<div class="g4">
+  <div class="kpi"><a href="/portfolio"><i class="ic" data-i="briefcase"></i>Portofolio</a><span class="sub"><code>/portfolio</code> · per akun login</span><p>Buku transaksi BUY/SELL per investor: posisi, harga rata-rata, realized/unrealized P&amp;L, XIRR, dan kinerja vs IHSG. Lihat <a href="#portfolio">Portofolio</a>.</p></div>
+</div>
 <h3>Utilitas</h3>
 <div class="g4">
   <div class="kpi"><a href="/docs"><i class="ic" data-i="book"></i>Dokumentasi</a><span class="sub"><code>/docs</code> · ikon paling bawah rail</span><p>Halaman ini — referensi semua fitur, rumus, dan cara mengambil keputusan.</p></div>
-  <div class="kpi"><b><i class="ic" data-i="search"></i>Command Palette</b><span class="sub"><code>Ctrl+K</code> / <code>⌘K</code> / <code>/</code> · semua halaman (desktop)</span><p>Navigasi cepat ala command line terminal: ketik ticker lalu fungsi, Enter. <code>BBRI</code> atau <code>BBRI CH</code> = Foreign Flow Chart, <code>BBRI MMD</code> = MM Detector, <code>BBRI OWN</code> = kepemilikan KSEI; nama halaman <code>IHSG</code>, <code>WL</code>, <code>EXP</code>, <code>MMDX</code>, <code>KONGLO</code>, <code>OWN</code>, <code>DOCS</code>. Ketik sebagian ticker (mis. <code>BB</code>) untuk saran; kotak kosong menampilkan 6 ticker terakhir. <code>↑</code> <code>↓</code> pilih, <code>Esc</code> tutup. Tombol <code>/</code> tidak aktif saat kursor di kolom isian.</p></div>
+  <div class="kpi"><b><i class="ic" data-i="search"></i>Command Palette</b><span class="sub"><code>Ctrl+K</code> / <code>⌘K</code> / <code>/</code> · semua halaman (desktop)</span><p>Navigasi cepat ala command line terminal: ketik ticker lalu fungsi, Enter. <code>BBRI</code> atau <code>BBRI CH</code> = Foreign Flow Chart, <code>BBRI MMD</code> = MM Detector, <code>BBRI OWN</code> = kepemilikan KSEI; nama halaman <code>IHSG</code>, <code>WL</code>, <code>EXP</code>, <code>MMDX</code>, <code>KONGLO</code>, <code>OWN</code>, <code>PF</code> (Portofolio), <code>DOCS</code>. Ketik sebagian ticker (mis. <code>BB</code>) untuk saran; kotak kosong menampilkan 6 ticker terakhir. <code>↑</code> <code>↓</code> pilih, <code>Esc</code> tutup. Tombol <code>/</code> tidak aktif saat kursor di kolom isian.</p></div>
   <div class="kpi"><b><i class="ic" data-i="refresh"></i>Update KSEI/IDX otomatis</b><span class="sub">job latar, tanpa tombol</span><p>Server memuat data kepemilikan KSEI saat start, lalu tiap 30 menit (jadwal sama dengan antrean broker latar Stockbit) mengecek apakah bulan baru sudah rilis — bila ya dimuat ulang penuh, bila tidak hanya daftar pemegang ≥5% harian yang diperbarui. <i class="ic" data-i="sun"></i>= ganti tema Dark/Light.</p></div>
 </div>
 </section>
@@ -726,8 +732,46 @@ Harga Yahoo tertunda — <b>selalu konfirmasi harga di aplikasi sekuritas</b> se
 </section>
 
 <!-- ======================================================= -->
+<section class="card" id="portfolio" data-t="Portofolio">
+<h2>15. <i class="ic" data-i="briefcase"></i>Portofolio — Analisis Investor <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<p><b>Fungsi:</b> menjawab <i>"berapa sebenarnya untung/rugi saya, dan apakah pilihan saham saya lebih baik dari IHSG?"</i>. Halaman <code>/portfolio</code> adalah buku transaksi: Anda mencatat setiap BUY/SELL (boleh beli berulang di tanggal berbeda), lalu posisi, harga rata-rata, P&amp;L, dan kinerja dihitung otomatis dari catatan itu. Tidak ada angka yang diketik ulang — hapus satu transaksi, semua angka ikut dihitung ulang.</p>
+<div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
+Seperti buku kas: tiap belanja (BUY) dan penjualan (SELL) dicatat dengan tanggal, harga, dan jumlah lot. Aplikasi lalu menghitung "modal saya berapa, sekarang nilainya berapa, dan yang sudah benar-benar untung/rugi (sudah dijual) berapa".</div>
+<h3 id="pf-akun">Akun &amp; privasi</h3>
+<p>Setiap login punya buku transaksinya sendiri; data hanya terlihat oleh akun tersebut (difilter di server berdasarkan sesi, bukan dari browser). Di dalam satu akun Anda boleh mencatat beberapa <b>nama investor</b> (mis. Anda dan pasangan), lalu memfilternya dengan pilihan di kanan atas. Akun dibuat lewat env server: <code>FF_PRO_AUTH="user:pass"</code> (akun utama) dan <code>FF_PRO_USERS="user2:pass2,user3:pass3"</code> (akun tambahan; password tanpa koma). Tanpa keduanya (server lokal) semua data milik akun <code>local</code>. Data disimpan di <code>data/portfolio.db</code> (SQLite) dan tidak pernah disimpan service worker di perangkat.</p>
+<h3 id="pf-tab">Tab</h3>
+<table>
+<tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
+<tr><td>Ringkasan</td><td>KPI (Nilai Pasar, Modal Posisi Terbuka, Unrealized, Realized, Total P&amp;L, XIRR, TWR vs IHSG), kurva <b>Kinerja Portofolio vs IHSG</b> (basis 100), tabel Posisi Terbuka (lot, Avg, BEP, close, nilai pasar, unrealized, realized, bobot, XIRR per posisi) dan Posisi Ditutup.</td></tr>
+<tr><td>Transaksi</td><td>Form <b>Catat Transaksi</b> (investor, kode, tanggal, harga per lembar, lot, fee opsional, catatan) dengan pratinjau nilai &amp; lot yang sedang dimiliki, lalu Riwayat Transaksi (terbaru di atas) dengan realized per SELL, lot &amp; avg setelah transaksi, dan tombol hapus.</td></tr>
+<tr><td>Detail Saham</td><td>Candle harga sejak 20 hari bursa sebelum transaksi pertama, penanda <b class="up">B</b>/<b class="dn">S</b> (lot@harga), garis <b>harga rata-rata</b> bertangga (putus saat posisi habis; tidak digambar bila beberapa investor digabung), posisi, dan riwayat saham itu. Link ke Foreign Flow Chart &amp; MM Detector.</td></tr>
+</table>
+<h3 id="pf-rumus">Rumus &amp; aturan</h3>
+<div class="f">Lembar       = lot × 100
+Fee          = isian Anda (Rp), atau otomatis 0,15% × nilai (BUY) / 0,25% × nilai (SELL, termasuk PPh final 0,1%)
+Avg          = Σ (harga × lembar) beli ÷ lembar dimiliki          (metode average; SELL tidak mengubah Avg sisa lot)
+BEP          = (Σ nilai beli + Σ fee beli) ÷ lembar dimiliki        (harga impas sebelum fee jual)
+Realized     = nilai jual − fee jual − BEP × lembar dijual
+Unrealized   = lembar × close EOD terakhir − modal (termasuk fee beli; belum dikurangi fee jual)
+Total P&amp;L    = Unrealized + Realized;  % = Total P&amp;L ÷ Σ (nilai beli + fee beli)
+XIRR         = r yang membuat Σ CF ÷ (1 + r)^(hari sejak CF pertama ÷ 365) = 0
+               CF: BUY = −(nilai + fee), SELL = +(nilai − fee), nilai pasar hari ini = +; tampil bila rentang ≥ 30 hari
+TWR          = Π r_hari;  r_hari = (V_hari − CF_hari) ÷ V_kemarin   (CF = beli − jual hari itu)
+               hari masuk pertama / masuk lagi setelah habis: r_hari = V_hari ÷ CF_hari
+IHSG         = close ^JKSE hari ini ÷ close ^JKSE hari pertama kurva × 100</div>
+<ul>
+  <li>Transaksi di tanggal yang sama diproses <b>BUY dulu</b>, lalu urutan input.</li>
+  <li><b>SELL tidak boleh melebihi</b> lot yang dimiliki investor itu pada tanggal tersebut; menghapus BUY yang membuat SELL sesudahnya tidak sah juga ditolak.</li>
+  <li>Validasi: kode harus ada di data IDX, tanggal 2000-01-01 s/d hari ini (WIB), harga &gt; 0 dan ≤ Rp1.000.000, lot bilangan bulat 1–10.000.000, fee 0–10% nilai transaksi, maksimal 5.000 transaksi per akun.</li>
+  <li>Harga memakai <b>close EOD IDX</b> terakhir (bukan live). Kurva dimulai dari tanggal transaksi pertama atau awal data harga server (mana yang lebih akhir); transaksi sebelum itu digabung ke hari pertama.</li>
+  <li>Belum menghitung aksi korporasi (dividen, stock split, right issue) — catat manual sebagai transaksi bila perlu.</li>
+</ul>
+<p><b>Cara memakai untuk keputusan:</b> lihat <b>TWR vs IHSG</b> — bila TWR di bawah IHSG dalam beberapa bulan, pilihan saham Anda kalah dari sekadar membeli indeks. <b>XIRR</b> menunjukkan hasil uang Anda yang sebenarnya (ikut terpengaruh kapan Anda menambah dana). Di Posisi Terbuka, perhatikan <b>bobot</b> (konsentrasi) dan posisi dengan unrealized merah dalam: buka Detail Saham lalu cek MM Detector / Foreign Flow — bila bandar &amp; asing distribusi, rencana averaging down patut ditunda.</p>
+</section>
+
+<!-- ======================================================= -->
 <section class="card" id="cli" data-t="CLI & Screener Skor">
-<h2>15. CLI, Fase &amp; Skor Screener <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<h2>16. CLI, Fase &amp; Skor Screener <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
 <h3>Fase foreign flow (<code>analyze</code> / <code>screen</code>)</h3>
 <table>
 <tr><th>Fase</th><th>Syarat (urutan dicek dari atas)</th></tr>
@@ -760,7 +804,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 
 <!-- ======================================================= -->
 <section class="card" id="rumus" data-t="Referensi Rumus">
-<h2>16. Referensi Rumus Lengkap <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<h2>17. Referensi Rumus Lengkap <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
 <table>
 <tr><th style="width:200px">Metrik</th><th>Rumus</th><th>Sumber</th></tr>
 <tr><td>NF (Rp M)</td><td><code>(ForeignBuy − ForeignSell) × Close ÷ 1e9</code></td><td>IDX</td></tr>
@@ -809,12 +853,15 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>IHSG live (proxy)</td><td><code>level kemarin × Σ Last×Listed ÷ Σ Prev×Listed</code> saham universe yang ada quote live; poin penggerak live = <code>(Last − Prev) × Listed ÷ Σ Prev×Listed × level live</code></td><td>Yahoo 5m</td></tr>
 <tr><td>Vonis IHSG Flow</td><td>FF 5H vs Korban+XL 5H: −/+ BELUM AMAN · +/− AKUMULASI · +/+ RAMAI · −/− LIKUIDITAS KELUAR; mereda = outflow hari ini ≥ 70% lebih kecil dari puncak 5H</td><td>IDX + Stockbit</td></tr>
 <tr><td>Lot Pre-Market</td><td><code>min(modal × risiko% × size ÷ ((close − stop)×100), modal × 25% ÷ (close×100))</code></td><td>—</td></tr>
+<tr><td>Harga rata-rata (Portofolio)</td><td>Avg = <code>Σ (harga × lembar) beli ÷ lembar dimiliki</code>; BEP = <code>(Σ nilai beli + Σ fee beli) ÷ lembar</code>; jual mengurangi modal secara proporsional (avg sisa lot tetap). Fee kosong = 0,15% beli / 0,25% jual — lihat <a href="#pf-rumus">rincian</a></td><td>Buku transaksi</td></tr>
+<tr><td>Realized / Unrealized (Portofolio)</td><td>Realized = <code>nilai jual − fee jual − BEP × lembar dijual</code>; Unrealized = <code>lembar × close EOD − modal (termasuk fee beli)</code></td><td>Buku transaksi + IDX</td></tr>
+<tr><td>XIRR / TWR (Portofolio)</td><td>XIRR: <code>r</code> yang membuat <code>Σ CF ÷ (1+r)^(hari/365) = 0</code> (beli −, jual +, nilai pasar hari ini +), tampil bila rentang ≥ 30 hari. TWR: <code>Π (V_hari − CF_hari) ÷ V_kemarin</code>; hari masuk pertama <code>V ÷ CF</code></td><td>Buku transaksi + IDX + Yahoo ^JKSE</td></tr>
 </table>
 </section>
 
 <!-- ======================================================= -->
 <section class="card" id="keputusan" data-t="Kerangka Keputusan">
-<h2>17. Kerangka Pengambilan Keputusan <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<h2>18. Kerangka Pengambilan Keputusan <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
 <p>Gunakan urutan <b>4 lapis</b> ini. Semakin banyak lapis yang searah, semakin tinggi keyakinan.</p>
 <table>
 <tr><th>#</th><th>Lapis</th><th>Lihat di</th><th class="up">Positif bila…</th><th class="dn">Negatif bila…</th></tr>
@@ -855,7 +902,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 
 <!-- ======================================================= -->
 <section class="card" id="batasan" data-t="Batasan & Troubleshooting">
-<h2>18. Batasan Data &amp; Troubleshooting <span class="badge sm bF">MENENGAH</span></h2><div class="uline"></div>
+<h2>19. Batasan Data &amp; Troubleshooting <span class="badge sm bF">MENENGAH</span></h2><div class="uline"></div>
 <h3>Batasan</h3>
 <ul>
   <li>Kode broker ≠ identitas investor; satu broker melayani banyak nasabah.</li>
@@ -884,7 +931,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 
 <!-- ======================================================= -->
 <section class="card" id="changelog" data-t="Riwayat Perubahan">
-<h2>19. Riwayat Perubahan Dokumentasi</h2><div class="uline"></div>
+<h2>20. Riwayat Perubahan Dokumentasi</h2><div class="uline"></div>
 <p class="sub">Setiap fitur baru atau perubahan rumus <b>wajib</b> dicatat di sini dan di bagian terkait di atas.</p>
 <table id="clog">
 <tr><th style="width:110px">Tanggal</th><th>Perubahan</th></tr>
@@ -978,6 +1025,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Chart (mobile): sama dengan IHSG Flow — skala kanan semua panel dipersempit (minimum 38 px, huruf 9 px) dan angka skala tanpa desimal (harga, Daily Foreign Flow, value; osilator tetap berdesimal agar MACD saham murah terbaca), sehingga area chart lebih lebar; tampilan desktop tidak berubah.</td></tr>
 <tr><td>2026-10-25</td><td>IHSG Flow · Heatmap Net Foreign: keterangan di bawah kotak diringkas jadi satu kalimat ("Hijau = asing net beli, merah = net jual … ketuk kotak untuk rincian"); rumus angka &amp; warna lengkap pindah ke tooltip. Rumus dan ambang tidak berubah.</td></tr>
 <tr><td>2026-10-25</td><td>Backfill broker summary Stockbit 5 tahun: skrip baru <code>scripts/backfill_broker.py</code> untuk 100 saham paling likuid, disimpan sebagai arsip tahunan <code>data/broker/&lt;KODE&gt;/&lt;YYYY&gt;.json</code> yang otomatis dibaca chart/MMD/IHSG Flow; berhenti selama jam Live; refresh token Stockbit dikunci antar-proses; env <code>FF_PRO_BROKER_BF=on</code> menjalankannya otomatis di server. Ambang <code>BROKER_BF_*</code> di <code>thresholds.py</code>. Lihat <a href="#data">Sumber Data &amp; Jadwal</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Halaman baru <b>Portofolio</b> (<code>/portfolio</code>, ikon koper di rail semua halaman sebagai kelompok ketiga, palette <code>PF</code>): buku transaksi BUY/SELL per nama investor (beli berulang), posisi metode harga rata-rata (Avg &amp; BEP), realized/unrealized P&amp;L setelah fee (default 0,15% beli / 0,25% jual), XIRR (rentang ≥ 30 hari), kurva TWR vs IHSG, detail saham dengan penanda transaksi &amp; garis harga rata-rata. Login kini mendukung banyak akun (<code>FF_PRO_USERS</code>, di samping <code>FF_PRO_AUTH</code>); sesi membawa username dan data portofolio terpisah per akun (sesi lama perlu login ulang sekali). Ambang <code>PF_*</code> di <code>thresholds.py</code>. Lihat <a href="#portfolio">Portofolio</a>.</td></tr>
 </table>
 </section>
 
@@ -989,7 +1037,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.40';
+const DOC_VERSION = '2026-10-25.41';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
@@ -1008,6 +1056,7 @@ const IC = {
   refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   ihsg:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/><path d="M8 6v2M8 16v2"/><rect x="6.5" y="8" width="3" height="8" rx=".5"/>',
+  briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
   sunrise:'<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/>',
 };
 document.querySelectorAll('i.ic').forEach(e=>e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[e.dataset.i]||''}</svg>`);
@@ -1025,7 +1074,7 @@ $('toc').innerHTML = secs.map(s=>{
   const t=h.textContent.replace(/\s+/g,' ').trim();
   return `<a href="#${s.id}" data-s="${s.id}" title="${t}">${t}</a>${subs}`}).join('');
 const GROUPS=[['Panduan',['mulai','peta','glosarium','data']],['Foreign Flow',['explorer','chart','whyhow']],['Bandarmologi',['mmd','mmdx']],
-  ['Kepemilikan & Konglo',['own','konglo']],['Rumus',['cli','rumus']],['Keputusan',['ihsg','premarket','live','keputusan']],['Batasan & Riwayat',['batasan','changelog']]];
+  ['Kepemilikan & Konglo',['own','konglo']],['Rumus',['cli','rumus']],['Keputusan',['ihsg','premarket','live','keputusan']],['Portofolio',['portfolio']],['Batasan & Riwayat',['batasan','changelog']]];
 $('nav').innerHTML=GROUPS.map(([n,ids])=>`<a href="#${ids[0]}" data-g="${ids.join(' ')}">${n}</a>`).join('');
 const links=[...document.querySelectorAll('#toc a')], tabs=[...document.querySelectorAll('#nav a')], M=$('main');
 function setActive(id){

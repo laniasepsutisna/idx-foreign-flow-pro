@@ -72,3 +72,13 @@ BROKER_BF_LIQ_DAYS = 250     # hari bursa terakhir untuk ranking likuiditas (rat
 BROKER_BF_PAUSE_S = 1.0      # detik jeda antar request Stockbit
 BROKER_BF_FLUSH = 50         # hari per tulis arsip (progres aman bila proses terhenti)
 BROKER_BF_WAIT_S = 300       # detik tunggu saat jam Live (kuota Stockbit dipakai server) atau token kosong
+
+# --- Portofolio (portfolio.py; buku transaksi per akun → posisi metode harga rata-rata) ---
+PF_LOT = 100                 # lembar per lot
+PF_FEE_BUY = 0.0015          # fee beli (fraksi nilai transaksi) bila kolom fee dikosongkan
+PF_FEE_SELL = 0.0025         # fee jual termasuk PPh final 0,1% bila kolom fee dikosongkan
+PF_XIRR_MIN_DAYS = 30        # hari; XIRR (disetahunkan) hanya ditampilkan bila rentang arus kas ≥ ini
+PF_MAX_TX = 5000             # transaksi maksimum per akun
+PF_PRICE_MAX = 1_000_000     # Rp per lembar, batas atas validasi harga
+PF_LOTS_MAX = 10_000_000     # lot per transaksi, batas atas validasi
+PF_MIN_DATE = "2000-01-01"   # tanggal transaksi paling awal yang diterima

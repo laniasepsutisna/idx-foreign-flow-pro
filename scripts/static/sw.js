@@ -1,7 +1,7 @@
-const VER = 'ffpro-v8';
+const VER = 'ffpro-v9';
 const PAGES = ['/', '/watchlist', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
 const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/spa.js', '/palette.js'];
-const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx)/;
+const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx|portfolio|pfapi)/;
 const SLOW_MS = 6000;
 
 const OFFLINE = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

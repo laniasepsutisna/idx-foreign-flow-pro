@@ -11,6 +11,7 @@
     ['MMDX', '/mmd-explorer', 'Explorer Bandarmologi'],
     ['KONGLO', '/konglo', 'Konglo Screener'],
     ['OWN', '/own', 'BEI 1 Persen — kepemilikan'],
+    ['PF', '/portfolio', 'Portofolio — analisis investor'],
     ['DOCS', '/docs', 'Dokumentasi'],
   ];
   const FN = [
