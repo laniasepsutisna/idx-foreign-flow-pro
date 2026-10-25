@@ -506,13 +506,14 @@ function vTbl(S){const rows=S.ds.map((d,i)=>({d,i})).reverse(),c=R.candles?Objec
   ${rows.map(({d,i})=>{const j=S.i0+i,p=c[ds[j-1]],x=c[d],ch=p&&x?(x/p-1)*100:null,f=k=>{const v=S.ser[k][i];return `<td class="${cl(v)}">${v==null?'—':sg(v,1)}</td>`};
     return `<tr><td class="l">${esc(d)}</td><td>${nf(x,2)}</td><td class="${cl(ch)}">${sg(ch,2,'%')}</td>${f('FF')}${f('FOREIGN_CO')}${f('KORBAN')}${f('BATALION_XL')}${f('SEMI_RITEL')}<td class="mut">${S.cov[i]==null?'—':nf(S.cov[i],0)+'%'}</td></tr>`}).join('')}</tbody></table></div></div>`}
 
+const MOB=matchMedia('(max-width:760px)').matches,PXF=MOB?{type:'price',precision:0,minMove:1}:undefined;
 function mk(el,showTime){const dark=!document.body.classList.contains('light'),g=dark?'#161920':'#f0f1f4',ln=dark?'#252a33':'#e2e5ea';
-  const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:dark?'#0b0c10':'#ffffff'},textColor:dark?'#8a93a3':'#4b5563',fontSize:11},
-    grid:{vertLines:{color:g},horzLines:{color:g}},rightPriceScale:{borderColor:ln,minimumWidth:66},timeScale:{borderColor:ln,rightOffset:3,visible:!!showTime},crosshair:{mode:0}});
+  const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:dark?'#0b0c10':'#ffffff'},textColor:dark?'#8a93a3':'#4b5563',fontSize:MOB?9:11},
+    grid:{vertLines:{color:g},horzLines:{color:g}},rightPriceScale:{borderColor:ln,minimumWidth:MOB?38:66},timeScale:{borderColor:ln,rightOffset:3,visible:!!showTime},crosshair:{mode:0}});
   charts.push(c);return c}
 function draw(S){if(cv==='5m'&&has5())return draw5();const set=new Set(S.ds),m=mk($('cMain')),dark=!document.body.classList.contains('light'),upC=dark?'#e5e7eb':'#111827';
-  let px;if(R.candles){px=m.addCandlestickSeries({priceScaleId:'right',upColor:'rgba(0,0,0,0)',borderUpColor:upC,wickUpColor:upC,downColor:'#ef4444',borderDownColor:'#ef4444',wickDownColor:'#ef4444'});px.setData(R.candles.filter(x=>set.has(x.time)))}
-  else{px=m.addLineSeries({color:upC,lineWidth:2,priceLineVisible:false});px.setData(R.line.filter(x=>set.has(x.time)))}
+  let px;if(R.candles){px=m.addCandlestickSeries({priceScaleId:'right',...(PXF&&{priceFormat:PXF}),upColor:'rgba(0,0,0,0)',borderUpColor:upC,wickUpColor:upC,downColor:'#ef4444',borderDownColor:'#ef4444',wickDownColor:'#ef4444'});px.setData(R.candles.filter(x=>set.has(x.time)))}
+  else{px=m.addLineSeries({color:upC,lineWidth:2,priceLineVisible:false,...(PXF&&{priceFormat:PXF})});px.setData(R.line.filter(x=>set.has(x.time)))}
   m.priceScale('right').applyOptions({scaleMargins:{top:.06,bottom:.07}});
   const src=R.candles?R.candles.map(x=>[x.time,x.close]):R.line.map(x=>[x.time,x.value]),ma={};let sm=0;
   src.forEach(([t,v],i)=>{sm+=v;if(i>=MA_N)sm-=src[i-MA_N][1];if(i>=MA_N-1)ma[t]=sm/MA_N});

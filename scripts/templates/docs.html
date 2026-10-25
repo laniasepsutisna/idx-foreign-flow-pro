@@ -973,6 +973,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Riwayat data 5 tahun: candle IHSG (<code>^JKSE</code>) diunduh penuh 5 tahun sekali lalu diperbarui 1 bulan terakhir, dan skrip baru <code>scripts/backfill_idx.py</code> mengisi Ringkasan Saham IDX harian sampai 5 tahun ke belakang (bisa dilanjutkan bila terputus). Ambang <code>HIST_*</code> / <code>JKSE_PERIOD_TOP</code> di <code>thresholds.py</code>. Lihat <a href="#data">Sumber Data &amp; Jadwal</a>.</td></tr>
 <tr><td>2026-10-25</td><td>IHSG Flow: rentang baru <b>1T / 3T / 5T</b> (universe IHSG). Candle ^JKSE dan Foreign Flow agregat sebelum 120 hari terakhir diambil dari arsip 5 tahun (<code>/ihsghist</code>, rumus Foreign Flow sama); garis broker hanya pada hari yang punya data Stockbit. Lihat <a href="#ihsg">IHSG Flow</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Stock Explorer (mobile): baris filter dirapikan — kotak cari + filter syariah di baris pertama, deskripsi preset satu baris (ketuk untuk melihat lengkap) + jumlah saham di baris kedua, legenda titik disembunyikan; ikon syariah &amp; titik status tetap sejajar di samping ticker.</td></tr>
+<tr><td>2026-10-25</td><td>IHSG Flow (mobile): skala harga di kanan chart dipersempit (66 → 38 px, huruf 9 px) dan harga IHSG tanpa desimal, sehingga area chart lebih lebar; tampilan desktop tidak berubah.</td></tr>
 </table>
 </section>
 
@@ -984,7 +985,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.36';
+const DOC_VERSION = '2026-10-25.37';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
