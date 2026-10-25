@@ -99,8 +99,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
 <nav class="rail" id="rail">
   <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="ri" href="/" title="IHSG Flow — Kondisi Pasar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/><path d="M8 6v2M8 16v2"/><rect x="6.5" y="8" width="3" height="8" rx=".5"/></svg></a>
-  <a class="ri" href="/pre-market-watchlist" title="Pre-Market Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg></a>
-  <a class="ri" href="/live" title="Live Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
+  <a class="ri" href="/watchlist" title="Watchlist — Rencana Pre-Market &amp; Live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M7 14h2l1.5-3 3 6 1.5-3h2"/></svg></a>
   <a class="ri" href="/stock-explorer" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
   <a class="ri" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
   <hr>
@@ -147,7 +146,7 @@ Bayangkan pasar seperti pasar ikan. Pembeli grosir (asing/institusi) membeli dal
 <h3>Pasang sebagai aplikasi (PWA), navigasi cepat (SPA) &amp; mode offline</h3>
 <p>Aplikasi ini adalah <b>Progressive Web App</b>: bisa dipasang ke home screen ponsel atau desktop tanpa App Store/Play Store, dan halaman yang sudah pernah dibuka tetap bisa dilihat saat koneksi putus.</p>
 <ul>
-  <li><b>Android / Chrome / Edge desktop:</b> buka situs (via HTTPS) → menu browser → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>. Tekan lama ikon untuk pintasan Pre-Market, Live Watchlist, Explorer, MM Detector.</li>
+  <li><b>Android / Chrome / Edge desktop:</b> buka situs (via HTTPS) → menu browser → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>. Tekan lama ikon untuk pintasan Watchlist, Explorer, MM Detector.</li>
   <li><b>iPhone / iPad (Safari):</b> tombol Bagikan → <b>Tambah ke Layar Utama</b>.</li>
   <li><b>Layar penuh:</b> aplikasi terpasang berjalan <b>fullscreen</b> — bilah status &amp; tombol navigasi HP disembunyikan (geser dari tepi atas/bawah untuk memunculkannya sebentar), jadi menu bawah aplikasi tidak lagi bertumpuk dengan navigasi HP. Area kamera/notch diisi warna latar, sedangkan isi halaman diberi jarak aman (<code>safe-area-inset</code>) agar tidak tertutup kamera. iPhone tidak mendukung fullscreen: tampil standalone dengan status bar transparan + jarak aman yang sama. Bila aplikasi sudah terpasang sebelumnya, hapus lalu pasang ulang agar mode layar penuh aktif.</li>
   <li><b>Offline:</b> setiap halaman &amp; data API diambil dari jaringan lebih dulu lalu disimpan di perangkat. Bila jaringan gagal atau error server (≥500), atau belum menjawab dalam <b>6 detik</b> padahal salinan ada, yang tampil adalah <b>salinan terakhir</b>. Halaman utama (Pre-Market, Live, Explorer, Explorer Bandarmologi, Konglo, BEI 1 Persen, Docs) disimpan otomatis saat aplikasi pertama dipasang; halaman saham (Chart/MM Detector) tersimpan setelah dibuka sekali. Saat offline muncul label oranye <b>Offline · data cache</b> di pojok kanan bawah — angka di layar adalah data terakhir, bukan real-time.</li>
@@ -166,8 +165,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <h3>Kelompok 1 — Cari Ide</h3>
 <div class="g4">
   <div class="kpi"><a href="/"><i class="ic" data-i="ihsg"></i>IHSG Flow</a><span class="sub">Halaman utama <code>/</code> · ikon pertama</span><p>Kondisi pasar: candle IHSG + Foreign Flow &amp; Korban/XL/Semi Ritel agregat seluruh pasar, vonis aman/belum, dan Highlight Hari Ini.</p></div>
-  <div class="kpi"><a href="/pre-market-watchlist"><i class="ic" data-i="sunrise"></i>Pre-Market Watchlist</a><span class="sub"><code>/pre-market-watchlist</code> · ikon kedua</span><p>Rutinitas harian: kandidat akumulasi untuk sesi besok — skor 0–100, grade A/B/C, zona entry, stop, target, lot, dan checklist IEP pagi.</p></div>
-  <div class="kpi"><a href="/live"><i class="ic" data-i="activity"></i>Live Watchlist</a><span class="sub"><code>/live</code> · ikon ketiga</span><p>Saat market buka: posisi harga watchlist terhadap rencana Pre-Market, flow asing/bandar per saham hari ini, dan alert. Kondisi pasar intraday (IHSG, mode, breadth, heatmap, movers) ada di IHSG Flow.</p></div>
+  <div class="kpi"><a href="/watchlist"><i class="ic" data-i="sunrise"></i>Watchlist</a><span class="sub"><code>/watchlist</code> · ikon kedua</span><p>Satu halaman dari rencana sampai eksekusi: tab Rencana (kandidat akumulasi untuk sesi besok — skor, grade, zona entry, stop, target, lot) → Checklist Pagi (IEP) → Monitor (harga berjalan vs rencana) → Intraday Flow → Alert. Kondisi pasar intraday ada di IHSG Flow.</p></div>
   <div class="kpi"><a href="/stock-explorer"><i class="ic" data-i="trend"></i>Stock Explorer</a><span class="sub">Halaman <code>/stock-explorer</code></span><p>Screener harian seluruh saham IDX berdasarkan aliran dana asing. Klik ticker → Foreign Flow Chart.</p></div>
   <div class="kpi"><a href="/mmd-explorer"><i class="ic" data-i="search"></i>Explorer Bandarmologi</a><span class="sub"><code>/mmd-explorer</code></span><p>Screener bandarmologi lintas saham (Normal / Advanced / Big Player). <i>Saat ini disembunyikan dari rail — buka langsung lewat URL.</i></p></div>
   <div class="kpi"><a href="/konglo"><i class="ic" data-i="building"></i>Konglo Screener</a><span class="sub"><code>/konglo</code></span><p>Rekap harian grup konglomerasi: rotasi grup, sympathy play, risiko ARA/ARB, fundamental grup.</p></div>
@@ -611,9 +609,11 @@ Foreign Flow selalu lengkap (data IDX semua saham). Broker Stockbit sering terti
 </section>
 
 <!-- ======================================================= -->
-<section class="card" id="premarket" data-t="Pre-Market Watchlist">
-<h2>13. <i class="ic" data-i="sunrise"></i>Pre-Market Watchlist <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
-<p><b>Fungsi:</b> menjawab <i>"saham apa yang layak dikoleksi besok pagi, di harga berapa, dan kapan batal?"</i>. Data foreign flow dan broker baru lengkap ±17:00 WIB, jadi watchlist <b>disusun malam hari</b> dan pagi hari (08:45–09:00) tinggal <b>divalidasi dengan IEP</b> (harga pre-opening).</p>
+<section class="card" id="watchlist" data-t="Watchlist — Rencana">
+<h2>13. <i class="ic" data-i="sunrise"></i>Watchlist — Rencana (Pre-Market) <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<span id="premarket"></span>
+<p><b>Satu halaman, satu alur:</b> <code>/watchlist</code> menggabungkan Pre-Market Watchlist dan Live Watchlist. Tab disusun urut waktu: <b>Rencana</b> (malam) → <b>Checklist Pagi</b> (08:45–09:00) → <b>Monitor</b>, <b>Intraday Flow</b>, <b>Alert</b> (saat market buka) · <b>Tersaring</b> (corong gugur). Monitor membaca rencana yang sama (zona, stop, target, grade) dari Rencana EOD terbaru; bila tab Rencana sedang menampilkan tanggal lain, Monitor memberi peringatan. Modal &amp; Risiko diisi sekali di Rencana dan dipakai juga untuk lot di Monitor. Data live diperbarui tiap 30 detik saat tab Monitor/Flow/Alert dibuka atau saat jam bursa (supaya alert tetap jalan di tab mana pun); data Rencana dimuat sekali. URL lama <code>/pre-market-watchlist</code>, <code>/premarket</code>, dan <code>/live</code> (termasuk <code>#pagi</code>, <code>#flow</code>, dst.) dialihkan otomatis.</p>
+<p><b>Fungsi tab Rencana:</b> menjawab <i>"saham apa yang layak dikoleksi besok pagi, di harga berapa, dan kapan batal?"</i>. Data foreign flow dan broker baru lengkap ±17:00 WIB, jadi watchlist <b>disusun malam hari</b> dan pagi hari (08:45–09:00) tinggal <b>divalidasi dengan IEP</b> (harga pre-opening).</p>
 <div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
 Halaman ini menyaring ratusan saham menjadi beberapa kandidat di mana <b>asing sedang mengumpulkan barang</b>, <b>bandar tidak membuang ke ritel</b>, <b>harganya masih wajar/murah</b>, dan <b>belum lari jauh</b>. Tiap kandidat langsung diberi rencana: zona beli, batas rugi (stop), target, dan jumlah lot.</div>
 <h3 id="pm-alur">Alur keputusan (corong)</h3>
@@ -661,9 +661,9 @@ Broker hanya dari <b>cache</b> (tidak memanggil Stockbit massal); buka chart sah
 </section>
 
 <!-- ======================================================= -->
-<section class="card" id="live" data-t="Live Watchlist">
-<h2>14. <i class="ic" data-i="activity"></i>Live Watchlist — Eksekusi Intraday <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
-<p><b>Fungsi:</b> menjawab <i>"selama market buka, pasar sedang ke mana, rencana Pre-Market saya sudah di posisi apa, dan uang asing/bandar hari ini masuk atau keluar?"</i>. Halaman ini melanjutkan Pre-Market Watchlist: rencana (zona entry, stop, target) disusun malam hari, lalu di sini dipantau otomatis dengan harga berjalan.</p>
+<section class="card" id="live" data-t="Watchlist — Live">
+<h2>14. <i class="ic" data-i="activity"></i>Watchlist — Eksekusi Intraday (Live) <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
+<p><b>Fungsi:</b> menjawab <i>"selama market buka, rencana saya sudah di posisi apa, dan uang asing/bandar hari ini masuk atau keluar?"</i>. Tab Monitor, Intraday Flow, dan Alert di halaman <code>/watchlist</code> melanjutkan tab Rencana: rencana (zona entry, stop, target) disusun malam hari, lalu dipantau otomatis dengan harga berjalan.</p>
 <div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
 Pre-Market = menyusun daftar belanja semalam. Live Watchlist = <b>berdiri di pasar</b> (suasana pasar — IHSG &amp; berapa saham naik/turun — dilihat di IHSG Flow): melihat apakah harga incaran sudah masuk zona beli atau malah jebol batas rugi, dan apakah pembeli grosir (asing &amp; partner) <b>hari ini</b> sedang memborong atau melepas.</div>
 <h3 id="live-data">Sumber &amp; kecepatan data</h3>
@@ -679,9 +679,9 @@ Pre-Market = menyusun daftar belanja semalam. Live Watchlist = <b>berdiri di pas
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
 <tr><td>Kondisi Pasar ↗</td><td>Tab Pulse lama dipindah ke <a href="#ihsg">IHSG Flow</a> (<code>/</code>; <code>/live#pulse</code> otomatis dialihkan): <b>mode intraday</b> (badge di banner vonis), IHSG live + chart <b>Intraday 5m</b>, breadth, flow broker intraday, <b>heatmap grup Konglo</b> (rata-rata Δ% anggota + pace value; klik → Konglo Screener tab Rotasi), Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume. Mode intraday tetap menentukan lot di Watchlist Monitor.</td></tr>
-<tr><td>Watchlist Monitor</td><td>Per saham: close kemarin, last, Δ%, bar posisi (merah = di bawah stop, hijau = stop→target, garis = last), zona/stop/target dari Pre-Market, lot (ikut mode intraday), Vol×, Pace, vonis flow hari ini, dan <b>aksi</b>.</td></tr>
+<tr><td>Monitor</td><td>Per saham: close kemarin, last, Δ%, bar posisi (merah = di bawah stop, hijau = stop→target, garis = last), zona/stop/target dari Pre-Market, lot (ikut mode intraday), Vol×, Pace, vonis flow hari ini, dan <b>aksi</b>.</td></tr>
 <tr><td>Intraday Flow</td><td>Per saham: jam update, Foreign&amp;Co, Korban+XL, vonis, MMD hari ini (Result level), F&amp;Co sesi 1 vs sesi 2, tren F&amp;Co (sparkline per update, ditutup titik EOD bila sudah ada), top 3 broker beli/jual, badge <i>asing masuk/keluar</i>. Kolom Update: jam update (live), <b>EOD + intraday</b> (total/vonis/MMD dari broker EOD, S1 &amp; tren dari poll intraday), atau <b>EOD final</b> (tidak ada rekaman intraday → S1/S2/Tren "—"; arahkan kursor ke "—" untuk penjelasan). Banner kuning muncul bila poller bermasalah (token Stockbit tidak tersedia, ≥3× kosong berturut-turut, atau error poll) beserta waktu sukses terakhir, atau bila seluruh baris hanya punya data EOD.</td></tr>
-<tr><td>Alert</td><td>Pilih aturan, aktifkan notifikasi browser &amp; bunyi; log alert hari ini. Alert hanya dicek saat halaman Live terbuka dan data berstatus LIVE; tiap saham × aturan cukup sekali per hari.</td></tr>
+<tr><td>Alert</td><td>Pilih aturan, aktifkan notifikasi browser &amp; bunyi; log alert hari ini. Alert dicek selama halaman Watchlist terbuka (tab apa pun, data diperbarui tiap 30 detik saat jam bursa) dan data berstatus LIVE; tiap saham × aturan cukup sekali per hari.</td></tr>
 </table>
 <h3 id="live-rumus">Rumus &amp; ambang</h3>
 <div class="f">Δ%          = (last − close EOD sebelumnya) ÷ close EOD sebelumnya × 100
@@ -934,6 +934,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Why &amp; How · <b>Markup Accumulation</b> kini wajib <b>Foreign &amp; Co 5H &gt; 0</b> (selain NF5 &gt; 0 dan harga 5H ≥ −1%). Tanpa konfirmasi broker asing (Foreign &amp; Co 5H ≤ 0 atau data broker belum ada) pola jatuh ke <b>Campuran</b> dengan keterangan "belum terkonfirmasi broker asing". Contoh: INDF 23-10-2026 (NF5 +49,5 M, Foreign &amp; Co 5H −23,5 M) tidak lagi berlabel Markup. Ambang <code>MECH_MARKUP_FCO5_MIN</code> di <code>scripts/thresholds.py</code>.</td></tr>
 <tr><td>2026-10-25</td><td>Why &amp; How · <b>Pembanding valuasi vs median sektor</b>: PER &amp; PBV saat ini dibandingkan median peer satu sektor (Yahoo, dari cache Valuasi emiten lain; emiten sendiri, PER/PBV ≤ 0, PER &gt; 100x, PBV &gt; 20x dibuang; minimal 5 peer). Selisih ≤ −20% = <b>Diskon</b>, ≥ +20% = <b>Premium</b>, selain itu Setara. Tampil di poin Valuasi 5Y (WHY) dan tab Valuasi 5Y chart — keduanya membaca objek hasil yang sama. Contoh 23-10-2026: INDF PBV 0,77x vs median 1,28x (−40%, diskon), MAPA PER 8,6x vs 6,5x (+32%, premium) tapi PBV 1,64x vs 2,22x (−26%, diskon). Ambang <code>SECTOR_*</code> di <code>scripts/thresholds.py</code>.</td></tr>
 <tr><td>2026-10-25</td><td>Why &amp; How · <b>AKSI</b>: Support 20H kini ditulis dengan jaraknya dari close (mis. MAPA "Rp496 (−15,2% dari close Rp585)"). Band PBV tidak lagi ditempel di dalam kurung support seolah satu zona; ditulis terpisah sebagai "Valuasi: close di bawah/di atas PBV −1SD RpX". Band &lt; 50% close (mis. MAPA −2SD Rp166) disembunyikan. Ambang <code>VAL_BAND_MIN_PCT</code> di <code>scripts/thresholds.py</code>.</td></tr>
+<tr><td>2026-10-25</td><td>Pre-Market Watchlist dan Live Watchlist <b>digabung</b> menjadi satu halaman <b>Watchlist</b> (<code>/watchlist</code>) dengan tab urut waktu: Rencana → Checklist Pagi → Monitor → Intraday Flow → Alert · Tersaring. Monitor memakai rencana yang sama dengan tab Rencana; Modal/Risiko diisi sekali untuk kedua lot; alert tetap jalan di tab mana pun selama jam bursa. <code>/pre-market-watchlist</code>, <code>/premarket</code>, <code>/live</code> dialihkan (hash tab lama ikut). Rail di semua halaman: dua ikon menjadi satu ikon Watchlist; shortcut PWA &amp; halaman error ikut diarahkan.</td></tr>
 </table>
 </section>
 
@@ -945,7 +946,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.9';
+const DOC_VERSION = '2026-10-25.10';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

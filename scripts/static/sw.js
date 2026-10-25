@@ -1,5 +1,5 @@
-const VER = 'ffpro-v6';
-const PAGES = ['/', '/pre-market-watchlist', '/live', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
+const VER = 'ffpro-v7';
+const PAGES = ['/', '/watchlist', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
 const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/spa.js'];
 const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx)/;
 const SLOW_MS = 6000;

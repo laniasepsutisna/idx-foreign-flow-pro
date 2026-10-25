@@ -18,8 +18,7 @@
     {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Pre-Market", "url": "/pre-market-watchlist", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Live Watchlist", "url": "/live", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Watchlist", "url": "/watchlist", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
     {"name": "Explorer", "url": "/stock-explorer", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
     {"name": "MM Detector", "url": "/mmd/BBRI", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]}
   ]

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Live Watchlist</title>
+<title>Watchlist</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0b0c10;--panel:#14161c;--panel2:#0f1115;--line:#252a33;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#f97316;--blue:#2563eb;--in:#0f1115;
@@ -25,6 +25,7 @@ h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
 .nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
 .nav a{color:var(--mut);padding:7px 11px;text-decoration:none;font-weight:600;letter-spacing:.04em;border-bottom:2px solid transparent;text-transform:uppercase;font-size:11px;white-space:nowrap}
 .nav a.on{color:var(--txt);border-color:var(--acc)}.nav a:hover{color:var(--txt)}
+.nav .sep{width:1px;background:var(--line);margin:6px 4px}
 .srch{position:relative;margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .srch label{color:var(--mut);font-size:11px;display:flex;align-items:center;gap:5px}
 input,select{background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 8px;font:inherit;color-scheme:dark}
@@ -32,6 +33,9 @@ body.light input,body.light select{color-scheme:light}
 input.n{width:74px;text-align:right}input.w{width:120px;text-align:right}
 .btn{background:var(--in);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
 .btn:hover{border-color:var(--blue)}.btn svg{width:14px;height:14px}
+.flt{display:contents}.ftog,.ts{display:none}
+.ftog{width:34px;height:34px;place-items:center;background:var(--in);border:1px solid var(--line);border-radius:5px;color:var(--mut);cursor:pointer;padding:0}.ftog svg{width:16px;height:16px}
+.srch.open .ftog{background:var(--blue);border-color:var(--blue);color:#fff}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
 h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
 h3 small{text-transform:none;letter-spacing:0;font-weight:400}
@@ -68,19 +72,24 @@ body.light .warn{background:#fffbeb;color:#92400e}
 .prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px auto;width:260px}.prog i{display:block;height:100%;width:40%;background:var(--acc);animation:pg 1.2s infinite ease-in-out}
 @keyframes pg{0%{margin-left:-40%}100%{margin-left:100%}}
 .lnk{color:var(--c-fn);text-decoration:none;font-size:12px}.lnk:hover{text-decoration:underline}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex;min-width:110px}.bar i{display:block;height:100%}
+/* rencana */
+.gh td{cursor:pointer}.gh.open td{background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
+.sub2 td{background:var(--panel2);font-size:12px;white-space:normal;text-align:left}
+.why{list-style:none;margin:4px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:4px 18px}
+.why li{display:flex;gap:6px;align-items:flex-start}.why svg{width:14px;height:14px;flex:none;margin-top:2px}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.act{font-weight:700}
 /* live */
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
 .dot.on{background:var(--up);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pl 1.6s infinite}.dot.off{background:var(--mut)}
 @keyframes pl{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
-#ihsg{height:240px;margin-top:8px}
 .pos{position:relative;height:8px;border-radius:4px;min-width:130px;background:linear-gradient(90deg,color-mix(in srgb,var(--dn) 45%,transparent) 0,color-mix(in srgb,var(--dn) 45%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--s),color-mix(in srgb,var(--up) 40%,transparent) var(--e),var(--line) var(--e))}
 .pos i{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--txt);transform:translateX(-1px)}
-.act{font-weight:700}.pin{background:none;border:0;color:var(--mut);cursor:pointer;padding:0 4px;vertical-align:-2px}.pin.on{color:var(--acc)}.pin svg{width:13px;height:13px}
+.pin{background:none;border:0;color:var(--mut);cursor:pointer;padding:0 4px;vertical-align:-2px}.pin.on{color:var(--acc)}.pin svg{width:13px;height:13px}
 .log li{padding:5px 0;border-bottom:1px solid var(--line);list-style:none;display:flex;gap:10px}.log{margin:8px 0 0;padding:0}
 .opt{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.opt label{display:flex;gap:6px;align-items:center;font-size:12px}
 .rail .more{display:none}
-#tv-attr-logo,a[href*="tradingview.com"]{transform:scale(.4);transform-origin:left bottom;opacity:.15;transition:opacity .2s}#tv-attr-logo:hover,a[href*="tradingview.com"]:hover{opacity:.5}
 @media(max-width:760px){
 body{height:100dvh}
 .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
@@ -88,9 +97,13 @@ body{height:100dvh}
 main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
 .srch{margin-left:0;width:100%}.title{font-size:22px}.card{padding:12px}
 .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi .v{font-size:20px}
-.grid2{grid-template-columns:minmax(0,1fr)}
-.srch{gap:0;flex-wrap:nowrap;align-items:stretch}#pinIn{flex:1;min-width:0;width:auto!important;border-radius:5px 0 0 5px;padding:8px 10px}
-
+.why{grid-template-columns:1fr}
+h1{font-size:18px;white-space:nowrap}.tl,#meta .dsk{display:none}.ts{display:inline}#meta b{color:var(--txt)}
+.srch{flex-wrap:nowrap;gap:6px}.ftog{display:grid;flex:none}#date{flex:1;min-width:0}
+.flt{display:none}.srch.open{flex-wrap:wrap}.srch.open .flt{display:grid;order:9;flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.flt label{justify-content:space-between}.flt input{flex:1;min-width:0;width:auto}
+.srch.lv .pm,.srch.pl .lvc{display:none!important}
+.srch.lv{gap:0;align-items:stretch}#pinIn{flex:1;min-width:0;width:auto!important;border-radius:5px 0 0 5px;padding:8px 10px}
 #pinBtn{border-radius:0 5px 5px 0;margin-left:-1px;padding:8px 14px;background:var(--blue);border-color:var(--blue);color:#fff}
 }
 </style>
@@ -99,8 +112,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
 <nav class="rail">
   <a class="logo" href="/" title="Foreign Flow Explorer"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="ri" href="/" title="IHSG Flow — Kondisi Pasar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/><path d="M8 6v2M8 16v2"/><rect x="6.5" y="8" width="3" height="8" rx=".5"/></svg></a>
-  <a class="ri" href="/pre-market-watchlist" title="Pre-Market Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7"/><path d="m4.2 10.2 1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4"/><path d="M23 22H1"/><path d="m8 6 4-4 4 4"/></svg></a>
-  <a class="ri on" href="/live" title="Live Watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></a>
+  <a class="ri on" href="/watchlist" title="Watchlist — Rencana Pre-Market &amp; Live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M7 14h2l1.5-3 3 6 1.5-3h2"/></svg></a>
   <a class="ri" href="/stock-explorer" title="Foreign Flow Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/><path d="M6 20v-2M12 20v-4M18 20v-6"/></svg></a>
   <a class="ri" href="/konglo" title="Konglo Screener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4l9 4v13"/><path d="M13 10h3M13 14h3M13 18h3"/></svg></a>
   <hr>
@@ -108,25 +120,35 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
   <a class="ri" href="/own" title="BEI 1 Persen — Kepemilikan Saham"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></a>
   <hr>
   <button class="ri box" id="theme" title="Dark / Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-  <a class="ri" href="/docs#live" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
+  <a class="ri" href="/docs#watchlist" style="margin-top:auto" title="Dokumentasi Sistem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg></a>
   <button class="ri more" title="Lainnya: Tema &amp; Dokumentasi" onclick="this.parentNode.classList.toggle('mo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
 </nav>
 <main>
   <div class="top">
-    <div><h1>LIVE WATCHLIST <span class="pro">SAAT MARKET BUKA</span></h1>
-      <div class="sub" id="meta">Eksekusi watchlist intraday — harga Yahoo 5 menit (delay ±10–15 menit) + flow broker hari ini Stockbit</div></div>
-    <div class="srch">
-      <input id="pinIn" list="tkl" placeholder="Pin kode saham" style="width:110px;text-transform:uppercase">
-      <button class="btn" id="pinBtn" title="Pin saham ke watchlist live (maks 12, pin didahulukan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>Pin</button>
+    <div><h1>WATCHLIST <span class="pro"><span class="tl">RENCANA → EKSEKUSI</span><span class="ts">PRA-BUKA → LIVE</span></span></h1>
+      <div class="sub" id="meta">Rencana disusun malam dari EOD (foreign flow + broker + valuasi + timing), lalu dipantau saat market buka dengan harga berjalan &amp; flow broker hari ini</div></div>
+    <div class="srch pl" id="srch">
+      <button class="ftog pm" id="ftog" title="Filter universe &amp; modal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+      <div class="flt pm">
+      <label title="Rata-rata nilai transaksi 20 hari minimum (Rp miliar)">Value ≥ <input class="n" id="minv" type="number" min="1" step="1"> M</label>
+      <label title="Rata-rata partisipasi asing 20 hari minimum">FP ≥ <input class="n" id="minf" type="number" min="0" max="100" step="1"> %</label>
+      <label title="Modal untuk hitung lot (dipakai juga di Monitor)">Modal Rp <input class="w" id="modal" type="number" min="0" step="1000000"></label>
+      <label title="Risiko maksimal per saham bila kena stop (% modal)">Risiko <input class="n" id="risk" type="number" min="0.1" max="5" step="0.1"> %</label>
+      </div>
+      <div class="seg pm" id="ver" title="Filter status broker"><button data-v="all">Semua</button><button data-v="ok"><span class="tl">Broker terverifikasi</span><span class="ts">Terverifikasi</span></button></div>
+      <select class="pm" id="date" title="Tanggal data rencana (EOD)"></select>
+      <input class="lvc" id="pinIn" list="tkl" placeholder="Pin kode saham" style="width:110px;text-transform:uppercase">
+      <button class="btn lvc" id="pinBtn" title="Pin saham ke watchlist live (maks 12, pin didahulukan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>Pin</button>
       <datalist id="tkl"></datalist>
     </div>
   </div>
   <div class="nav" id="nav">
-    <a href="/" title="IHSG live, mode intraday, breadth, heatmap grup & movers kini di halaman utama">Kondisi Pasar ↗</a><a data-t="mon" href="#mon">Watchlist Monitor</a><a data-t="flow" href="#flow">Intraday Flow</a><a data-t="alert" href="#alert">Alert</a><a href="/docs#live">Cara Kerja</a>
+    <a data-t="wl" href="#wl">Rencana</a><a data-t="pagi" href="#pagi">Checklist Pagi</a><a data-t="mon" href="#mon">Monitor</a><a data-t="flow" href="#flow">Intraday Flow</a><a data-t="alert" href="#alert">Alert</a><span class="sep"></span><a data-t="gate" href="#gate">Tersaring</a><a href="/" title="IHSG live, mode intraday, breadth, heatmap grup &amp; movers ada di halaman utama">Kondisi Pasar ↗</a><a href="/docs#watchlist">Cara Kerja</a>
   </div>
   <div id="warn"></div>
+  <div id="cards"></div>
   <div id="view"><div class="card empty"><div class="prog"><i></i></div>Memuat…</div></div>
-  <div class="note">Harga, IHSG, dan breadth dari Yahoo Finance (bar 5 menit, tertunda ±10–15 menit). Flow broker dari Stockbit hari berjalan (live, belum final sampai 16:15 dan tidak disimpan ke cache harian). Watchlist = pin Anda + Pre-Market grade A/B, maks 12 saham. Bukan rekomendasi beli/jual.</div>
+  <div class="note" id="foot"></div>
 </main>
 <script>
 const D = /*__DATA__*/null;
@@ -137,40 +159,114 @@ const sg=(v,d=2,suf='')=>v==null||isNaN(v)?'—':(v>0?'+':'')+nf(v,d)+suf;
 const cl=v=>v>0?'up':v<0?'dn':'mut';
 const rp=(v,sign)=>{if(v==null)return'—';const a=Math.abs(v),p=sign&&v>0?'+':v<0?'-':'';return a>=1000?`${p}Rp ${nf(a/1000,2)} T`:`${p}Rp ${nf(a,1)} M`};
 const SV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
-const IC={gauge:`${SV}><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>`,flow:`${SV}><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>`,
-  idx:`${SV}><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg>`,clock:`${SV}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+const IC={ok:`${SV} style="color:var(--up)"><path d="M20 6 9 17l-5-5"/></svg>`,no:`${SV} style="color:var(--dn)"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+  na:`${SV} style="color:var(--mut)"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>`,
+  gauge:`${SV}><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>`,flow:`${SV}><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>`,
+  idx:`${SV}><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg>`,fire:`${SV}><path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 4-5 7a7 7 0 0 0 7 7z"/></svg>`,
   pin:`${SV}><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>`,
   bell:`${SV}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`};
-const MB={'RISK-ON':'bB','HATI-HATI':'bF','RISK-OFF':'bS'},BV={AKUMULASI:'bB',RAMAI:'bF',PANIK:'bS',DISTRIBUSI:'bS'},GB={A:'bB',B:'bL'};
+const GB={A:'bB',B:'bL',C:''},MB={'RISK-ON':'bB','HATI-HATI':'bF','RISK-OFF':'bS'},BV={AKUMULASI:'bB',RAMAI:'bF',PANIK:'bS',DISTRIBUSI:'bS'};
+const BD={'Deep Value':'bB','Murah':'bL','Premium':'bS'};
+const PC={flow:'#3b82f6',broker:'#22c55e',val:'#8b5cf6',timing:'#f97316'},PM={flow:40,broker:25,val:15,timing:20};
 const LV=['Undetected','Small','Normal','Big','Massive'];
 const ACT={BATAL:['dn','BATAL — tembus stop'],TARGET:['up','TARGET KENA — amankan profit'],KEJAR:['','JANGAN KEJAR — tunggu pullback'],
   ENTRY:['up','ENTRY — di zona'],ENTRY_B:['up','ENTRY bertahap — di bawah zona'],ANTRE:['','ANTRE di zona'],NA:['mut','tanpa rencana']};
 const RULES={zone:'Harga masuk zona entry',stop:'Harga tembus stop',tgt:'Target tercapai',spike:'Lonjakan volume 5m ≥ 3×',flip:'Foreign&Co balik arah'};
+const TABS=['wl','pagi','mon','flow','alert','gate'],LT=['mon','flow','alert'];
+const FOOT={pl:'Rencana dari data EOD IDX (±17:00 WIB) — susun malam hari, validasi pagi 08:45–09:00 dengan IEP (harga pre-opening). Broker dari cache Stockbit 10 hari terakhir (minimal 5 hari). Bukan rekomendasi beli/jual.',
+  lv:'Harga dari Yahoo Finance (bar 5 menit, tertunda ±10–15 menit). Flow broker dari Stockbit hari berjalan (belum final sampai 16:15). Watchlist live = pin Anda + Rencana grade A/B, maks 12 saham. Bukan rekomendasi beli/jual.'};
 const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>`;
 if(location.hash==='#pulse')location.replace('/');
-let tab=location.hash.slice(1)||localStorage.liveTab||'mon',P=null,M=null,F=null;
+const from=new URLSearchParams(location.search).get('from');
+let tab=location.hash.slice(1)||(from==='live'?'mon':from==='pm'?'wl':localStorage.wlTab)||'wl';
+if(from)history.replaceState(null,'','/watchlist'+location.hash);
+let R=null,P=null,M=null,F=null,ver=localStorage.pmVer||'all',open=new Set(),wPm='',wLv='';
+const S={minv:+(localStorage.pmMinv||20),minf:+(localStorage.pmMinf||20),modal:+(localStorage.pmModal||100000000),risk:+(localStorage.pmRisk||1)};
 const AO=Object.assign({zone:1,stop:1,tgt:1,spike:1,flip:1,sound:1},JSON.parse(localStorage.liveAlert||'{}'));
+const rows=()=>R.rows.filter(r=>ver==='all'||r.broker);
+function lots(p,size){if(!p||size==null)return null;const per=p.e_hi-p.stop;if(!(per>0)||!S.modal)return null;
+  return Math.max(0,Math.min(Math.floor(S.modal*S.risk/100*size/100/(per*100)),Math.floor(S.modal*.25/(p.e_hi*100))))}
 
+/* ---------- Rencana (Pre-Market) ---------- */
+function cards(){const m=R.market;
+  $('cards').innerHTML=`<div class="card"><div class="title">Kondisi Pasar<small>data ${R.date} · untuk sesi bursa berikutnya</small></div><div class="uline"></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">${IC.gauge}Mode pasar</div><div class="v"><span class="badge ${MB[m.mode]}" style="font-size:15px">${m.mode}</span></div><div class="s">ukuran posisi <b>${m.size}%</b> dari normal</div></div>
+    <div class="kpi"><div class="l">${IC.flow}Net foreign pasar</div><div class="v ${cl(m.nf5)}">${rp(m.nf5,1)}</div><div class="s">5H · hari ini <b class="${cl(m.nf1)}">${rp(m.nf1,1)}</b></div></div>
+    <div class="kpi"><div class="l">${IC.idx}IHSG proxy</div><div class="v ${cl(m.mkt5)}">${sg(m.mkt5,2,'%')}</div><div class="s">5H · 1H <b class="${cl(m.mkt1)}">${sg(m.mkt1,2,'%')}</b> · 20H <b class="${cl(m.mkt20)}">${sg(m.mkt20,2,'%')}</b></div></div>
+    <div class="kpi"><div class="l">${IC.idx}Breadth hari ini</div><div class="v"><span class="up">${m.up}</span> <span class="mut" style="font-size:16px">/</span> <span class="dn">${m.dn}</span></div><div class="s">naik / turun dari ${m.n} saham</div></div>
+    <div class="kpi"><div class="l">${IC.fire}Grup panas</div><div class="s" style="margin-top:6px">${R.hot.length?R.hot.map(g=>`<span class="badge sm bF" title="Value share ${nf(g.x,2)}× rata-rata 20H · 1H ${sg(g.w1,2,'%')}">${esc(g.g.replace(/ Group$/,''))} ${nf(g.x,1)}×</span>`).join(' '):'Tidak ada grup dengan value ≥1,5× rata-rata 20H'}</div></div>
+  </div></div>`}
+
+function scoreBar(r){return `<div class="bar" title="Flow ${r.pts.flow}/40 · Broker ${r.pts.broker}/25 · Valuasi ${r.pts.val}/15 · Timing ${r.pts.timing}/20">${Object.keys(PM).map(k=>`<i style="width:${r.pts[k]}%;background:${PC[k]}"></i>`).join('')}</div>`}
+const brk=b=>b?`<span class="badge sm ${BV[b.v]||''}" title="Foreign&amp;Co ${sg(b.fco,1)} M vs Korban+XL ${sg(b.ret,1)} M (${b.n} hari)">${b.v}</span>`:'<span class="chip" title="Cache Stockbit &lt; 5 hari — buka chart untuk mengambil">belum terverifikasi</span>';
+const band=r=>r.band?`<span class="badge sm ${BD[r.band]||''}" title="z ${sg(r.z,2)}">${r.band}</span>`:'<span class="mut">—</span>';
+const tags=r=>(r.hot.length?`<span class="badge sm bF" title="Grup panas: ${esc(r.hot.join(', '))}">grup panas</span>`:'')+(r.symp?`<span class="badge sm bL" title="Induk grup ${r.symp} naik ≥5%, saham ini belum ikut">sympathy ${r.symp}</span>`:'');
+
+function vWl(){if(!R)return'';const rs=rows();
+  if(!rs.length)return `<div class="card empty">Tidak ada kandidat${ver==='ok'?' dengan broker terverifikasi':''} — longgarkan filter Value/FP atau pilih tanggal lain.</div>`;
+  return `<div class="card"><h3>Rencana — ${rs.length} kandidat <small>(urut skor · klik baris = alasan &amp; rencana · lot = risiko ${nf(S.risk,1)}% × modal × ${R.market.size}% mode pasar, maks 25% modal per saham)</small></h3>
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">#</th><th class="l">Kode</th><th class="c">Grade</th><th>Skor</th><th class="l">Komposisi</th><th class="l">Fase</th>
+  <th>NF 5H</th><th>NF 5H %</th><th class="l">Broker 10H</th><th class="l">Valuasi 5Y</th><th>Δ5H</th><th>Close</th><th>Zona Entry</th><th>Stop</th><th>Target</th><th>R/R</th><th>Lot</th></tr></thead><tbody>
+  ${rs.map((r,i)=>{const p=r.plan,o=open.has(r.code),L=lots(p,R.market.size);
+    let h=`<tr class="gh${o?' open':''}" data-row="${r.code}"><td class="l mut">${i+1}</td><td class="l">${tk(r.code)}${tags(r)}</td>
+    <td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td class="b">${nf(r.score,1)}</td><td class="l">${scoreBar(r)}</td>
+    <td class="l ${r.phase==='AKUMULASI'||r.phase==='DIVERGENSI+'?'up':''}">${r.phase}</td>
+    <td class="${cl(r.nf5)}">${sg(r.nf5,1)}</td><td class="${cl(r.nf5p)}">${sg(r.nf5p,1,'%')}</td><td class="l">${brk(r.broker)}</td><td class="l">${band(r)}</td>
+    <td class="${cl(r.chg5)}">${sg(r.chg5,1,'%')}</td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td><td class="dn">${nf(p.stop)}</td><td class="up">${nf(p.tgt)}</td>
+    <td class="${p.rr>=2?'up b':p.rr!=null&&p.rr<1?'dn':''}">${p.rr==null?'—':nf(p.rr,2)}</td><td title="${L?'≈ '+rp(L*100*p.e_hi/1e9):''}">${L==null?'—':nf(L)}</td></tr>`;
+    if(o)h+=`<tr class="sub2"><td></td><td colspan="16"><ul class="why">${r.why.map(w=>`<li>${w.ok===true?IC.ok:w.ok===false?IC.no:IC.na}<span>${esc(w.t)}</span></li>`).join('')}</ul>
+      <div class="mut" style="margin-top:6px">Skor: Flow ${r.pts.flow}/40 · Broker ${r.pts.broker}/25 · Valuasi ${r.pts.val}/15 · Timing ${r.pts.timing}/20 · FP 20H ${nf(r.fp20,1)}% · Value 20H ${rp(r.val20)} · Vol ${r.vol_x==null?'—':nf(r.vol_x,1)+'×'} avg 20H · risiko ke stop ${nf(p.risk_pct,1)}%
+      · <a class="lnk" href="/chart/${r.code}" target="_blank">Chart</a> · <a class="lnk" href="/mmd/${r.code}" target="_blank">MM Detector</a></div></td></tr>`;
+    return h}).join('')}</tbody></table></div>
+  <div class="lg">${Object.entries(PC).map(([k,c])=>`<span><i style="background:${c}"></i>${{flow:'Flow',broker:'Broker',val:'Valuasi',timing:'Timing'}[k]} (maks ${PM[k]})</span>`).join('')}</div>
+  <div class="note">Grade A ≥ 65 (wajib broker AKUMULASI dan Δ5H ≤ 6%) · B ≥ 50 · C ≥ 35. Zona entry = maks(low 10H, close −3%) s/d close · Stop = 3% di bawah low 10H (atau di bawah zona entry bila low 10H &gt; 8% di bawah close) · Target = maks(high 20H, close +5%). Semua dibulatkan ke fraksi harga IDX.</div></div>`}
+
+function action(r,iep){const p=r.plan;if(!iep)return['<span class="mut">isi IEP</span>',''];
+  if(iep<p.stop)return['<span class="act dn">BATAL — di bawah stop</span>','dn'];
+  if(iep>p.gap)return['<span class="act" style="color:var(--acc)">JANGAN KEJAR — tunggu pullback ke zona</span>',''];
+  if(iep<=p.e_hi&&iep>=p.e_lo)return['<span class="act up">ENTRY — antre di '+nf(iep)+'</span>','up'];
+  if(iep<p.e_lo)return['<span class="act up">ENTRY bertahap — di bawah zona, stop tetap '+nf(p.stop)+'</span>','up'];
+  return['<span class="act">ANTRE di zona '+nf(p.e_lo)+'–'+nf(p.e_hi)+'</span>','']}
+
+function vPagi(){if(!R)return'';const rs=rows().filter(r=>r.grade!=='C'),key='pmIEP:'+R.date,iep=JSON.parse(localStorage[key]||'{}');
+  if(!rs.length)return '<div class="card empty">Tidak ada kandidat grade A/B.</div>';
+  return `<div class="card"><h3>Checklist Pagi — 08:45–09:00 WIB <small>(isi IEP = harga pre-opening dari aplikasi sekuritas; tersimpan di browser per tanggal · setelah 09:00 lanjut ke tab Monitor)</small></h3>
+  ${R.market.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode pasar <b>${R.market.mode}</b> — lot sudah dikecilkan ke ${R.market.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:''}
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Zona Entry</th><th title="Close +3%: di atas ini jangan kejar">Gap Maks</th><th>Stop</th><th>Target</th><th>Lot</th><th class="c">IEP</th><th class="l">Aksi</th></tr></thead><tbody>
+  ${rs.map(r=>{const p=r.plan,v=iep[r.code],[a]=action(r,v);
+    return `<tr><td class="l">${tk(r.code)}${tags(r)}</td><td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td>
+    <td>${nf(p.gap)}</td><td class="dn">${nf(p.stop)}</td><td class="up">${nf(p.tgt)}</td><td>${nf(lots(p,R.market.size))}</td>
+    <td class="c"><input class="n iep" data-c="${r.code}" type="number" min="1" value="${v||''}" placeholder="${nf(r.close)}"></td><td class="l" id="a_${r.code}">${a}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="note">Aturan: IEP &gt; Gap Maks (close +3%) → jangan kejar, tunggu pullback · IEP di zona entry → antre beli LIMIT · IEP &lt; Stop → rencana batal · Sesudah buka, batalkan antrean bila harga tembus stop atau antrean bid tiba-tiba hilang.</div></div>`}
+
+function vGate(){if(!R)return'';const g=Object.entries(R.gated),tot=g.reduce((s,[,n])=>s+n,0);
+  return `<div class="card"><h3>Corong Penyaringan <small>(saham likuid Value 20H ≥ Rp${nf(R.params.min_value)} M &amp; FP 20H ≥ ${nf(R.params.min_fp)}%)</small></h3>
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Alasan gugur</th><th>Jumlah</th><th class="l">Proporsi</th></tr></thead><tbody>
+  ${g.map(([k,n])=>`<tr><td class="l">${esc(k)}</td><td>${n}</td><td class="l"><div class="bar" style="max-width:240px"><i style="width:${n/Math.max(tot,1)*100}%;background:var(--dn)"></i></div></td></tr>`).join('')}
+  <tr><td class="l b up">Lolos (skor ≥ 35)</td><td class="b">${R.n_pass}</td><td class="l mut">ditampilkan maks ${R.params.top}</td></tr></tbody></table></div>
+  <div class="note">Urutan gerbang: fase DISTRIBUSI asing → NF 5H tidak positif (kecuali DIVERGENSI+) → ARA kemarin → broker distribusi (Foreign&amp;Co jual, Korban+XL beli) → skor &lt; 35.</div></div>`}
+
+/* ---------- Live ---------- */
 function status(){const m=P||M;if(!m)return'';
   const st=m.live?'<span class="dot on"></span><b class="up">LIVE</b>':'<span class="dot off"></span><b>SNAPSHOT</b>';
-  return `${st} · harga ${m.date||'—'} ${m.time||''} (Yahoo, delay ±10–15 mnt) · EOD IDX ${m.eod} · sesi berjalan ${nf(m.elapsed)}%${m.active?'':' · poller istirahat (di luar jam bursa)'}`}
-
-function lots(r){const p=r.plan;if(!p||!P)return null;const per=p.e_hi-p.stop,modal=+(localStorage.pmModal||100000000),risk=+(localStorage.pmRisk||1);if(!(per>0))return null;
-  return Math.max(0,Math.min(Math.floor(modal*risk/100*P.mode.size/100/(per*100)),Math.floor(modal*.25/(p.e_hi*100))))}
+  return `${st} · harga ${m.date||'—'} ${m.time||''}<span class="dsk"> (Yahoo, delay ±10–15 mnt)</span> · sesi ${nf(m.elapsed)}%${m.active?'':'<span class="dsk"> · poller istirahat (di luar jam bursa)</span>'}`}
 function posBar(r){const p=r.plan;if(!p||!r.last)return'<span class="mut">—</span>';const lo=Math.min(p.stop,r.low||r.last)*0.99,hi=Math.max(p.tgt,r.high||r.last)*1.01,x=v=>((v-lo)/(hi-lo)*100).toFixed(1);
   return `<div class="pos" style="--s:${x(p.stop)}%;--e:${x(p.tgt)}%" title="Stop ${nf(p.stop)} · zona ${nf(p.e_lo)}–${nf(p.e_hi)} · target ${nf(p.tgt)} · last ${nf(r.last)}"><i style="left:${x(r.last)}%"></i></div>`}
 const fbadge=f=>f?`<span class="badge sm ${BV[f.v]||''}" title="Foreign&amp;Co ${sg(f.fco,2)} M vs Korban+XL ${sg(f.ret,2)} M (${f.src==='live'?'update '+f.t:'EOD final'})">${f.v}</span>`+(f.flip?`<span class="badge sm ${f.flip.dir==='masuk'?'bB':'bS'}" title="${f.flip.t}: ${sg(f.flip.from,2)} → ${sg(f.flip.to,2)} M">asing ${f.flip.dir}</span>`:''):'<span class="chip">antre Stockbit</span>';
 const pinBtn=(c,on)=>`<button class="pin${on?' on':''}" data-pin="${c}" title="${on?'Lepas pin':'Pin'}">${IC.pin}</button>`;
 
 function vMon(){if(!M)return'';const rs=M.rows;
-  if(!rs.length)return '<div class="card empty">Watchlist kosong — Pre-Market belum punya grade A/B. Pin saham lewat kotak di kanan atas.</div>';
-  return `<div class="card"><h3>Watchlist Monitor — ${rs.length}/${M.max} saham <small>(rencana dari Pre-Market ${esc(M.eod)} · aksi dihitung ulang dari harga last · lot ikut mode intraday ${P?P.mode.size:100}%)</small></h3>
+  if(!rs.length)return '<div class="card empty">Watchlist kosong — Rencana belum punya grade A/B. Pin saham lewat kotak di kanan atas.</div>';
+  return `<div class="card"><h3>Monitor — ${rs.length}/${M.max} saham <small>(rencana dari EOD ${esc(M.eod)} · aksi dihitung ulang dari harga last · lot ikut mode intraday ${P?P.mode.size:100}%)</small></h3>
+  ${R&&R.date!==M.eod?`<div class="warn" style="margin-top:8px">Tab Rencana sedang menampilkan EOD <b>${esc(R.date)}</b>; Monitor selalu memakai rencana EOD terbaru <b>${esc(M.eod)}</b>.</div>`:''}
   ${P&&P.mode.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode intraday <b>${P.mode.mode}</b> — lot dikecilkan ke ${P.mode.size}%. Utamakan grade A; jangan tambah posisi saat IHSG terus melemah.</div>`:''}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Last</th><th>Δ%</th><th class="l">Posisi (stop → target)</th><th>Zona</th><th>Stop</th><th>Target</th><th>Lot</th><th>Vol×</th><th>Pace</th><th class="l">Flow hari ini</th><th class="l">Aksi</th></tr></thead><tbody>
   ${rs.map(r=>{const p=r.plan,[c,t]=ACT[r.act]||ACT.NA;
     return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)} <a class="lnk" href="/mmd/${r.code}" target="_blank" title="MM Detector">MMD</a></td><td class="c">${r.grade?`<span class="badge ${GB[r.grade]||''}">${r.grade}</span>`:'<span class="chip">pin</span>'}</td>
     <td>${nf(r.close)}</td><td class="b">${nf(r.last)}</td><td class="${cl(r.chg)}">${sg(r.chg,2,'%')}</td><td class="l">${posBar(r)}</td>
-    <td>${p?nf(p.e_lo)+'–'+nf(p.e_hi):'—'}</td><td class="dn">${p?nf(p.stop):'—'}</td><td class="up">${p?nf(p.tgt):'—'}</td><td>${nf(lots(r))}</td>
+    <td>${p?nf(p.e_lo)+'–'+nf(p.e_hi):'—'}</td><td class="dn">${p?nf(p.stop):'—'}</td><td class="up">${p?nf(p.tgt):'—'}</td><td>${nf(lots(p,P&&P.mode.size))}</td>
     <td class="${r.vol_x>=3?'b':''}">${r.vol_x==null?'—':nf(r.vol_x,1)+'×'}</td><td>${r.pace==null?'—':nf(r.pace,2)+'×'}</td><td class="l">${fbadge(r.flow)}</td><td class="l"><span class="act ${c}">${t}</span></td></tr>`}).join('')}</tbody></table></div>
   <div class="note">Aksi = aturan Checklist Pagi dengan IEP diganti harga last: &lt; stop → BATAL · ≥ target → TARGET KENA · &gt; gap maks (close +3%) → JANGAN KEJAR · di zona → ENTRY · di bawah zona tapi di atas stop → ENTRY bertahap · selain itu ANTRE. Harga Yahoo tertunda — konfirmasi di aplikasi sekuritas sebelum order.</div></div>`}
 
@@ -195,7 +291,7 @@ function vFlow(){if(!F)return'';const pl=F.poll||{},noLive=F.rows.length&&F.rows
 function firedKey(){return 'liveFired:'+((P||M||{}).date||'')}
 function logKey(){return 'liveLog:'+((P||M||{}).date||'')}
 function vAlert(){const log=JSON.parse(localStorage[logKey()]||'[]'),perm=window.Notification?Notification.permission:'unsupported';
-  return `<div class="card"><h3>Aturan Alert <small>(dicek tiap refresh 30 detik selama halaman ini terbuka · satu kali per saham per aturan per hari)</small></h3>
+  return `<div class="card"><h3>Aturan Alert <small>(dicek tiap refresh 30 detik selama halaman Watchlist terbuka — tab apa pun · satu kali per saham per aturan per hari)</small></h3>
   <div class="opt">${Object.entries(RULES).map(([k,t])=>`<label><input type="checkbox" data-ao="${k}" ${AO[k]?'checked':''}>${t}</label>`).join('')}<label><input type="checkbox" data-ao="sound" ${AO.sound?'checked':''}>Bunyi</label></div>
   <div style="margin-top:10px">${perm==='granted'?'<span class="badge sm bB">Notifikasi browser aktif</span>':perm==='unsupported'?'<span class="chip">Browser tidak mendukung notifikasi</span>':`<button class="btn" id="perm">${IC.bell}Aktifkan notifikasi browser</button>`}</div></div>
   <div class="card"><h3>Log Alert Hari Ini <small>(${log.length})</small></h3><ul class="log">${log.slice().reverse().map(x=>`<li><span class="mut">${x.t}</span>${tk(x.c)}<span>${esc(x.m)}</span></li>`).join('')||'<li class="mut">Belum ada alert</li>'}</ul></div>`}
@@ -213,34 +309,62 @@ function checkAlerts(){if(!M||!M.live)return;const fired=new Set(JSON.parse(loca
   localStorage[firedKey()]=JSON.stringify([...fired]);localStorage[logKey()]=JSON.stringify(log.slice(-200));
   if(n&&AO.sound)beep();if(n&&tab==='alert')render()}
 
-function render(){
+/* ---------- Shell ---------- */
+function meta(){const a=R?`Rencana EOD <b>${esc(R.date)}</b> · <b>${R.n_pass}</b> lolos · <b>${R.rows.filter(r=>r.broker).length}/${R.rows.length}</b> <span class="dsk">broker </span>terverifikasi`:'',b=status();
+  return [a,b].filter(Boolean).join(' · ')||$('meta').innerHTML}
+function render(){const lv=LT.includes(tab);
   document.querySelectorAll('#nav a[data-t]').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
-  $('meta').innerHTML=status()||$('meta').innerHTML;
-  const m=P||M;$('warn').innerHTML=m&&!m.live?`<div class="warn">Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.</div>`:'';
-  $('view').innerHTML={mon:vMon,flow:vFlow,alert:vAlert}[tab]()||'<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
+  document.querySelectorAll('#ver button').forEach(b=>b.classList.toggle('on',b.dataset.v===ver));
+  $('srch').classList.toggle('lv',lv);$('srch').classList.toggle('pl',!lv);
+  $('meta').innerHTML=meta();$('foot').textContent=FOOT[lv?'lv':'pl'];
+  $('warn').innerHTML=lv?wLv:wPm;
+  if(tab==='wl'&&R)cards();else $('cards').innerHTML='';
+  $('view').innerHTML={wl:vWl,pagi:vPagi,gate:vGate,mon:vMon,flow:vFlow,alert:vAlert}[tab]()||'<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
 }
 
+async function loadPm(){
+  if(!LT.includes(tab))$('view').innerHTML='<div class="card empty"><div class="prog"><i></i></div>Memuat rencana… (±5 detik)</div>';
+  const d=$('date').value;
+  try{const res=await fetch(`/premarketapi?min_value=${S.minv}&min_fp=${S.minf}&top=50${d?'&date='+d:''}`,{cache:'no-store'});
+    const j=await res.json();if(!res.ok)throw j.error||res.status;R=j}catch(e){wPm='<div class="warn">Gagal memuat rencana: '+esc(e)+'</div>';R=null;render();return}
+  wPm=R.fund_pending.length?`<div class="warn">Valuasi ${R.fund_pending.length} saham sedang diambil di background (antrean ${R.fund_queue||0}) — rencana refresh otomatis 60 detik.</div>`:'';
+  render();
+  if(R.fund_pending.length)setTimeout(loadPm,60000);
+}
 let busy=false;
-async function load(){if(busy||document.hidden)return;busy=true;
+async function loadLive(){if(busy||document.hidden)return;busy=true;
   try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw new Error('server sedang memuat/sibuk (HTTP '+r.status+')');return r.json()});[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
-    checkAlerts();render()}catch(e){$('warn').innerHTML='<div class="warn">Gagal memuat: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>'}finally{busy=false}}
+    const m=P||M;wLv=m&&!m.live?`<div class="warn">Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.</div>`:'';
+    checkAlerts();render()}catch(e){wLv='<div class="warn">Gagal memuat data live: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>';if(LT.includes(tab))render()}finally{busy=false}}
+const pollLive=()=>{if(LT.includes(tab)||(M&&M.active))loadLive()};
+
+async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;
+  const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){wLv=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;render();return}
+  $('pinIn').value='';busy=false;loadLive()}
 
 $('tkl').innerHTML=D.tickers.map(t=>`<option value="${t}">`).join('');
-async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;
-  const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){$('warn').innerHTML=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;return}
-  $('pinIn').value='';busy=false;load()}
+$('date').innerHTML=[...D.dates].reverse().map(d=>`<option>${d}</option>`).join('');
+$('minv').value=S.minv;$('minf').value=S.minf;$('modal').value=S.modal;$('risk').value=S.risk;
+$('date').onchange=loadPm;
+for(const [id,k,reload] of [['minv','minv',1],['minf','minf',1],['modal','modal',0],['risk','risk',0]])
+  $(id).onchange=e=>{const v=+e.target.value;if(!(v>=0))return;S[k]=v;localStorage['pm'+k[0].toUpperCase()+k.slice(1)]=v;reload?loadPm():render()};
+$('ftog').onclick=()=>$('srch').classList.toggle('open');
+$('ver').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){ver=localStorage.pmVer=v;render()}};
 $('pinBtn').onclick=()=>pin($('pinIn').value);$('pinIn').onkeydown=e=>{if(e.key==='Enter')pin(e.target.value)};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b)pin(b.dataset.pin);
-  if(e.target.closest('#perm'))Notification.requestPermission().then(render)});
+$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=localStorage.wlTab=t;history.replaceState(null,'','#'+t);render();if(LT.includes(t)&&!M)loadLive()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b){pin(b.dataset.pin);return}
+  if(e.target.closest('#perm')){Notification.requestPermission().then(render);return}
+  const tr=e.target.closest('tr[data-row]');if(tr&&!e.target.closest('a,button')){const k=tr.dataset.row;open.has(k)?open.delete(k):open.add(k);render()}});
+document.addEventListener('input',e=>{if(!e.target.classList.contains('iep'))return;const key='pmIEP:'+R.date,m=JSON.parse(localStorage[key]||'{}'),c=e.target.dataset.c,v=+e.target.value;
+  v>0?m[c]=v:delete m[c];localStorage[key]=JSON.stringify(m);const r=R.rows.find(x=>x.code===c);$('a_'+c).innerHTML=action(r,v>0?v:null)[0]});
 document.addEventListener('change',e=>{const k=e.target.dataset?.ao;if(k){AO[k]=e.target.checked?1:0;localStorage.liveAlert=JSON.stringify(AO)}});
-$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=localStorage.liveTab=t;history.replaceState(null,'','#'+t);render()}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0';if(P)render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollLive()});
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
 $('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
 $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
 if(localStorage.ffDark==='0')applyTheme(false);
-if(!['mon','flow','alert'].includes(tab))tab='mon';
-load();setInterval(load,30000);
+if(!TABS.includes(tab))tab='wl';
+render();loadPm();loadLive();setInterval(pollLive,30000);
 </script>
 </body>
 </html>

@@ -670,19 +670,31 @@ def wh_verdict(m: dict, mmd_res: dict | None, ms: dict | None, gate: dict) -> tu
     return verdict, tone
 
 
+def cicil_status(tone: str, gate: dict) -> str | None:
+    """Status AKSI: "siap" = SIAP CICIL (tone acc + gate lolos), "pantau" = PANTAU ENTRY (acc, gate gagal), selain itu None."""
+    return ("siap" if gate["ok"] else "pantau") if tone == "acc" else None
+
+
+def wh_core(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None,
+            mmd_res: dict | None = None, mmd_short: dict | None = None) -> tuple:
+    """Inti vonis Why & How (dipakai wh_result & Explorer): metrik, MMD pendek efektif, gate, vonis, tone."""
+    g = g.sort_values("Date").reset_index(drop=True)
+    m = wh_metrics(g, broker, nets)
+    ms = mmd_short if mmd_res and mmd_short and mmd_short["days"] < mmd_res["days"] else None
+    gate = cicil_gate(g)
+    return (m, ms, gate, *wh_verdict(m, mmd_res, ms, gate))
+
+
 def wh_result(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | None = None, fund: dict | None = None,
               mmd_res: dict | None = None, mmd_short: dict | None = None, win_days: int | None = None,
               peers: list[dict] | None = None) -> dict:
     """Objek hasil tunggal Why & How; render_why/how/action dan panel UI hanya membaca objek ini."""
     g = g.sort_values("Date").reset_index(drop=True)
-    m = wh_metrics(g, broker, nets)
-    ms = mmd_short if mmd_res and mmd_short and mmd_short["days"] < mmd_res["days"] else None
-    gate = cicil_gate(g)
-    verdict, tone = wh_verdict(m, mmd_res, ms, gate)
+    m, ms, gate, verdict, tone = wh_core(g, broker, nets, mmd_res, mmd_short)
     fp20, nf5, nf20, chg5 = m["fp20"], m["nf5"], m["nf20"], m["chg5"]
     fco5, kor5, ret, bxs = m["fco5"], m["kor5"], m["ret_net5"], m["bxs_pct"]
     return {
-        "verdict": verdict, "tone": tone, "m": m, "gate": gate, "flow": flow_metrics(g, broker, win_days),
+        "verdict": verdict, "tone": tone, "cicil": cicil_status(tone, gate), "m": m, "gate": gate, "flow": flow_metrics(g, broker, win_days),
         "vsa": vsa_read(g, m, tone), "fund": fund, "fq": fund_read(fund, m["last_c"], tone),
         "sec": sector_compare(fund, peers), "sup": support_read(m, fund), "mmd": mmd_res, "mmd_short": ms,
         "tier": "HFP" if fp20 >= TH.FP_HFP else "MFP" if fp20 >= TH.FP_MFP else "LFP",
@@ -824,10 +836,10 @@ def render_action(res: dict) -> str:
     sup_lv = f"<b>Rp{s['lo20']:,.0f}</b> ({s['dist']:+.1f}% dari close Rp{s['px']:,.0f})"
     val = (" Valuasi: " + ", ".join(f"close {'di bawah' if b['above'] else 'di atas'} {b['lb']} <b>Rp{b['px']:,}</b>"
                                     for b in s["bands"]) + ".") if s["bands"] else ""
-    if tone == "acc" and gate["ok"]:
+    if res["cicil"] == "siap":
         action = (f"<b>SIAP CICIL (Tranche 1):</b> Antre di area bid/support {sup_lv} selama Foreign & Co dan NF 5H bertahan positif; "
                   f"batasi risiko jika close di bawah Rp{gate['stop']:,.0f}. Gate: {render_gate(gate)}.{val}")
-    elif tone == "acc":
+    elif res["cicil"] == "pantau":
         action = (f"<b>PANTAU ENTRY (gate cicil belum lolos):</b> {'; '.join(gate['fails'])}. Tunggu harga mendekati bid {sup_lv}. "
                   f"Gate: {render_gate(gate)}.{val}")
     elif tone == "dist":
@@ -843,9 +855,30 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
             peers: list[dict] | None = None) -> dict:
     """Sintesis WHY & HOW: hitung sekali (wh_result), narasi hanya me-render objek yang sama."""
     res = wh_result(g, broker, nets, fund, mmd_res, mmd_short, win_days, peers)
-    return {"verdict": res["verdict"], "tone": res["tone"], "why": render_why(res), "how": render_how(res),
+    return {"verdict": res["verdict"], "tone": res["tone"], "cicil": res["cicil"], "why": render_why(res), "how": render_how(res),
             "action": render_action(res), "flow": res["flow"], "gate": res["gate"], "m": res["m"], "vsa": res["vsa"],
             "sec": res["sec"]}
+
+
+def why_inputs(sym: str, dates: list[str], broker_days: int, nd: int = 0) -> tuple:
+    """Input Why & How dari cache broker (tanpa fetch): broker grup, net 10H, MMD periode (nd hari, 0 = semua), MMD 10H."""
+    bds = dates[-broker_days:] if broker_days else []
+    broker = broker_daily(sym, bds, fetch=False) if bds else None
+    nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
+    return broker, nets or None, mmd_period(sym, dates[-nd:] if nd else dates), mmd_period(sym, dates, 10, 5)
+
+
+def explorer_cicil(df: pd.DataFrame, dates: list[str], broker_days: int) -> dict:
+    """Status cicil per saham = res["cicil"] dari wh_result() dengan input default /why (periode MMD semua cache)."""
+    out = {}
+    for s, g in df.groupby("StockCode"):
+        if len(g) < 21:
+            continue
+        broker, nets, mp, ms = why_inputs(s, dates, broker_days)
+        res = wh_result(g, broker, nets, None, mp, ms, peers=[])
+        if res["cicil"]:
+            out[s] = {"st": res["cicil"], "v": res["verdict"], "gate": res["gate"]}
+    return out
 
 
 def phase_info(mp: dict | None, ms: dict | None, tone: str, nf5: float) -> dict:
@@ -1312,15 +1345,11 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if sym not in tickers:
                     return self.send(404, json.dumps({"error": "not found"}), "application/json")
                 g = df[df.StockCode == sym].sort_values("Date").reset_index(drop=True)
-                bds = dates[-broker_days:] if broker_days else []
-                broker = broker_daily(sym, bds, fetch=False) if bds else None
-                nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
                 fund = fund_cached(sym)
                 qd = self.path.partition("days=")[2].split("&")[0]
                 nd = int(qd) if qd.isdigit() else 0
-                mp = mmd_period(sym, dates[-nd:] if nd else dates)
-                ms = mmd_period(sym, dates, 10, 5)
-                wh = why_how(g, broker, nets or None, fund, mp, ms, nd or None)
+                broker, nets, mp, ms = why_inputs(sym, dates, broker_days, nd)
+                wh = why_how(g, broker, nets, fund, mp, ms, nd or None)
                 return self.send(200, json.dumps({"fund": fund, "why_how": wh, "days": nd,
                                                   "phase": phase_info(mp, ms, wh["tone"], wh["m"]["nf5"]),
                                                   "mmd": {"from": mp["from"], "to": mp["to"]} if mp else None},
@@ -1394,8 +1423,13 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, json.dumps({**{k: v for k, v in r.items() if k != "prefetch"}, "live": lvo, "mkt": mkt,
                                                   "queue": bool(broker_days) and SB_MODE != "off"}, default=float),
                                  "application/json")
-            if path in ("pre-market-watchlist", "premarket"):
-                return self.send(200, html_of("premarket.html", {"tickers": tickers, "dates": dates[-60:]}))
+            if path in ("pre-market-watchlist", "premarket", "live"):
+                self.send_response(302)
+                self.send_header("Location", "/watchlist?from=" + ("live" if path == "live" else "pm"))
+                self.end_headers()
+                return
+            if path == "watchlist":
+                return self.send(200, html_of("watchlist.html", {"tickers": tickers, "dates": dates[-60:]}))
             if path == "premarketapi":
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
@@ -1403,8 +1437,6 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.send(200, json.dumps(premarket_api(p), default=float), "application/json")
                 except ValueError:
                     return self.send(400, json.dumps({"error": "parameter tidak valid"}), "application/json")
-            if path == "live":
-                return self.send(200, html_of("live.html", {"tickers": tickers, "eod": dates[-1]}))
             if path == "liveapi":
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
