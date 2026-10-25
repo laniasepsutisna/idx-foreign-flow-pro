@@ -365,6 +365,7 @@ railway domain                                # URL publik *.up.railway.app
 | `FF_PRO_RESTART_AT` | `06:30,17:30` | Jam restart (WIB) untuk memuat data EOD baru |
 | `FF_PRO_DAYS` | `120` | Hari data IDX saat start |
 | `FF_PRO_STOCKBIT` | `on` (lokal via `start_server.ps1`: `off`) | `on` ambil + refresh token; `readonly` pakai token valid tanpa refresh; `off` tanpa Stockbit. Refresh token Stockbit berotasi, jadi **hanya satu mesin** (prod) yang boleh `on` |
+| `FF_PRO_BROKER_BF` | `off` | `on` = jalankan `backfill_broker.py` di latar saat container start (log `$FF_PRO_DATA/broker_bf.log`); melanjutkan sendiri setelah restart |
 
 Server memakai RAM ±500 MB–1 GB; di paket Hobby biaya kira-kira $5–10/bulan.
 

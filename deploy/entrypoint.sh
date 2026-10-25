@@ -21,4 +21,9 @@ if raw and not ok:
     print("[deploy] token Stockbit ditulis dari secret", flush=True)
 EOF
 
+# Backfill broker summary Stockbit di latar; resumable, jadi aman diulang tiap restart.
+if [ "${FF_PRO_BROKER_BF:-off}" = "on" ]; then
+    python -u scripts/backfill_broker.py >> "$FF_PRO_DATA/broker_bf.log" 2>&1 &
+fi
+
 exec python -u scripts/ff_pro.py serve --no-open --port "${PORT:-8765}" --days "${FF_PRO_DAYS:-120}"

@@ -6,6 +6,7 @@ primary_region = "sin"
 
 [env]
   PORT = "8080"
+  FF_PRO_BROKER_BF = "on"
 
 [http_service]
   internal_port = 8080
