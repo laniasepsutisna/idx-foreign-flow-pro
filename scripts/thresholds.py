@@ -60,3 +60,8 @@ SYARIAH_MIN_N = 300          # hasil fetch di bawah ini dianggap gagal/terpotong
 MMD_TH_MAIN = [5, 20, 30, 40]  # Buyer×Seller & Broker Pengendali
 MMD_TH_RET = [3, 10, 20, 30]   # Retail Action
 # Mixed/Konflik: level Buyer×Seller dan Broker Pengendali sama-sama ≠ 0 (|%| ≥ MMD_TH_MAIN[0]) tapi berlawanan tanda
+
+# --- Riwayat data (backfill_idx.py + candle IHSG di ihsg.py) ---
+HIST_YEARS = 5               # tahun ke belakang untuk backfill ringkasan saham IDX & candle IHSG
+HIST_PAUSE_S = 1.5           # detik jeda antar request IDX saat backfill (hindari blokir)
+JKSE_PERIOD_TOP = "1mo"      # periode Yahoo ^JKSE untuk refresh rutin bila riwayat HIST_YEARS sudah ada di cache

@@ -32,6 +32,13 @@ JKSE = fc.CACHE / "jkse_daily.json"
 _jk = {"try": 0.0}
 
 
+def jkse_period(rows: dict[str, dict], today: dt.date | None = None) -> str:
+    """Unduh penuh HIST_YEARS bila cache belum menjangkau sejauh itu (toleransi 10 hari), selain itu refresh pendek."""
+    today = today or dt.date.today()
+    need = (today - dt.timedelta(days=round(365.25 * TH.HIST_YEARS) - 10)).isoformat()
+    return TH.JKSE_PERIOD_TOP if rows and min(rows) <= need else f"{TH.HIST_YEARS}y"
+
+
 def jkse(last: str) -> dict[str, dict]:
     """Candle IHSG harian dari Yahoo ^JKSE (cache data/jkse_daily.json; coba ulang maks tiap 15 menit)."""
     rows: dict[str, dict] = {}
@@ -44,7 +51,7 @@ def jkse(last: str) -> dict[str, dict]:
         _jk["try"] = time.time()
         try:
             import yfinance as yf
-            d = yf.download("^JKSE", period="1y", interval="1d", progress=False, auto_adjust=False)
+            d = yf.download("^JKSE", period=jkse_period(rows), interval="1d", progress=False, auto_adjust=False)
             if isinstance(d.columns, pd.MultiIndex):
                 d.columns = d.columns.get_level_values(0)
             now = dt.datetime.now()

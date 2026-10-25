@@ -231,7 +231,10 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <tr><td>IDX Pemegang Saham &gt;1%</td><td>Nama pemegang, klasifikasi, lokal/asing</td><td>Bulanan</td><td>BEI 1 Persen</td></tr>
 <tr><td>KSEI Balancepos</td><td>Komposisi lokal/asing per tipe investor</td><td>Bulanan</td><td>BEI 1 Persen</td></tr>
 <tr><td>IDX Pemegang Saham &gt;5%</td><td>Mutasi harian pemegang besar</td><td>Harian (45 hari terakhir)</td><td>Transaksi Big Player ≥5%</td></tr>
+<tr><td>Yahoo Finance harian</td><td>Candle IHSG <code>^JKSE</code> (open/high/low/close)</td><td>Unduh penuh 5 tahun (<code>HIST_YEARS</code>) bila cache belum menjangkau; selanjutnya hanya 1 bulan terakhir (<code>JKSE_PERIOD_TOP</code>)</td><td>IHSG Flow</td></tr>
 </table>
+<h3>Riwayat 5 tahun (backfill)</h3>
+<p><b>Arti sederhana:</b> server hanya memuat 120 hari bursa terakhir untuk screener harian, tetapi arsip Ringkasan Saham IDX bisa diisi sampai <b>5 tahun ke belakang</b> (±1.200 hari bursa, ±230 MB) untuk backtest dan analisis siklus panjang. Jalankan sekali di server: <code>python scripts/backfill_idx.py</code> (opsi <code>--years</code>, <code>--pause</code>, <code>--limit</code>). Hari yang sudah ada di cache dilewati, hari libur dicatat sebagai file kosong, hari yang gagal diambil ulang pada jalan berikutnya, jadi aman dihentikan dan dilanjutkan. Jeda antar request <b>1,5 detik</b> (<code>HIST_PAUSE_S</code>) supaya tidak diblokir IDX; seluruh backfill ±30–40 menit. Hasil screener tidak berubah karena tetap memakai jendela <code>--days</code>.</p>
 <div class="callout tip"><b class="t"><i class="ic" data-i="bulb"></i>Kapan data "hari ini" muncul?</b>
 Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</code> me-restart server otomatis setiap 17:30 WIB (server cloud: 06:30 &amp; 17:30 WIB; bila data hari itu belum dipublish IDX, dicek ulang tiap 15 menit dan restart otomatis begitu tersedia). Jika Anda membuka sebelum itu, yang tampil adalah data hari bursa sebelumnya. Data broker harian hanya disimpan permanen setelah 16:15 WIB (setelah sesi tutup).</div>
 <h3>Antrean data broker</h3>
@@ -619,6 +622,7 @@ Foreign Flow selalu lengkap (data IDX semua saham). Broker Stockbit sering terti
 <section class="card" id="watchlist" data-t="Watchlist — Rencana">
 <h2>13. <i class="ic" data-i="sunrise"></i>Watchlist — Rencana (Pre-Market) <span class="badge sm bL">AWAM</span> <span class="badge sm bP">PRO</span></h2><div class="uline"></div>
 <span id="premarket"></span>
+<p>Ikon <b>bulan sabit &amp; bintang</b> toska di sebelah ticker (semua tab) = saham syariah (daftar yang sama dengan <a href="#explorer">Stock Explorer</a>).</p>
 <p><b>Satu halaman, satu alur:</b> <code>/watchlist</code> menggabungkan Pre-Market Watchlist dan Live Watchlist. Tab disusun urut waktu: <b>Rencana</b> (malam) → <b>Checklist Pagi</b> (08:45–09:00) → <b>Monitor</b>, <b>Intraday Flow</b>, <b>Alert</b> (saat market buka) · <b>Tersaring</b> (corong gugur). Monitor membaca rencana yang sama (zona, stop, target, grade) dari Rencana EOD terbaru; bila tab Rencana sedang menampilkan tanggal lain, Monitor memberi peringatan. Modal &amp; Risiko diisi sekali di Rencana dan dipakai juga untuk lot di Monitor. <b>Tab otomatis</b> mengikuti jam WIB hari kerja: sebelum 08:45 → Rencana, 08:45–09:00 → Checklist Pagi, 09:00–16:15 → Monitor, sesudahnya &amp; akhir pekan → Rencana (untuk besok); bila halaman terbuka saat pergantian fase, tab ikut pindah. Tab yang Anda klik sendiri diingat sampai fase berikutnya. Di tab Rencana, <b>ikon pin</b> memasukkan saham ke watchlist live (sama dengan Pin di Monitor) dan badge <b>live</b> menandai saham yang sedang dipantau Monitor. Data live diperbarui tiap 30 detik saat tab Monitor/Flow/Alert dibuka atau saat jam bursa (supaya alert tetap jalan di tab mana pun); data Rencana dimuat sekali. URL lama <code>/pre-market-watchlist</code>, <code>/premarket</code>, dan <code>/live</code> (termasuk <code>#pagi</code>, <code>#flow</code>, dst.) dialihkan otomatis.</p>
 <p><b>Fungsi tab Rencana:</b> menjawab <i>"saham apa yang layak dikoleksi besok pagi, di harga berapa, dan kapan batal?"</i>. Data foreign flow dan broker baru lengkap ±17:00 WIB, jadi watchlist <b>disusun malam hari</b> dan pagi hari (08:45–09:00) tinggal <b>divalidasi dengan IEP</b> (harga pre-opening).</p>
 <div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
@@ -965,6 +969,8 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Chart: <b>ikon bulan sabit &amp; bintang</b> toska di sebelah ticker untuk saham syariah (DES OJK / DSN-MUI = konstituen ISSI), sama dengan Stock Explorer — daftar dari <code>data/syariah.json</code> yang sama. Lihat <a href="#chart">Foreign Flow Chart</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Perbaikan preset <b>Syariah Akumulasi + Fundamental Bagus</b> yang kosong (0 saham): daftar syariah kini diambil/di-refresh otomatis oleh scan status cicil di latar (sebelumnya refresh tidak pernah dipanggil, sehingga scan pertama setelah deploy berjalan tanpa daftar syariah dan kandidat tidak diberi status fundamental). Lihat <a href="#explorer">Stock Explorer</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Watchlist, Checklist Pagi: kolom baru <b>Skor</b>, <b>Gap %</b> (IEP vs close), <b>R/R @IEP</b> = (Target − IEP) / (IEP − Stop), <b>Lot @IEP</b> (dihitung ulang dari jarak IEP ke stop), dan <b>Nilai</b> (Lot × 100 × IEP). Keempat kolom dinamis langsung berubah saat IEP diketik. Lihat <a href="#watchlist">Watchlist</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Watchlist (semua tab: Rencana, Checklist Pagi, Monitor, Intraday Flow, Tersaring): <b>ikon bulan sabit &amp; bintang</b> toska di sebelah ticker untuk saham syariah, sama dengan Stock Explorer — daftar dari <code>data/syariah.json</code> yang sama. Lihat <a href="#watchlist">Watchlist</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Riwayat data 5 tahun: candle IHSG (<code>^JKSE</code>) diunduh penuh 5 tahun sekali lalu diperbarui 1 bulan terakhir, dan skrip baru <code>scripts/backfill_idx.py</code> mengisi Ringkasan Saham IDX harian sampai 5 tahun ke belakang (bisa dilanjutkan bila terputus). Ambang <code>HIST_*</code> / <code>JKSE_PERIOD_TOP</code> di <code>thresholds.py</code>. Lihat <a href="#data">Sumber Data &amp; Jadwal</a>.</td></tr>
 </table>
 </section>
 
@@ -976,7 +982,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.32';
+const DOC_VERSION = '2026-10-25.34';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
