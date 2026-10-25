@@ -25,6 +25,8 @@ VAL_UNDER_TOL = 1.02         # close ≤ harga band −1SD (PBV/PER) × ini → 
 VAL_BAND_MIN_PCT = 50.0      # % close; harga band PBV di bawah ini dianggap tidak realistis → tidak ditampilkan di AKSI
 ROE_HIGH, ROE_SOLID = 15.0, 10.0   # % → tinggi/efisien, solid, sisanya rendah
 DER_LOW, DER_MOD = 0.45, 1.1       # x → neraca benteng, moderat, sisanya leverage tinggi
+GOOD_ROE_LV = ("high", "solid")    # "perusahaan bagus" (preset Syariah Explorer): ROE ≥ ROE_SOLID
+GOOD_DER_LV = ("low", "mod")       # ... dan DER ≤ DER_MOD; tren EPS tidak "down"
 DY_HIGH = 5.0                # % dividend yield → "penahan downside kuat"
 SECTOR_MIN_PEERS = 5         # jumlah peer valid minimum (sektor Yahoo, emiten sendiri dikecualikan) agar median sektor ditampilkan
 SECTOR_PER_MAX = 100.0       # x; peer PER ≤ 0 atau > ini dibuang dari median (rugi / outlier)
@@ -35,6 +37,24 @@ STRUCT_CHG20_DROP = -3.0     # % perubahan harga 20H < ini (+ HFP + NF 5H > 0) �
 CORR_FF_STRONG = 5.0         # Korelasi FF-Harga (×10) ≥ ini → harga dikendalikan asing
 MECH_CHG5_DROP = -1.0        # % harga 5H < ini saat NF 5H > 0 → Passive Absorption, selain itu Markup Accumulation
 MECH_MARKUP_FCO5_MIN = 0.0   # Rp miliar; Markup Accumulation wajib data broker & Foreign & Co 5H > ini, selain itu Campuran
+
+# --- Dampak berita → saham/sektor (peta di news_map.py, hitung di ihsg.impact) ---
+NEWS_IMP_MIN = 0.15          # |arah dampak| ≥ ini → Potensi naik/turun; selain itu Netral (per berita & agregat)
+NEWS_IMP_WIN_H = 48          # jam; jendela agregat panel Dampak ke Saham/Sektor
+NEWS_IMP_DIR_WIN = 30        # karakter di kiri/kanan kata tema untuk mencari kata arah (naik/turun/tahan)
+NEWS_IMP_TOP = 8             # maks baris per daftar (sektor & saham) di panel
+
+# --- Heatmap Net Foreign per sektor IDX-IC & grup konglo (nfheat.py; intensitas = Σ NF ÷ Σ value × 100) ---
+NFH_INT_FULL = 15.0          # % |intensitas| di mana warna kotak mencapai saturasi penuh
+NFH_MIN_VAL = 1.0            # Rp miliar; rata-rata value harian kelompok di bawah ini → intensitas tidak dihitung (abu-abu)
+NFH_TOP = 3                  # penyumbang net beli / net jual teratas per kotak
+NFH_MKT_TOP = 5              # saham net beli / net jual asing teratas seluruh pasar (kartu Top Saham Asing di IHSG Flow)
+NFH_SECTOR_TTL_D = 30        # hari; peta sektor IDX-IC (data/sectors.json) diambil ulang dari IDX bila lebih tua dari ini
+
+# --- Saham syariah (syariah.py; DES OJK / DSN-MUI = konstituen ISSI dari IDX Stock Screener) ---
+SYARIAH_INDEX = "ISSI"       # kode indeks penanda saham syariah di kolom indexCode IDX
+SYARIAH_TTL_D = 7            # hari; data/syariah.json diambil ulang bila lebih tua dari ini (DES direvisi Mei & Nov + IPO)
+SYARIAH_MIN_N = 300          # hasil fetch di bawah ini dianggap gagal/terpotong → cache lama dipertahankan
 
 # --- Bandarmologi periode (MMD): % ÷ total net beli → level 0..4 (Small/Normal/Big/Massive) ---
 MMD_TH_MAIN = [5, 20, 30, 40]  # Buyer×Seller & Broker Pengendali

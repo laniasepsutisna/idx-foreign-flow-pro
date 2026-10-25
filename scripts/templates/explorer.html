@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Sego
 .rail{position:fixed;left:0;top:0;bottom:0;width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;z-index:10}
 .rail .logo{width:34px;height:34px;border-radius:6px;background:#f97316;color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
 .ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
-.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:#2563eb;border-color:#2563eb;color:#fff}.ri svg{width:17px;height:17px}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt));background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent)}.ri svg{width:17px;height:17px}
 .rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
 header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px}
 h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
@@ -39,6 +39,7 @@ tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-
 .bow.siap{background:#22c55e;--g:rgba(34,197,94,.35)}.bow.pantau{background:#f59e0b;--g:rgba(245,158,11,.35)}
 @keyframes bowBlink{0%,100%{opacity:1;box-shadow:0 0 0 2px var(--g)}50%{opacity:.25;box-shadow:0 0 0 0 transparent}}
 @media(prefers-reduced-motion:reduce){.bow{animation:none}}
+.sy{display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;color:#14b8a6;cursor:help}
 .f{display:grid;grid-template-columns:1fr 70px 80px;gap:5px;margin-bottom:6px;align-items:center}
 .btn{background:var(--acc);border:0;color:#fff;padding:6px 12px;border-radius:5px;cursor:pointer}
 .cmd{font-family:Consolas,monospace;font-size:11px;color:var(--mut);background:#0b0d11;padding:6px;border-radius:4px;margin-top:6px;word-break:break-all}
@@ -46,7 +47,7 @@ tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-
 @media(max-width:760px){
 body{padding:0 0 calc(56px + env(safe-area-inset-bottom))}
 .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
-.rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a.on{background:#2563eb;border-color:#2563eb;color:#fff}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"]) .more{background:#2563eb;color:#fff!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
+.rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"]) .more{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
 header{flex-wrap:wrap;gap:8px 14px;padding:12px}
 .tabs{order:3;flex-basis:100%;overflow-x:auto}.tab{white-space:nowrap;padding:6px 10px}#meta{margin-left:0!important}
 .wrap{flex-direction:column;height:auto}
@@ -94,8 +95,10 @@ main{overflow-x:auto;padding:0 12px 12px}th{top:0}
   <div class="cmd" id="cmd">—</div>
 </aside>
 <main>
-  <div class="bar"><input id="q" placeholder="Cari ticker…" style="width:160px"><span class="sub" id="desc"></span>
-    <span style="margin-left:auto" class="sub" title="Titik di sebelah ticker = status AKSI Why &amp; How (arahkan kursor ke titik untuk alasan)"><span class="bow siap"></span> Buy on Weakness <span class="bow pantau"></span> Wait &amp; See</span>
+  <div class="bar"><input id="q" placeholder="Cari ticker…" style="width:160px">
+    <select id="syf" title="Filter saham syariah (Daftar Efek Syariah OJK / DSN-MUI = konstituen ISSI)"><option value="">Semua saham</option><option value="1">Syariah saja</option><option value="0">Non-syariah</option></select>
+    <span class="sub" id="desc"></span>
+    <span style="margin-left:auto" class="sub" title="Di sebelah ticker: titik hijau/kuning berkedip = status AKSI Why &amp; How; ikon bulan sabit = saham syariah (ISSI)"><span class="bow siap"></span> Buy on Weakness <span class="bow pantau"></span> Wait &amp; See <span id="syLg"></span> Syariah</span>
     <span class="sub" id="count"></span></div>
   <table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
 </main>
@@ -107,21 +110,25 @@ const fmt=(v,d=1)=>(v>0?'+':'')+v.toLocaleString('id-ID',{minimumFractionDigits:
 const cls=v=>v>=0?'up':'dn';
 $('meta').textContent = `Data IDX s/d ${D.asof} · ${D.n} saham`;
 const HM = r=>r.power!=='LFP';
+const SY = new Set(D.syariah||[]); D.rows.forEach(r=>r.sy=SY.has(r.code));
+const SY_IC = '<svg class="sy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>Saham syariah — masuk Daftar Efek Syariah OJK / DSN-MUI (konstituen ISSI)</title><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M20 3v4M22 5h-4"/></svg>';
+document.getElementById('syLg').outerHTML = SY_IC;
 const PRESETS = [
-  {id:'hfp',n:'HFP',d:'High Foreign Power (FP 20H ≥ 45%), inflow 5H',f:r=>r.power==='HFP'&&r.nf5>0,k:5,s:'nf5'},
+  {id:'hfp',n:'HFP',d:'FP 20H ≥ 45% · NF 5H > 0',f:r=>r.power==='HFP'&&r.nf5>0,k:5,s:'nf5'},
   {id:'in1',n:'Inflow Hari Ini > 50 M',d:'NF hari ini > Rp50 M',f:r=>r.nf1>50,k:1,s:'nf1'},
-  {id:'w2',n:'Inflow 1 Minggu & Harga Naik < 2%',d:'NF 5H > 0, perubahan 5H < 2%, power M/H, avg val > 20 M',f:r=>r.nf5>0&&r.chg5<2&&HM(r)&&r.avg10>20,k:5,s:'nf5'},
-  {id:'d2',n:'Inflow 2 Hari > 100 M',d:'Akumulasi NF 2H > Rp100 M',f:r=>r.nf2>100,k:2,s:'nf2'},
-  {id:'d2f',n:'Inflow 2 Hari & Harga Tidak Naik',d:'NF 2H > 0, harga 2H ≤ 0%, power M/H, avg val 10H > 35 M',f:r=>r.nf2>0&&r.chg2<=0&&HM(r)&&r.avg10>35,k:2,s:'nf2'},
-  {id:'x3',n:'Inflow 3x dalam 5 hari terakhir',d:'≥3 hari inflow dari 5H, NF 5H > 0, avg val > 10 M',f:r=>r.in5>=3&&r.nf5>0&&r.avg10>10,k:5,s:'nf5'},
-  {id:'m1',n:'Inflow 1 Bulan & Harga Naik < 6%',d:'NF 20H > 0, harga 20H < 6%, power M/H, avg val > 20 M',f:r=>r.nf20>0&&r.chg20<6&&HM(r)&&r.avg10>20,k:20,s:'nf20'},
-  {id:'cicil',n:'Buy on Weakness',d:`AKSI Why & How = BUY ON WEAKNESS: vonis akumulasi + gate BoW lolos (jarak bid ≤ ${D.cicil_th.dist}%, R:R ≥ ${D.cicil_th.rr}, value 20H ≥ Rp${D.cicil_th.val} M)`,f:r=>r.cicil==='siap',k:5,s:'nf5'},
+  {id:'w2',n:'Inflow 1 Minggu & Harga Naik < 2%',d:'NF 5H > 0 · harga 5H < 2% · HFP/MFP · value 10H > Rp20 M',f:r=>r.nf5>0&&r.chg5<2&&HM(r)&&r.avg10>20,k:5,s:'nf5'},
+  {id:'d2',n:'Inflow 2 Hari > 100 M',d:'NF 2H > Rp100 M',f:r=>r.nf2>100,k:2,s:'nf2'},
+  {id:'d2f',n:'Inflow 2 Hari & Harga Tidak Naik',d:'NF 2H > 0 · harga 2H ≤ 0% · HFP/MFP · value 10H > Rp35 M',f:r=>r.nf2>0&&r.chg2<=0&&HM(r)&&r.avg10>35,k:2,s:'nf2'},
+  {id:'x3',n:'Inflow 3x dalam 5 hari terakhir',d:'Inflow ≥ 3 dari 5 hari · NF 5H > 0 · value 10H > Rp10 M',f:r=>r.in5>=3&&r.nf5>0&&r.avg10>10,k:5,s:'nf5'},
+  {id:'m1',n:'Inflow 1 Bulan & Harga Naik < 6%',d:'NF 20H > 0 · harga 20H < 6% · HFP/MFP · value 10H > Rp20 M',f:r=>r.nf20>0&&r.chg20<6&&HM(r)&&r.avg10>20,k:20,s:'nf20'},
+  {id:'cicil',n:'Buy on Weakness',d:`Akumulasi + gate lolos · jarak bid ≤ ${D.cicil_th.dist}% · R:R ≥ ${D.cicil_th.rr} · value 20H ≥ Rp${D.cicil_th.val} M`,f:r=>r.cicil==='siap',k:5,s:'nf5'},
+  {id:'syq',n:'Syariah Akumulasi + Fundamental Bagus',d:`Syariah · akumulasi · HFP/MFP · NF 20H > 0 · ROE ≥ ${D.good_th.roe}% · DER ≤ ${D.good_th.der}x · EPS > 0`,f:r=>r.sy&&!!r.cicil&&HM(r)&&r.nf20>0&&r.fq?.ok===true,k:20,s:'nf20'},
 ];
 const REPORTS = [
   {id:'tb',n:'Top Foreign Buy',d:'NF hari ini terbesar',f:r=>r.nf1>0,k:1,s:'nf1'},
   {id:'ts',n:'Top Foreign Sell',d:'NF hari ini paling negatif',f:r=>r.nf1<0,k:1,s:'nf1',asc:true},
-  {id:'tg',n:'Top Gainer',d:'Avg val > 5 M',f:r=>r.avg10>5,k:1,s:'chg1'},
-  {id:'tl',n:'Top Loser',d:'Avg val > 5 M',f:r=>r.avg10>5,k:1,s:'chg1',asc:true},
+  {id:'tg',n:'Top Gainer',d:'Value 10H > Rp5 M',f:r=>r.avg10>5,k:1,s:'chg1'},
+  {id:'tl',n:'Top Loser',d:'Value 10H > Rp5 M',f:r=>r.avg10>5,k:1,s:'chg1',asc:true},
 ];
 const list=(arr,el)=>$(el).innerHTML=arr.map(p=>`<div class="p" data-id="${p.id}">${p.n}<small>${p.d}</small></div>`).join('');
 list(PRESETS,'presets'); list(REPORTS,'reports');
@@ -131,18 +138,20 @@ const COLS = [['code','Ticker'],['acc','Foreign Acc (M)'],['ratio','Ratio Acc'],
   ['close','Close'],['avg10','Avg Trans (M)'],['fp','FP %'],['power','Badge']];
 const CIC = {siap:'Buy on Weakness',pantau:'Wait &amp; See'};
 let CS = null;
-const cicilDot = x=>x.cicil?`<span class="bow ${x.cicil}" title="${CIC[x.cicil]} — ${x.cv.replace(/"/g,'&quot;')}${x.cf?' · '+x.cf:''}"></span>`:'';
+const EPS = {up:'naik',slow:'melambat',down:'turun'};
+const fqTxt = q=>q?(q.ok==null?' · fundamental belum ada':` · ROE ${q.roe??'—'}% · DER ${q.der??'—'}x · EPS ${EPS[q.eps]||'—'} → ${q.ok?'fundamental bagus':'fundamental belum lolos'}`):'';
+const cicilDot = x=>x.cicil?`<span class="bow ${x.cicil}" title="${CIC[x.cicil]} — ${x.cv.replace(/"/g,'&quot;')}${x.cf?' · '+x.cf:''}${fqTxt(x.fq)}"></span>`:'';
 async function loadCicil(){
   try{const j=await (await fetch('/cicil',{headers:{Accept:'application/json'}})).json();
     if(!j.rows){setTimeout(loadCicil,5000);return}
-    CS=j.rows; D.rows.forEach(r=>{const c=CS[r.code];r.cicil=c?.st||'';r.cv=c?.v||'';r.cf=(c?.fails||[]).join('; ')}); draw();
+    CS=j.rows; D.rows.forEach(r=>{const c=CS[r.code];r.cicil=c?.st||'';r.cv=c?.v||'';r.cf=(c?.fails||[]).join('; ');r.fq=c?.q||null}); draw();
     setTimeout(loadCicil,60000)}catch(e){setTimeout(loadCicil,15000)}}
 function spark(a){const m=Math.max(...a.map(Math.abs))||1,w=4;
   return `<svg width="${a.length*w}" height="26">${a.map((v,i)=>{const h=Math.max(1,Math.abs(v)/m*12);
   return `<rect x="${i*w}" y="${v>=0?13-h:13}" width="${w-1}" height="${h}" fill="${v>=0?'#22c55e':'#ef4444'}"/>`}).join('')}<line x1="0" x2="${a.length*w}" y1="13" y2="13" stroke="#334155"/></svg>`}
 function rows(){
-  const k=cur.k, q=$('q').value.trim().toUpperCase();
-  let r = D.rows.filter(cur.f).filter(x=>!q||x.code.includes(q))
+  const k=cur.k, q=$('q').value.trim().toUpperCase(), sf=$('syf').value;
+  let r = D.rows.filter(cur.f).filter(x=>!q||x.code.includes(q)).filter(x=>!sf||x.sy===(sf==='1'))
     .map(x=>({...x,acc:x['nf'+k],ratio:x['ratio'+k],chg:x['chg'+k]}));
   const key = sortKey||cur.s, dir = sortKey?(asc?1:-1):(cur.asc?1:-1);
   r.sort((a,b)=>{const A=a[key]??a.acc,B=b[key]??b.acc;return typeof A==='string'?dir*A.localeCompare(B):dir*(A-B)});
@@ -152,8 +161,10 @@ function draw(){
   $('desc').textContent = cur.d + ` · periode ${cur.k}H`;
   $('head').innerHTML = COLS.map(([k,l])=>`<th data-k="${k}">${l}${(sortKey===k)?(asc?' ▲':' ▼'):''}</th>`).join('');
   const r = rows();
-  $('count').textContent = !CS&&served&&(cur.id==='cicil'||cur.id==='custom')?'memuat status cicil…':`${r.length} saham`;
-  $('body').innerHTML = r.slice(0,300).map(x=>`<tr><td class="tk" data-c="${x.code}" style="cursor:pointer">${x.code}${cicilDot(x)}</td>
+  const pend = cur.id==='syq'?D.rows.filter(x=>x.sy&&x.cicil&&HM(x)&&x.nf20>0&&x.fq&&x.fq.ok==null).length:0;
+  $('count').textContent = !CS&&served&&['cicil','syq','custom'].includes(cur.id)?'memuat status cicil…':`${r.length} saham${pend?` · ${pend} menunggu`:''}`;
+  $('count').title = pend?`${pend} kandidat masih menunggu data fundamental (diambil otomatis di latar)`:'';
+  $('body').innerHTML = r.slice(0,300).map(x=>`<tr><td class="tk" data-c="${x.code}" style="cursor:pointer">${x.code}${x.sy?SY_IC:''}${cicilDot(x)}</td>
     <td class="${cls(x.acc)}">${fmt(x.acc)}</td><td class="${cls(x.ratio)}">${fmt(x.ratio,2)}%</td><td>${spark(x.spark)}</td>
     <td class="${cls(x.chg)}">${fmt(x.chg,2)}%</td><td>${x.close.toLocaleString('id-ID')}</td><td>${x.avg10.toLocaleString('id-ID')}</td>
     <td>${x.fp}</td><td><span class="badge ${x.power}">${x.power}</span></td></tr>`).join('');
@@ -165,6 +176,7 @@ document.querySelector('aside').addEventListener('click',e=>{
 $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='spark')return;
   asc = sortKey===k?!asc:false; sortKey=k; draw()});
 $('q').addEventListener('input',draw);
+$('syf').value=localStorage.explorerSy||''; $('syf').onchange=()=>{localStorage.explorerSy=$('syf').value;draw()};
 const served = location.protocol.startsWith('http');
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
 applyTheme(localStorage.ffDark!=='0');

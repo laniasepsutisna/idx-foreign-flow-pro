@@ -16,6 +16,8 @@ import pandas as pd
 
 import ff_charts as fc
 import konglo as kg
+import news_map as NM
+import thresholds as TH
 
 UNIVERSES = {"ihsg": "IHSG (semua saham)", "konglo": "Saham Konglo", "liquid": "Top 50 Likuid"}
 LIQ_N = 50
@@ -407,6 +409,80 @@ def score(title: str) -> float:
     return round((p - n) / (p + n), 2) if p + n else 0.0
 
 
+TICKERS: set[str] = set()  # semua kode saham IDX; diisi ff_charts.serve()
+_THEMES = [(n, re.compile(rx), *(re.compile(p) if p else None for p in (up, dn, hold)), g)
+           for n, rx, up, dn, hold, g in NM.THEMES]
+_ALIAS = [(re.compile(rx), k) for rx, k in NM.ALIAS.items()]
+_ARROW = {1: "naik", -1: "turun", 0: "netral"}
+
+
+def impact(title: str, s: float, tickers: set[str] | None = None) -> list[dict]:
+    """Saham (g=0) & kelompok/sektor (g=1) terdampak satu judul. d = arah −1…+1 (≥ NEWS_IMP_MIN = potensi naik)."""
+    tks = tickers if tickers is not None else TICKERS
+    if not tks:
+        tks = set(NM.ALIAS.values()) | {t for *_, g in NM.THEMES for _, ts, _ in g for t in ts}
+    low = title.lower()
+    out, seen = [], set()
+    if not title.isupper():
+        for m in re.finditer(r"(?<![A-Za-z])[A-Z]{4}(?![A-Za-z])", title):
+            k = m.group()
+            if k in tks and k not in NM.CODE_STOP and k not in seen:
+                seen.add(k)
+                out.append({"k": k, "g": 0, "d": s + 0.0, "why": f"kode {k} disebut di judul · arah = sentimen judul"})
+    for rx, k in _ALIAS:
+        m = rx.search(low)
+        if m and k in tks and k not in seen:
+            seen.add(k)
+            out.append({"k": k, "g": 0, "d": s + 0.0, "why": f"“{m.group()}” disebut di judul · arah = sentimen judul"})
+    for name, rx, up, dn, hold, groups in _THEMES:
+        m = rx.search(low)
+        if not m:
+            continue
+        w = low[max(0, m.start() - TH.NEWS_IMP_DIR_WIN): m.end() + TH.NEWS_IMP_DIR_WIN]
+        e, how = next(((v, f"kata “{x.group()}”") for v, r in ((0, hold), (-1, dn), (1, up))
+                       if r and (x := r.search(w))), (s, "sentimen judul"))
+        for label, ts, sens in groups:
+            if label in seen:
+                continue
+            seen.add(label)
+            d = round(e * sens, 2) + 0.0
+            why = (f"tema {name} {_ARROW[int(np.sign(e))]} ({how}) × sensitivitas "
+                   f"{'searah' if sens > 0 else 'berlawanan'} → {label} {_ARROW[int(np.sign(d))]}")
+            out.append({"k": label, "g": 1, "tk": ts, "d": d, "why": why})
+            if how != "sentimen judul":
+                for it in out:
+                    if it["g"] == 0 and it["k"] in ts and not it.get("thm"):
+                        it.update(d=d, thm=1, why=f"disebut di judul + {why}")
+    return out
+
+
+def impact_sum(news: list[dict], now: float) -> dict:
+    """Agregat dampak berita NEWS_IMP_WIN_H jam: rata-rata d berbobot (dampak tinggi 2×) per kelompok & per saham."""
+    agg: dict[tuple, dict] = {}
+    for x in news:
+        if now - x["ts"] > TH.NEWS_IMP_WIN_H * 3600:
+            continue
+        wt = 2 if x["hi"] else 1
+        for it in x.get("imp", []):
+            a = agg.setdefault((it["g"], it["k"]), {"k": it["k"], "tk": it.get("tk"), "n": 0, "sw": 0.0, "w": 0,
+                                                    "pos": 0, "neg": 0, "ids": []})
+            a["n"] += 1
+            a["sw"] += it["d"] * wt
+            a["w"] += wt
+            a["pos"] += it["d"] >= TH.NEWS_IMP_MIN
+            a["neg"] += it["d"] <= -TH.NEWS_IMP_MIN
+            a["ids"].append(x["id"])
+    res: dict[str, list] = {"grp": [], "stk": []}
+    for (g, _), a in agg.items():
+        avg = a.pop("sw") / a.pop("w")
+        a["avg"] = round(avg, 2)
+        a["dir"] = 1 if avg >= TH.NEWS_IMP_MIN else -1 if avg <= -TH.NEWS_IMP_MIN else 0
+        res["grp" if g else "stk"].append(a)
+    for k in res:
+        res[k] = sorted(res[k], key=lambda a: (-a["n"], -abs(a["avg"])))[:TH.NEWS_IMP_TOP]
+    return {**res, "min": TH.NEWS_IMP_MIN, "win": TH.NEWS_IMP_WIN_H}
+
+
 def _macro() -> list[dict]:
     import yfinance as yf
     syms = [m[0] for m in MACRO]
@@ -478,9 +554,10 @@ def _news() -> list[dict]:
                 ts = 0
             hi = bool(rhi.search(low))
             w = (2 if hi else 1) * (0.5 ** (max(0.0, now - ts) / 3600 / 24))
+            s = score(title)
             out.append({"id": hashlib.sha1(link.encode()).hexdigest()[:12], "t": title, "src": src, "host": host,
-                        "link": link, "ts": ts, "s": score(title), "cat": cat, "hi": hi,
-                        "w": round(w, 3), "lang": lang})
+                        "link": link, "ts": ts, "s": s, "cat": cat, "hi": hi,
+                        "w": round(w, 3), "lang": lang, "imp": impact(title, s)})
     if errs == len(NEWS_Q):
         raise RuntimeError("Google News tidak dapat diakses")
     out.sort(key=lambda x: -x["w"])
@@ -654,6 +731,6 @@ def context() -> dict:
     for x in _ctx["news"]:
         cats[x["cat"]] = cats.get(x["cat"], 0) + 1
     return {"loading": _ctx["busy"] and not _ctx["ts"], "ts": _ctx["ts"], "ttl": ttl, "err": _ctx["err"],
-            "macro": _ctx["macro"], "news": _ctx["news"], "cats": cats,
+            "macro": _ctx["macro"], "news": _ctx["news"], "cats": cats, "imp": impact_sum(_ctx["news"], now),
             "sent": {"avg": _r(avg), "label": lab, "n": len(recent), "hi": sum(x["hi"] for x in recent),
                      "pos": sum(x["s"] > 0 for x in recent), "neg": sum(x["s"] < 0 for x in recent)}}

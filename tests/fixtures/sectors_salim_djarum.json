@@ -1,0 +1,61 @@
+{
+"_date": "2026-10-25",
+"map": {
+"AMMN": {
+"s": "Barang Baku",
+"ss": "Barang Baku"
+},
+"BBCA": {
+"s": "Keuangan",
+"ss": "Bank"
+},
+"BELI": {
+"s": "Teknologi",
+"ss": "Perangkat Lunak & Jasa TI"
+},
+"BINA": {
+"s": "Keuangan",
+"ss": "Bank"
+},
+"DNET": {
+"s": "Keuangan",
+"ss": "Perusahaan Holding & Investasi"
+},
+"ICBP": {
+"s": "Barang Konsumen Primer",
+"ss": "Makanan & Minuman"
+},
+"IMJS": {
+"s": "Transportasi & Logistik",
+"ss": "Transportasi"
+},
+"INDF": {
+"s": "Barang Konsumen Primer",
+"ss": "Makanan & Minuman"
+},
+"LSIP": {
+"s": "Barang Konsumen Primer",
+"ss": "Makanan & Minuman"
+},
+"META": {
+"s": "Infrastruktur",
+"ss": "Infrastruktur Transportasi"
+},
+"ROTI": {
+"s": "Barang Konsumen Primer",
+"ss": "Makanan & Minuman"
+},
+"SIMP": {
+"s": "Barang Konsumen Primer",
+"ss": "Makanan & Minuman"
+},
+"SUPR": {
+"s": "Infrastruktur",
+"ss": "Telekomunikasi"
+},
+"TOWR": {
+"s": "Infrastruktur",
+"ss": "Telekomunikasi"
+}
+}
+}

@@ -579,6 +579,21 @@ def fund_read(fund: dict | None, last_c: float, tone: str) -> dict | None:
             "dy_high": bool(dy and dy >= TH.DY_HIGH), "eps_tr": eps_tr}
 
 
+def fund_good(fq: dict | None) -> bool | None:
+    """Perusahaan bagus = level ROE & DER dari fund_read() masuk TH.GOOD_* dan tren EPS tidak turun; None = data belum ada."""
+    if not fq or fq["roe_lv"] is None or fq["der_lv"] is None:
+        return None
+    return fq["roe_lv"] in TH.GOOD_ROE_LV and fq["der_lv"] in TH.GOOD_DER_LV and fq["eps_tr"] != "down"
+
+
+def fund_quality(sym: str, last_c: float, tone: str) -> dict:
+    """Status fundamental untuk Explorer (cache fund_data, tanpa fetch)."""
+    fund = fund_data(sym, fetch=False)
+    fq = fund_read(fund, last_c, tone)
+    return {"ok": fund_good(fq), "roe": fund and fund.get("roe"), "der": fund and fund.get("der"),
+            "eps": fq and fq["eps_tr"]}
+
+
 def sector_peers(sector: str) -> list[dict]:
     """Snapshot valuasi emiten satu sektor dari cache fund_data (tanpa fetch)."""
     out = []
@@ -870,8 +885,9 @@ def why_inputs(sym: str, dates: list[str], broker_days: int, nd: int = 0) -> tup
     return broker, nets or None, mmd_period(sym, dates[-nd:] if nd else dates), mmd_period(sym, dates, 10, 5)
 
 
-def explorer_cicil(df: pd.DataFrame, dates: list[str], broker_days: int) -> dict:
-    """Status cicil per saham = cicil_status() atas wh_core() dengan input default /why (periode MMD semua cache)."""
+def explorer_cicil(df: pd.DataFrame, dates: list[str], broker_days: int, fund_codes: set | None = None) -> dict:
+    """Status cicil per saham = cicil_status() atas wh_core() dengan input default /why (periode MMD semua cache);
+    saham di fund_codes ikut diberi status fundamental (fund_quality)."""
     out = {}
     for s, g in df.groupby("StockCode"):
         if len(g) < 21:
@@ -879,6 +895,8 @@ def explorer_cicil(df: pd.DataFrame, dates: list[str], broker_days: int) -> dict
         _, _, gate, verdict, tone = wh_core(g, *why_inputs(s, dates, broker_days))
         if st := cicil_status(tone, gate):
             out[s] = {"st": st, "v": verdict, "fails": gate["fails"]}
+            if fund_codes and s in fund_codes:
+                out[s]["q"] = fund_quality(s, float(g.Close.iloc[-1]), tone)
     return out
 
 
@@ -1009,7 +1027,8 @@ def explorer_data(df: pd.DataFrame) -> dict:
             "in5": int((nf[-5:] > 0).sum()), "spark": [round(float(x), 2) for x in nf[-20:]],
         })
     return {"asof": df.Date.max().strftime("%Y-%m-%d"), "n": len(rows), "rows": rows,
-            "cicil_th": {"dist": TH.CICIL_BID_DIST_MAX, "rr": TH.CICIL_RR_MIN, "val": TH.CICIL_VALUE_MIN}}
+            "cicil_th": {"dist": TH.CICIL_BID_DIST_MAX, "rr": TH.CICIL_RR_MIN, "val": TH.CICIL_VALUE_MIN},
+            "good_th": {"roe": TH.ROE_SOLID, "der": TH.DER_MOD}}
 
 
 def html_of(template: str, data: dict) -> str:
@@ -1021,7 +1040,7 @@ def html_of(template: str, data: dict) -> str:
 
 
 PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "text/javascript; charset=utf-8",
-             "spa.js": "text/javascript; charset=utf-8",
+             "spa.js": "text/javascript; charset=utf-8", "palette.js": "text/javascript; charset=utf-8",
              "icon-192.png": "image/png", "icon-512.png": "image/png", "icon-maskable-512.png": "image/png",
              "apple-touch-icon.png": "image/png"}
 
@@ -1111,10 +1130,17 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     def cicil_loop():
         while True:
             try:
-                t0 = time.time()
-                rows = explorer_cicil(df, dates, broker_days)
-                cicil_scan.update(rows=rows, ts=time.time(), asof=dates[-1])
+                import syariah as sy
+                t0, syc = time.time(), set(sy.codes())
+                rows = explorer_cicil(df, dates, broker_days, syc)
+                cicil_scan.update(rows=rows, ts=time.time(), asof=dates[-1], ttl=TH.CICIL_SCAN_REFRESH)
                 print(f"[cicil] {sum(r['st'] == 'siap' for r in rows.values())} buy on weakness ({time.time() - t0:.0f} dtk)", flush=True)
+                # fundamental saham syariah berstatus akumulasi yang belum/kedaluwarsa di cache → ambil dari Yahoo, lalu nilai ulang
+                for s in [s for s, r in rows.items() if "q" in r and time.time() - fund_tried.get(s, 0) > 3600
+                          and (not (f := CACHE / "fund" / f"{s}.json").exists() or time.time() - f.stat().st_mtime >= 86400)]:
+                    fund_tried[s] = time.time()
+                    fund_data(s, fetch=True)
+                    rows[s]["q"] = fund_quality(s, float(df[df.StockCode == s].Close.iloc[-1]), "acc")
             except Exception as e:  # noqa: BLE001
                 print(f"[cicil] gagal: {e}", flush=True)
             time.sleep(TH.CICIL_SCAN_REFRESH)
@@ -1245,6 +1271,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     import ihsg as ih
     ih_cache: dict = {}
+    ih.TICKERS = set(tickers)
     ih.context()
 
     def ihsg_api(p):
@@ -1260,6 +1287,22 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         if broker_days and not live_mod.active():
             for c in r["prefetch"]:
                 enqueue(c, dates[-min(broker_days, ih.PREFETCH_DAYS):], bg=True)
+        return r
+
+    import nfheat as nh
+    threading.Thread(target=nh.sectors, kwargs={"fetch": True}, daemon=True).start()
+    import syariah as sy
+    threading.Thread(target=sy.codes, kwargs={"refresh": True}, daemon=True).start()
+    nh_cache: dict = {}
+
+    def nfheat_api(p):
+        if not kpv:
+            kpv.append(kg.pivots(df))
+        key = p.get("date") or ""
+        ts, r = nh_cache.get(key, (0, None))
+        if r is None or time.time() - ts > 600:
+            r = nh.nf_heat(kpv[0], nh.sectors(), kg.groups(), p.get("date"))
+            nh_cache[key] = (time.time(), r)
         return r
 
     lv = live_mod.Live(df, lambda: premarket_api({})["rows"])
@@ -1326,7 +1369,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             if serve_pwa(self, path) or gate(self):
                 return None
             if path in ("stock-explorer", "explorer"):
-                return self.send(200, html_of("explorer.html", explorer))
+                return self.send(200, html_of("explorer.html", {**explorer, "syariah": sy.codes()}))
             if path.startswith("chart/"):
                 sym = path[6:].upper()
                 if sym not in tickers:
@@ -1341,8 +1384,11 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.fail(422, "Data saham belum cukup", str(e))
                 data["tickers"] = tickers
                 data["broker_pending"] = pending
+                data["syariah"] = sym in set(sy.codes())
                 print(f"[serve] chart {sym}", flush=True)
                 return self.send(200, html_of("chart.html", data))
+            if path == "tickers":
+                return self.send(200, json.dumps(tickers), "application/json")
             if path == "queue":
                 return self.send(200, json.dumps(queue_status()), "application/json")
             if path == "cicil":
@@ -1424,6 +1470,12 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if a is None:
                     return self.send(404, json.dumps({"error": "berita tidak ada di daftar terkurasi"}), "application/json")
                 return self.send(200, json.dumps(a, default=float), "application/json")
+            if path == "nfheatapi":
+                from urllib.parse import parse_qsl
+                p = dict(parse_qsl(self.path.partition("?")[2]))
+                if p.get("date") and p["date"] not in dates:
+                    return self.send(400, json.dumps({"error": "tanggal tidak valid"}), "application/json")
+                return self.send(200, json.dumps(nfheat_api(p), default=float), "application/json")
             if path == "ihsgapi":
                 from urllib.parse import parse_qsl
                 try:

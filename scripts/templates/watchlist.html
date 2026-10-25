@@ -16,7 +16,7 @@ a{color:inherit}
 .rail{width:52px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;flex-shrink:0}
 .rail .logo{width:34px;height:34px;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;text-decoration:none;margin-bottom:6px}.rail .logo svg{width:22px;height:22px}
 .ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent;background:none;cursor:pointer;text-decoration:none}
-.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{background:var(--blue);border-color:var(--blue);color:#fff}.ri svg{width:17px;height:17px}
+.ri:hover{color:var(--txt);background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.ri.on{color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt));background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent)}.ri svg{width:17px;height:17px}
 .rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}.rail .ri.box{border-color:var(--line)}
 main{flex:1;overflow-y:auto;padding:16px 20px 30px}
 .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
@@ -37,7 +37,7 @@ input.n{width:74px;text-align:right}input.w{width:120px;text-align:right}
 .srch.open .flt{display:grid;position:absolute;top:calc(100% + 6px);left:0;z-index:20;grid-template-columns:repeat(2,auto);gap:8px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .srch .flt label{justify-content:space-between}
 .ftog{display:grid;width:34px;height:34px;place-items:center;background:var(--in);border:1px solid var(--line);border-radius:5px;color:var(--mut);cursor:pointer;padding:0}.ftog svg{width:16px;height:16px}
-.srch.open .ftog{background:var(--blue);border-color:var(--blue);color:#fff}
+.srch.open .ftog{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
 h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
 h3 small{text-transform:none;letter-spacing:0;font-weight:400}
@@ -66,7 +66,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
 .bS{color:#f87171;border-color:#b91c1c;background:color-mix(in srgb,#b91c1c 22%,transparent)}
 .chip{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--mut);margin-left:4px}
 .seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
-.seg button.on{border-color:var(--blue);color:#fff;background:var(--blue)}
+.seg button.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
 .empty{color:var(--mut);text-align:center;padding:36px 10px}
 .warn{background:#3b2a12;border:1px solid #b45309;color:#fbbf24;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px}
 body.light .warn{background:#fffbeb;color:#92400e}
@@ -96,7 +96,7 @@ body.light .warn{background:#fffbeb;color:#92400e}
 @media(max-width:760px){
 body{height:100dvh}
 .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;border-right:0;border-top:1px solid var(--line)}
-.rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a.on{background:#2563eb;border-color:#2563eb;color:#fff}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"]) .more{background:#2563eb;color:#fff!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
+.rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"]) .more{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:48px;height:38px;border:0}.rail>[style*="margin-top"]{margin-top:0!important}
 main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
 .srch{margin-left:0;width:100%}.title{font-size:22px}.card{padding:12px}
 .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi .v{font-size:20px}
