@@ -1499,7 +1499,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 self.end_headers()
                 return
             if path == "watchlist":
-                return self.send(200, html_of("watchlist.html", {"tickers": tickers, "dates": dates[-60:]}))
+                return self.send(200, html_of("watchlist.html", {"tickers": tickers, "dates": dates[-60:], "syariah": sy.codes()}))
             if path == "premarketapi":
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))

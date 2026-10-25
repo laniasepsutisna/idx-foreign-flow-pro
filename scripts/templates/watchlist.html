@@ -57,6 +57,7 @@ th.l,td.l{text-align:left}th.c,td.c{text-align:center}
 tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
 .tk{font-weight:700;font-family:Consolas,monospace;text-decoration:none;border-bottom:1px dashed var(--mut);cursor:pointer}
 .tk:hover{color:var(--c-fn);border-color:var(--c-fn)}
+.sy{display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;color:#14b8a6;cursor:help}
 .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.b{font-weight:700}
 .badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
 .badge.sm{padding:1px 6px;font-size:10px;margin-left:4px}
@@ -178,7 +179,9 @@ const RULES={zone:'Harga masuk zona entry',stop:'Harga tembus stop',tgt:'Target 
 const TABS=['wl','pagi','mon','flow','alert','gate'],LT=['mon','flow','alert'];
 const FOOT={pl:'Rencana dari data EOD IDX (±17:00 WIB) — susun malam hari, validasi pagi 08:45–09:00 dengan IEP (harga pre-opening). Broker dari cache Stockbit 10 hari terakhir (minimal 5 hari). Bukan rekomendasi beli/jual.',
   lv:'Harga dari Yahoo Finance (bar 5 menit, tertunda ±10–15 menit). Flow broker dari Stockbit hari berjalan (belum final sampai 16:15). Watchlist live = pin Anda + Rencana grade A/B, maks 12 saham. Bukan rekomendasi beli/jual.'};
-const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>`;
+const SY = new Set(D.syariah||[]);
+const SY_IC = '<svg class="sy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>Saham syariah — masuk Daftar Efek Syariah OJK / DSN-MUI (konstituen ISSI)</title><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M20 3v4M22 5h-4"/></svg>';
+const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>${SY.has(c)?SY_IC:''}`;
 if(location.hash==='#pulse')location.replace('/');
 const PH_TAB={pre:'wl',pagi:'pagi',live:'mon',post:'wl'};
 function phase(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
