@@ -242,6 +242,8 @@ Karena itu server perlu di-restart tiap hari setelah EOD rilis (lihat [Autostart
 
 Data broker per saham per hari diambil dari Stockbit dan disimpan sebagai file `data/broker/<KODE>/<YYYY-MM-DD>.json`. Hari yang sudah punya file tidak diambil lagi.
 
+Riwayat panjang (5 tahun, 100 saham paling likuid) diisi oleh `python scripts/backfill_broker.py` ke arsip tahunan `data/broker/<KODE>/<YYYY>.json`. Skrip berhenti selama jam Live dan bisa dihentikan/dilanjutkan; pembacaan memakai file harian lebih dulu, lalu arsip tahunan.
+
 **Kapan saham masuk antrean**
 
 | Pemicu | Prioritas | Keterangan |

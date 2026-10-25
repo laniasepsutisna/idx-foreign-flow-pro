@@ -42,7 +42,7 @@ def broker_nets(sym: str, dates: list[str]) -> dict[str, dict[str, float]] | Non
 
     def one(d):
         f = folder / f"{d}.json"
-        if f.exists() and (cached := json.loads(f.read_text())):
+        if cached := fc._load(sym, d):
             return d, cached
         net = fc.sb_net(token, sym, d, d) or None
         if net and _final(d):

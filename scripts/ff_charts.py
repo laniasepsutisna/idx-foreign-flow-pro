@@ -10,6 +10,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -174,6 +175,23 @@ def broker_cfg() -> dict[str, set]:
 SB_MODE = os.environ.get("FF_PRO_STOCKBIT", "on")
 
 
+@contextmanager
+def _token_lock():
+    """Kunci antar-proses (server + backfill_broker.py) agar refresh token yang berotasi tidak dipakai dua kali."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with open(CACHE / ".sb_token.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
 def sb_token() -> str | None:
     """FF_PRO_STOCKBIT: on = ambil + auto refresh token; readonly = pakai token yang masih valid saja
     (refresh token Stockbit berotasi, jadi hanya satu mesin yang boleh refresh); off = tanpa Stockbit."""
@@ -187,7 +205,8 @@ def sb_token() -> str | None:
                 return tok
             raise RuntimeError("token kedaluwarsa (mode readonly tidak me-refresh)")
         from stockbit_auth import get_token
-        return get_token(interactive=False)
+        with _token_lock():
+            return get_token(interactive=False)
     except BaseException as e:  # noqa: BLE001
         print(f"[broker] Stockbit tidak tersedia: {e}")
         return None
@@ -252,6 +271,43 @@ def sb_net(token: str, sym: str, a: str, b: str, tries: int = 3) -> dict[str, fl
 
 
 _mem: dict[tuple[str, str], dict | None] = {}
+_arch: dict[tuple[str, str], tuple[float, dict]] = {}
+
+
+def archive_path(sym: str, year: str) -> Path:
+    return CACHE / "broker" / sym / f"{year}.json"
+
+
+def _archive_get(sym: str, d: str) -> dict | None:
+    """Arsip backfill {tanggal: net}; dibaca ulang hanya bila tanggal belum ada & file berubah (backfill paralel)."""
+    k = (sym, d[:4])
+    hit = _arch.get(k)
+    if hit and d in hit[1]:
+        return hit[1][d]
+    f = archive_path(sym, d[:4])
+    try:
+        m = f.stat().st_mtime
+    except OSError:
+        return None
+    if not hit or hit[0] != m:
+        hit = _arch[k] = (m, json.loads(f.read_text()))
+    return hit[1].get(d)
+
+
+def archive_put(sym: str, nets: dict[str, dict]) -> None:
+    """Gabungkan {tanggal: net} ke arsip tahunan; ditulis atomik agar server tidak membaca file setengah jadi."""
+    by_year: dict[str, dict] = {}
+    for d, n in nets.items():
+        by_year.setdefault(d[:4], {})[d] = {b: round(v, 6) for b, v in n.items()}
+    for y, add in by_year.items():
+        f = archive_path(sym, y)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        cur = json.loads(f.read_text()) if f.exists() else {}
+        cur.update(add)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(sorted(cur.items())), separators=(",", ":")))
+        os.replace(tmp, f)
+        _arch.pop((sym, y), None)
 
 
 def _load(sym: str, d: str) -> dict | None:
@@ -260,7 +316,7 @@ def _load(sym: str, d: str) -> dict | None:
         return _mem[(sym, d)]
     f = CACHE / "broker" / sym / f"{d}.json"
     if not f.exists():
-        return None
+        return _archive_get(sym, d)
     _mem[(sym, d)] = v = json.loads(f.read_text())
     return v
 
