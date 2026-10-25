@@ -193,8 +193,8 @@ let R=null,P=null,M=null,F=null,ver=localStorage.pmVer||'all',open=new Set(),wPm
 const S={minv:+(localStorage.pmMinv||20),minf:+(localStorage.pmMinf||20),modal:+(localStorage.pmModal||100000000),risk:+(localStorage.pmRisk||1)};
 const AO=Object.assign({zone:1,stop:1,tgt:1,spike:1,flip:1,sound:1},JSON.parse(localStorage.liveAlert||'{}'));
 const rows=()=>R.rows.filter(r=>ver==='all'||r.broker);
-function lots(p,size){if(!p||size==null)return null;const per=p.e_hi-p.stop;if(!(per>0)||!S.modal)return null;
-  return Math.max(0,Math.min(Math.floor(S.modal*S.risk/100*size/100/(per*100)),Math.floor(S.modal*.25/(p.e_hi*100))))}
+function lots(p,size,px=p&&p.e_hi){if(!p||size==null)return null;const per=px-p.stop;if(!(per>0)||!S.modal)return null;
+  return Math.max(0,Math.min(Math.floor(S.modal*S.risk/100*size/100/(per*100)),Math.floor(S.modal*.25/(px*100))))}
 
 /* ---------- Rencana (Pre-Market) ---------- */
 function cards(){const m=R.market;
@@ -237,16 +237,22 @@ function action(r,iep){const p=r.plan;if(!iep)return['<span class="mut">isi IEP<
   if(iep<=p.e_hi&&iep>=p.e_lo)return['<span class="act up">ENTRY — antre di '+nf(iep)+'</span>','up'];
   if(iep<p.e_lo)return['<span class="act up">ENTRY bertahap — di bawah zona, stop tetap '+nf(p.stop)+'</span>','up'];
   return['<span class="act">ANTRE di zona '+nf(p.e_lo)+'–'+nf(p.e_hi)+'</span>','']}
+const rpx=v=>v==null?'—':v>=1e9?rp(v/1e9):`Rp ${nf(v/1e6,1)} jt`;
+function atIep(r,iep){const p=r.plan,px=iep||p.e_hi,L=lots(p,R.market.size,px),rr=iep?(iep>p.stop?(p.tgt-iep)/(iep-p.stop):null):p.rr,g=iep?(iep/r.close-1)*100:null;
+  return{g:`<span class="${cl(g)}">${sg(g,1,'%')}</span>`,rr:`<span class="${rr>=2?'up b':rr!=null&&rr<1?'dn':''}">${rr==null?'—':nf(rr,2)}</span>`,
+    l:nf(L),n:rpx(L==null?null:L*100*px)}}
+function updIep(r,iep){const a=atIep(r,iep);$('a_'+r.code).innerHTML=action(r,iep)[0];for(const k of['g','rr','l','n'])$(k+'_'+r.code).innerHTML=a[k]}
 
 function vPagi(){if(!R)return'';const rs=rows().filter(r=>r.grade!=='C'),key='pmIEP:'+R.date,iep=JSON.parse(localStorage[key]||'{}');
   if(!rs.length)return '<div class="card empty">Tidak ada kandidat grade A/B.</div>';
   return `<div class="card"><h3>Checklist Pagi — 08:45–09:00 WIB <small>(isi IEP = harga pre-opening dari aplikasi sekuritas; tersimpan di browser per tanggal · setelah 09:00 lanjut ke tab Monitor)</small></h3>
   ${R.market.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode pasar <b>${R.market.mode}</b> — lot sudah dikecilkan ke ${R.market.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:''}
-  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Zona Entry</th><th title="Close +3%: di atas ini jangan kejar">Gap Maks</th><th>Stop</th><th>Target</th><th>Lot</th><th class="c">IEP</th><th class="l">Aksi</th></tr></thead><tbody>
-  ${rs.map(r=>{const p=r.plan,v=iep[r.code],[a]=action(r,v);
-    return `<tr><td class="l">${tk(r.code)}${tags(r)}</td><td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td>
-    <td>${nf(p.gap)}</td><td class="dn">${nf(p.stop)}</td><td class="up">${nf(p.tgt)}</td><td>${nf(lots(p,R.market.size))}</td>
-    <td class="c"><input class="n iep" data-c="${r.code}" type="number" min="1" value="${v||''}" placeholder="${nf(r.close)}"></td><td class="l" id="a_${r.code}">${a}</td></tr>`}).join('')}
+  <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Skor</th><th>Close</th><th>Zona Entry</th><th title="Close +3%: di atas ini jangan kejar">Gap Maks</th><th>Stop</th><th>Target</th><th class="c">IEP</th><th title="(IEP − Close) / Close">Gap %</th><th title="Sebelum IEP diisi = R/R rencana (dari batas atas zona); sesudahnya = (Target − IEP) / (IEP − Stop)">R/R</th><th title="Sebelum IEP diisi = lot rencana; sesudahnya dihitung ulang dari jarak IEP ke stop">Lot</th><th title="Lot × 100 × harga (IEP, atau batas atas zona bila IEP kosong)">Nilai</th><th class="l">Aksi</th></tr></thead><tbody>
+  ${rs.map(r=>{const p=r.plan,v=iep[r.code],[a]=action(r,v),x=atIep(r,v);
+    return `<tr><td class="l">${tk(r.code)}${tags(r)}</td><td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td class="b">${nf(r.score,1)}</td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td>
+    <td>${nf(p.gap)}</td><td class="dn">${nf(p.stop)}</td><td class="up">${nf(p.tgt)}</td>
+    <td class="c"><input class="n iep" data-c="${r.code}" type="number" min="1" value="${v||''}" placeholder="${nf(r.close)}"></td>
+    <td id="g_${r.code}">${x.g}</td><td id="rr_${r.code}">${x.rr}</td><td id="l_${r.code}">${x.l}</td><td id="n_${r.code}">${x.n}</td><td class="l" id="a_${r.code}">${a}</td></tr>`}).join('')}
   </tbody></table></div>
   <div class="note">Aturan: IEP &gt; Gap Maks (close +3%) → jangan kejar, tunggu pullback · IEP di zona entry → antre beli LIMIT · IEP &lt; Stop → rencana batal · Sesudah buka, batalkan antrean bila harga tembus stop atau antrean bid tiba-tiba hilang.</div></div>`}
 
@@ -367,7 +373,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#srch'))$('srch').cl
   if(e.target.closest('#perm')){Notification.requestPermission().then(render);return}
   const tr=e.target.closest('tr[data-row]');if(tr&&!e.target.closest('a,button')){const k=tr.dataset.row;open.has(k)?open.delete(k):open.add(k);render()}});
 document.addEventListener('input',e=>{if(!e.target.classList.contains('iep'))return;const key='pmIEP:'+R.date,m=JSON.parse(localStorage[key]||'{}'),c=e.target.dataset.c,v=+e.target.value;
-  v>0?m[c]=v:delete m[c];localStorage[key]=JSON.stringify(m);const r=R.rows.find(x=>x.code===c);$('a_'+c).innerHTML=action(r,v>0?v:null)[0]});
+  v>0?m[c]=v:delete m[c];localStorage[key]=JSON.stringify(m);updIep(R.rows.find(x=>x.code===c),v>0?v:null)});
 document.addEventListener('change',e=>{const k=e.target.dataset?.ao;if(k){AO[k]=e.target.checked?1:0;localStorage.liveAlert=JSON.stringify(AO)}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollLive()});
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}

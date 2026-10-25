@@ -659,7 +659,7 @@ Harga dibulatkan ke fraksi IDX: &lt;200 → 1 · &lt;500 → 2 · &lt;2.000 → 
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
 <tr><td>Kondisi Pasar (kartu)</td><td>Tampil di tab Watchlist saja. Mode pasar + ukuran posisi, net foreign pasar 1H/5H, IHSG proxy 1H/5H/20H, breadth naik/turun, <b>grup panas</b> (value share grup ≥1,5× rata-rata 20H, dari Konglo Screener).</td></tr>
 <tr><td>Watchlist</td><td>Kandidat urut skor, bar komposisi (Flow/Broker/Valuasi/Timing), badge <i>grup panas</i> dan <i>sympathy</i> (saudara grup yang belum ikut naik). Klik baris → daftar alasan ✓/✕ + link Chart &amp; MM Detector. Filter <i>Broker terverifikasi</i> menyembunyikan saham tanpa cache broker.</td></tr>
-<tr><td>Checklist Pagi</td><td>Grade A/B. Isi IEP → aksi: <b class="dn">BATAL</b> (IEP &lt; stop) · <b style="color:var(--acc)">JANGAN KEJAR</b> (IEP &gt; gap maks) · <b class="up">ENTRY</b> (IEP di zona, atau di bawah zona tapi di atas stop) · <b>ANTRE</b> (di antara close dan gap maks). IEP tersimpan di browser per tanggal.</td></tr>
+<tr><td>Checklist Pagi</td><td>Grade A/B. Isi IEP → aksi: <b class="dn">BATAL</b> (IEP &lt; stop) · <b style="color:var(--acc)">JANGAN KEJAR</b> (IEP &gt; gap maks) · <b class="up">ENTRY</b> (IEP di zona, atau di bawah zona tapi di atas stop) · <b>ANTRE</b> (di antara close dan gap maks). IEP tersimpan di browser per tanggal. Kolom yang ikut berubah saat IEP diisi: <b>Gap %</b> = (IEP − Close) / Close; <b>R/R</b> = (Target − IEP) / (IEP − Stop) (sebelum IEP diisi = R/R rencana dari batas atas zona; hijau ≥ 2, merah &lt; 1); <b>Lot</b> dihitung ulang dari jarak IEP ke stop (rumus lot sama dengan Rencana, harga = IEP); <b>Nilai</b> = Lot × 100 × IEP. Kolom <b>Skor</b> = skor Rencana, untuk memilih saat modal terbatas. Contoh: IEP gap naik mendekati Gap Maks membuat R/R turun dan lot mengecil — tanda antrean kurang menarik walau aksi masih ANTRE.</td></tr>
 <tr><td>Tersaring</td><td>Jumlah saham yang gugur per gerbang — transparansi kenapa saham favorit tidak muncul.</td></tr>
 </table>
 <div class="warn"><b class="t"><i class="ic" data-i="alert"></i>Catatan</b>
@@ -964,6 +964,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Stock Explorer: preset baru <b>Syariah Akumulasi + Fundamental Bagus</b> — syariah (ISSI) + vonis akumulasi Why &amp; How (BoW / Wait &amp; See) + Foreign Power HFP/MFP + Net Foreign 20H &gt; 0 + ROE ≥ 10%, DER ≤ 1,1x, EPS terakhir &gt; 0; urut NF 20H. Fundamental kandidat diambil otomatis di latar. Contoh 23-10-2026: MAPA (ROE 21,9%, DER 0,22x) dan INDF (ROE 12,1%, DER 1,02x) lolos syarat fundamental. Lihat <a href="#explorer">Stock Explorer</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Chart: <b>ikon bulan sabit &amp; bintang</b> toska di sebelah ticker untuk saham syariah (DES OJK / DSN-MUI = konstituen ISSI), sama dengan Stock Explorer — daftar dari <code>data/syariah.json</code> yang sama. Lihat <a href="#chart">Foreign Flow Chart</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Perbaikan preset <b>Syariah Akumulasi + Fundamental Bagus</b> yang kosong (0 saham): daftar syariah kini diambil/di-refresh otomatis oleh scan status cicil di latar (sebelumnya refresh tidak pernah dipanggil, sehingga scan pertama setelah deploy berjalan tanpa daftar syariah dan kandidat tidak diberi status fundamental). Lihat <a href="#explorer">Stock Explorer</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Watchlist, Checklist Pagi: kolom baru <b>Skor</b>, <b>Gap %</b> (IEP vs close), <b>R/R @IEP</b> = (Target − IEP) / (IEP − Stop), <b>Lot @IEP</b> (dihitung ulang dari jarak IEP ke stop), dan <b>Nilai</b> (Lot × 100 × IEP). Keempat kolom dinamis langsung berubah saat IEP diketik. Lihat <a href="#watchlist">Watchlist</a>.</td></tr>
 </table>
 </section>
 
@@ -975,7 +976,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.31';
+const DOC_VERSION = '2026-10-25.32';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
