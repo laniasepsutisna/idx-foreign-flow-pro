@@ -22,6 +22,10 @@ _INV_BAD = re.compile(r"[\x00-\x1f<>\"`]")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
+def account_name(user: str) -> str:
+    return TH.PF_ACCOUNT_NAMES.get(user, user)
+
+
 def default_fee(side: str, gross: float) -> float:
     return round(gross * (TH.PF_FEE_BUY if side == "BUY" else TH.PF_FEE_SELL), 2)
 
@@ -281,7 +285,12 @@ class Store:
 
     def list_all(self, owners: list[str]) -> list[dict]:
         """Gabungan beberapa akun (hanya baca); nama investor diberi label akun agar posisi antar akun tidak tercampur."""
-        return [{**t, "investor": f"{t['investor']} · {o}"} for o in owners for t in self.list(o)]
+        out = []
+        for o in owners:
+            name = account_name(o)
+            out += [{**t, "investor": t["investor"] if t["investor"] == name else f"{t['investor']} · {name}"}
+                    for t in self.list(o)]
+        return out
 
     def add(self, owner: str, tx: dict) -> int:
         with self.lock:

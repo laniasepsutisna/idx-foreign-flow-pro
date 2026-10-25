@@ -82,3 +82,7 @@ PF_MAX_TX = 5000             # transaksi maksimum per akun
 PF_PRICE_MAX = 1_000_000     # Rp per lembar, batas atas validasi harga
 PF_LOTS_MAX = 10_000_000     # lot per transaksi, batas atas validasi
 PF_MIN_DATE = "2000-01-01"   # tanggal transaksi paling awal yang diterima
+PF_ACCOUNT_NAMES = {         # username login → nama lengkap yang ditampilkan; akun lain tampil sebagai username
+    "lani": "Lani Asep Sutisna",
+    "indra": "Indra Maulana",
+}

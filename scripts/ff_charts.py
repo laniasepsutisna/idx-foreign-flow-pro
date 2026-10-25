@@ -1628,6 +1628,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             if path == "portfolio":
                 return self.send(200, html_of("portfolio.html", {"tickers": tickers, "user": current_user(self),
                                                                  "accounts": list(accounts()) or ["local"],
+                                                                 "names": {a: TH.PF_ACCOUNT_NAMES.get(a, a) for a in list(accounts()) or ["local"]},
                                                                  "asof": dates[-1], "lot": TH.PF_LOT,
                                                                  "fee": {"BUY": TH.PF_FEE_BUY, "SELL": TH.PF_FEE_SELL},
                                                                  "xirr_min": TH.PF_XIRR_MIN_DAYS}))

@@ -737,7 +737,7 @@ Harga Yahoo tertunda — <b>selalu konfirmasi harga di aplikasi sekuritas</b> se
 <div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
 Seperti buku kas: tiap belanja (BUY) dan penjualan (SELL) dicatat dengan tanggal, harga, dan jumlah lot. Aplikasi lalu menghitung "modal saya berapa, sekarang nilainya berapa, dan yang sudah benar-benar untung/rugi (sudah dijual) berapa".</div>
 <h3 id="pf-akun">Akun &amp; privasi</h3>
-<p>Setiap login punya buku transaksinya sendiri. Bila ada lebih dari satu akun, pilihan <b>akun</b> di kanan atas memungkinkan semua akun saling melihat <b>Ringkasan</b> dan <b>Detail Saham</b> akun lain, atau <b>Semua akun</b> sekaligus (nama investor diberi label akun, mis. <code>Budi · indra</code>, agar posisi antar akun tidak tercampur). Tampilan akun lain <b>hanya baca</b>: tab Transaksi, tambah, dan hapus selalu memakai akun yang sedang login (dipastikan di server berdasarkan sesi, bukan dari browser). Di dalam satu akun Anda boleh mencatat beberapa <b>nama investor</b> (mis. Anda dan pasangan), lalu memfilternya dengan pilihan di kanan atas. Akun dibuat lewat env server: <code>FF_PRO_AUTH="user:pass"</code> (akun utama) dan <code>FF_PRO_USERS="user2:pass2,user3:pass3"</code> (akun tambahan; password tanpa koma). Tanpa keduanya (server lokal) semua data milik akun <code>local</code>. Data disimpan di <code>data/portfolio.db</code> (SQLite) dan tidak pernah disimpan service worker di perangkat.</p>
+<p>Setiap login punya buku transaksinya sendiri. Bila ada lebih dari satu akun, pilihan <b>akun</b> di kanan atas memungkinkan semua akun saling melihat <b>Ringkasan</b> dan <b>Detail Saham</b> akun lain, atau <b>Semua akun</b> sekaligus (nama investor diberi label nama lengkap pemilik akun, mis. <code>Budi · Indra Maulana</code>, agar posisi antar akun tidak tercampur; label tidak ditambahkan bila nama investor sama dengan nama pemilik akun). Nama lengkap akun diatur di <code>PF_ACCOUNT_NAMES</code> (<code>thresholds.py</code>): <code>lani</code> = Lani Asep Sutisna, <code>indra</code> = Indra Maulana; akun lain tampil sebagai username. Tampilan akun lain <b>hanya baca</b>: tab Transaksi, tambah, dan hapus selalu memakai akun yang sedang login (dipastikan di server berdasarkan sesi, bukan dari browser). Di dalam satu akun Anda boleh mencatat beberapa <b>nama investor</b> (mis. Anda dan pasangan), lalu memfilternya dengan pilihan di kanan atas. Akun dibuat lewat env server: <code>FF_PRO_AUTH="user:pass"</code> (akun utama) dan <code>FF_PRO_USERS="user2:pass2,user3:pass3"</code> (akun tambahan; password tanpa koma). Tanpa keduanya (server lokal) semua data milik akun <code>local</code>. Data disimpan di <code>data/portfolio.db</code> (SQLite) dan tidak pernah disimpan service worker di perangkat.</p>
 <h3 id="pf-tab">Tab</h3>
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
@@ -1029,6 +1029,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Portofolio: pilihan <b>akun</b> di kanan atas. Semua akun bisa saling melihat Ringkasan &amp; Detail Saham akun lain atau <b>Semua akun</b> (investor diberi label akun) dalam mode hanya baca; transaksi tetap hanya bisa ditulis oleh pemiliknya. Lihat <a href="#pf-akun">Akun &amp; privasi</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Rail: garis pemisah setelah ikon Portofolio dihapus di semua halaman.</td></tr>
 <tr><td>2026-10-25</td><td>Portofolio · Catat Transaksi: saran Kode Saham &amp; Nama Investor kini memakai dropdown yang sama dengan halaman lain (rata kiri, tepat di bawah kotak isian, navigasi <code>↑</code> <code>↓</code> + Enter); memilih saran hanya mengisi kotak, tidak langsung menyimpan transaksi.</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio: akun ditampilkan dengan nama lengkap (<code>lani</code> = Lani Asep Sutisna, <code>indra</code> = Indra Maulana) di pilihan akun, keterangan header, dan label investor pada tampilan Semua akun (mis. <code>Budi · Indra Maulana</code>). Diatur di <code>PF_ACCOUNT_NAMES</code> (<code>thresholds.py</code>). Lihat <a href="#pf-akun">Akun &amp; privasi</a>.</td></tr>
 </table>
 </section>
 
@@ -1040,7 +1041,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.45';
+const DOC_VERSION = '2026-10-25.46';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

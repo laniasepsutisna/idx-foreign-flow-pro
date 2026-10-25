@@ -149,11 +149,22 @@ def test_cross_account_view_is_read_only(tmp_path):
     own = pf.api_get(st, "indra", {}, MKT, acc)
     assert not own["readonly"] and [p["ticker"] for p in own["positions"]] == ["MAPA"]
     allv = pf.api_get(st, "indra", {"acc": "*"}, MKT, acc)
-    assert allv["investors"] == ["Budi · indra", "Budi · lani"] and len(allv["positions"]) == 2
+    assert allv["investors"] == ["Budi · Indra Maulana", "Budi · Lani Asep Sutisna"] and len(allv["positions"]) == 2
     with pytest.raises(ValueError, match="Akun"):
         pf.api_get(st, "indra", {"acc": "mallory"}, MKT, acc)
     with pytest.raises(LookupError):
         pf.api_post(st, "indra", {"op": "delete", "id": g["tx"][0]["id"]}, MKT, TODAY)
+
+
+def test_all_accounts_label_uses_full_name(tmp_path):
+    st = pf.Store(tmp_path / "p.db")
+    body = {"op": "add", "ticker": "INDF", "side": "BUY", "date": "2026-08-03", "price": 7075, "lots": 1}
+    pf.api_post(st, "lani", {**body, "investor": "Lani Asep Sutisna"}, MKT, TODAY)
+    pf.api_post(st, "lani", {**body, "investor": "Budi"}, MKT, TODAY)
+    pf.api_post(st, "indra", {**body, "investor": "Lani Asep Sutisna"}, MKT, TODAY)
+    g = pf.api_get(st, "indra", {"acc": "*"}, MKT, ["lani", "indra"])
+    assert g["investors"] == ["Budi · Lani Asep Sutisna", "Lani Asep Sutisna", "Lani Asep Sutisna · Indra Maulana"]
+    assert pf.account_name("mallory") == "mallory"
 
 
 class _H:

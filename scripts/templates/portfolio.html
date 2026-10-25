@@ -141,7 +141,8 @@ const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const view=$('view');
 let inv=localStorage.pfInv||'',last=null,charts=[],rt=0;
 let acc=localStorage.pfAcc||D.user;if(acc!=='*'&&!D.accounts.includes(acc))acc=D.user;
-const accName=a=>a==='*'?'Semua akun':a===D.user?`${a} (saya)`:a;
+const fullName=a=>(D.names||{})[a]||a;
+const accName=a=>a==='*'?'Semua akun':a===D.user?`${fullName(a)} (saya)`:fullName(a);
 
 async function api(p={},own=false){const t=rt,r=await fetch('/pfapi?'+new URLSearchParams({...p,inv,acc:own?D.user:acc}),{cache:'no-store'});
   const j=await r.json();if(t!==rt)throw new Error('__stale');if(!r.ok)throw new Error(j.error||'Gagal memuat');return j}
@@ -218,7 +219,7 @@ async function pSummary(){
 let fSide='BUY',flash='';
 async function pTx(){
   const d=await api({},true);last=d;fillInv(d.investors);
-  if(acc!==D.user)flash=`<div class="warn">Tab Transaksi selalu memakai akun Anda (<b>${esc(D.user)}</b>); akun lain hanya bisa dilihat di Ringkasan &amp; Detail Saham.</div>`+flash;
+  if(acc!==D.user)flash=`<div class="warn">Tab Transaksi selalu memakai akun Anda (<b>${esc(fullName(D.user))}</b>); akun lain hanya bisa dilihat di Ringkasan &amp; Detail Saham.</div>`+flash;
   const today=new Date(Date.now()+7*36e5).toISOString().slice(0,10);
   view.innerHTML=`<div class="card"><div class="hd"><h3>Catat Transaksi</h3><div class="seg" id="side"><button data-s="BUY" class="${fSide==='BUY'?'on':''}">BUY</button><button data-s="SELL" class="sell ${fSide==='SELL'?'on':''}">SELL</button></div></div>
     ${flash}<div id="ferr"></div>
@@ -303,7 +304,7 @@ async function route(){
   try{if(r==='tx')await pTx();else if(r==='stock')await pStock(a);else await pSummary()}
   catch(e){if(e.message==='__stale')return;view.innerHTML=`<div class="warn">${esc(e.message)}</div>`}}
 window.addEventListener('hashchange',route);
-$('meta').innerHTML=`Akun <b>${esc(D.user)}</b>${D.accounts.length>1?' · akun lain bisa melihat (hanya baca), tulis hanya oleh pemilik':''} · harga EOD IDX s/d ${fd(D.asof)}${D.user!=='local'?' · <a class="lnk" href="/logout">Keluar</a>':''}`;
+$('meta').innerHTML=`Akun <b>${esc(fullName(D.user))}</b>${D.accounts.length>1?' · akun lain bisa melihat (hanya baca), tulis hanya oleh pemilik':''} · harga EOD IDX s/d ${fd(D.asof)}${D.user!=='local'?' · <a class="lnk" href="/logout">Keluar</a>':''}`;
 route();
 
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
