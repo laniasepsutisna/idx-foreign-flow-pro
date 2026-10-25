@@ -70,7 +70,7 @@ JKSE_PERIOD_TOP = "1mo"      # periode Yahoo ^JKSE untuk refresh rutin bila riwa
 BROKER_BF_TOP = 100          # jumlah saham paling likuid yang di-backfill
 BROKER_BF_LIQ_DAYS = 250     # hari bursa terakhir untuk ranking likuiditas (rata-rata Value harian)
 BROKER_BF_PAUSE_S = 1.0      # detik jeda antar request Stockbit
-BROKER_BF_FLUSH = 50         # hari per tulis arsip (progres aman bila proses terhenti)
+BROKER_BF_FLUSH = 50         # data tertunda (saham×hari) minimal sebelum arsip ditulis di akhir tanggal
 BROKER_BF_WAIT_S = 300       # detik tunggu saat jam Live (kuota Stockbit dipakai server) atau token kosong
 
 # --- Portofolio (portfolio.py; buku transaksi per akun → posisi metode harga rata-rata) ---

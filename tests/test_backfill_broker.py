@@ -80,6 +80,19 @@ def test_run_resumable_skips_cached_and_keeps_failures(cache):
     assert calls == [(top, fail_day)]
 
 
+def test_run_date_major_newest_first(cache):
+    days, val = bb.trading_map(TH.HIST_YEARS, AFTER.date())
+    syms = bb.top_liquid(val, 3)
+    calls = []
+    bb.run(3, TH.HIST_YEARS, 0, fetch=lambda s, d: calls.append((s, d)) or {"AK": 1.0},
+           sleep=lambda s: None, now=lambda: AFTER)
+    ds = [d for _, d in calls]
+    assert ds == sorted(ds, reverse=True)
+    newest = max(d for s in syms for d in days[s])
+    assert {s for s, d in calls[:3]} == {s for s in syms if newest in days[s]}
+    assert all(fc._load(s, d) == {"AK": 1.0} for s, d in calls)
+
+
 def test_run_waits_during_live_and_respects_limit(cache):
     clock = iter([AFTER, dt.datetime(2026, 10, 27, 10, 0), AFTER] + [AFTER] * 10)
     waits = []

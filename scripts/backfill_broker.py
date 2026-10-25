@@ -1,7 +1,8 @@
 """Backfill broker summary Stockbit (net per broker) untuk BROKER_BF_TOP saham paling likuid sampai HIST_YEARS ke belakang.
 
 Disimpan sebagai arsip tahunan data/broker/<KODE>/<YYYY>.json; hari yang sudah ada (file harian/arsip) dilewati,
-jadi bisa dihentikan & dilanjutkan. Hanya hari saat saham bertransaksi (Volume > 0 di arsip IDX idx_YYYYMMDD.json).
+jadi bisa dihentikan & dilanjutkan. Urutan per tanggal (terbaru dulu, semua saham per tanggal) agar cakupan
+IHSG Flow terisi mundur dari hari terakhir, bukan menunggu satu saham penuh 5 tahun. Hanya hari saat saham bertransaksi (Volume > 0 di arsip IDX idx_YYYYMMDD.json).
 Berhenti selama jam Live (kuota Stockbit per menit dipakai server).
 Jalankan di prod: fly ssh console -C "python scripts/backfill_broker.py"
 """
@@ -52,19 +53,27 @@ def run(top: int, years: int, pause: float, limit: int | None = None, fetch=None
     """fetch(kode, tanggal) → net | {} | None; default Stockbit via fc.sb_net. limit = maks request per jalan."""
     days, val = trading_map(years, now().date())
     syms = top_liquid(val, top)
-    todo = {s: [d for d in days.get(s, []) if fc._load(s, d) is None] for s in syms}
-    total = sum(map(len, todo.values()))
+    by_date: dict[str, list[str]] = defaultdict(list)
+    for s in syms:
+        for d in days.get(s, []):
+            if fc._load(s, d) is None:
+                by_date[d].append(s)
+    total = sum(map(len, by_date.values()))
     print(f"[broker-bf] {len(syms)} saham, {total} hari belum ada", flush=True)
     req = got = fail = 0
-    for s in syms:
-        buf: dict[str, dict] = {}
-        for d in todo[s]:
+    buf: dict[str, dict[str, dict]] = defaultdict(dict)
+
+    def flush():
+        for s, nets in buf.items():
+            fc.archive_put(s, nets)
+        buf.clear()
+
+    for d in sorted(by_date, reverse=True):
+        for s in by_date[d]:
             if limit is not None and req >= limit:
                 break
             while live.active(now()):
-                if buf:
-                    fc.archive_put(s, buf)
-                    buf = {}
+                flush()
                 sleep(TH.BROKER_BF_WAIT_S)
             if fetch:
                 net = fetch(s, d)
@@ -74,19 +83,17 @@ def run(top: int, years: int, pause: float, limit: int | None = None, fetch=None
                 net = fc.sb_net(token, s, d, d)
             req += 1
             if net:
-                buf[d], got = net, got + 1
+                buf[s][d], got = net, got + 1
             else:
                 fail += 1
-            if len(buf) >= TH.BROKER_BF_FLUSH:
-                fc.archive_put(s, buf)
-                buf = {}
             if req % 100 == 0:
-                print(f"[broker-bf] {req}/{total} {s} {d} data={got} gagal={fail}", flush=True)
+                print(f"[broker-bf] {req}/{total} {d} {s} data={got} gagal={fail}", flush=True)
             sleep(pause)
-        if buf:
-            fc.archive_put(s, buf)
+        if sum(map(len, buf.values())) >= TH.BROKER_BF_FLUSH:
+            flush()
         if limit is not None and req >= limit:
             break
+    flush()
     return {"saham": len(syms), "todo": total, "request": req, "data": got, "gagal": fail}
 
 
