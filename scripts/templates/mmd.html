@@ -317,8 +317,8 @@ function whyHowHtml(R,a,b,chg,score){
   const G=D.gate, gn=(v,d=0)=>(+v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
   const gTxt=G?` Gate: Bid (Support 20H) <b>Rp${gn(G.bid)}</b> · jarak <b>${gn(G.dist,1)}%</b> · Stop <b>Rp${gn(G.stop)}</b> · Target (Resistance 20H) <b>Rp${gn(G.target)}</b> · R:R <b>${gn(G.rr,2)}</b> · Value 20H <b>Rp${gn(G.val20,1)} M</b>.`:'';
   const siap=R.lRes>0&&score>=65&&!R.mixed;
-  const act=siap&&G&&G.ok?`<b>KESIMPULAN — SIAP CICIL (T1):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>). Antre di area support/bid bawah modal broker pengendali${sup}.${gTxt}`
-    :siap?`<b>KESIMPULAN — PANTAU ENTRY (GATE CICIL BELUM LOLOS):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>) tetapi ${G?G.fails.join('; '):'data gate tidak tersedia'}. Tunggu harga mendekati bid${sup}.${gTxt}`
+  const act=siap&&G&&G.ok?`<b>KESIMPULAN — BUY ON WEAKNESS (T1):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>). Antre di area support/bid bawah modal broker pengendali${sup}.${gTxt}`
+    :siap?`<b>KESIMPULAN — WAIT &amp; SEE (GATE BoW BELUM LOLOS):</b> Akumulasi terkonfirmasi (AI Score <b>${score}/100</b>) tetapi ${G?G.fails.join('; '):'data gate tidak tersedia'}. Tunggu harga mendekati bid${sup}.${gTxt}`
     :R.lRes<0||score<=40?`<b>KESIMPULAN — TUNGGU / HINDARI:</b> Distribusi masih dominan (AI Score <b>${score}/100</b>). Tunggu ritel berbalik <i>net sell</i> dan Broker Pengendali kembali akumulasi.`
     :R.mixed?`<b>KESIMPULAN — PANTAU (MIXED/KONFLIK):</b> Buyer×Seller (${lbl(R.lB)}) dan Broker Pengendali (${lbl(R.lP)}) berlawanan arah (AI Score <b>${score}/100</b>). Tunggu keduanya searah sebelum cicil.`
     :`<b>KESIMPULAN — PANTAU:</b> Sinyal masih transisi (AI Score <b>${score}/100</b>). Tunggu konfirmasi akumulasi pengendali di area support${sup}.`;

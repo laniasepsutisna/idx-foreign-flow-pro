@@ -42,8 +42,8 @@ def test_value_threshold_from_config(monkeypatch):
 
 def test_gate_blocks_siap_cicil_real_mapa():
     wh = fc.why_how(load("MAPA"), mmd_res=mmd(2))
-    assert "Siap cicil" not in wh["verdict"] and wh["verdict"].endswith("GATE CICIL BELUM LOLOS")
-    assert "SIAP CICIL" not in wh["action"] and "PANTAU ENTRY" in wh["action"]
+    assert "Buy on Weakness" not in wh["verdict"] and wh["verdict"].endswith("GATE BoW BELUM LOLOS")
+    assert "BUY ON WEAKNESS" not in wh["action"] and "WAIT & SEE" in wh["action"]
     assert not wh["gate"]["ok"]
 
 
@@ -51,8 +51,8 @@ def test_gate_pass_restores_siap_cicil(monkeypatch):
     monkeypatch.setattr(TH, "CICIL_BID_DIST_MAX", 100.0)
     monkeypatch.setattr(TH, "CICIL_RR_MIN", 0.0)
     wh = fc.why_how(load("MAPA"), mmd_res=mmd(2))
-    assert wh["gate"]["ok"] and wh["verdict"].endswith("Siap cicil")
-    assert "SIAP CICIL (Tranche 1)" in wh["action"]
+    assert wh["gate"]["ok"] and wh["verdict"].endswith("Buy on Weakness")
+    assert "BUY ON WEAKNESS (Tranche 1)" in wh["action"]
 
 
 @pytest.mark.parametrize("sym", ["MAPA", "INDF"])

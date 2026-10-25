@@ -35,6 +35,10 @@ td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-var
 tr:hover td{background:#151922}.up{color:var(--up)}.dn{color:var(--dn)}.tk{font-weight:700}
 .badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
 .HFP{background:#166534}.MFP{background:#854d0e}.LFP{background:#334155}
+.bow{display:inline-block;width:5px;height:5px;border-radius:50%;margin-left:6px;vertical-align:2px;cursor:help;animation:bowBlink 2.4s ease-in-out infinite}
+.bow.siap{background:#22c55e;--g:rgba(34,197,94,.35)}.bow.pantau{background:#f59e0b;--g:rgba(245,158,11,.35)}
+@keyframes bowBlink{0%,100%{opacity:1;box-shadow:0 0 0 2px var(--g)}50%{opacity:.25;box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.bow{animation:none}}
 .f{display:grid;grid-template-columns:1fr 70px 80px;gap:5px;margin-bottom:6px;align-items:center}
 .btn{background:var(--acc);border:0;color:#fff;padding:6px 12px;border-radius:5px;cursor:pointer}
 .cmd{font-family:Consolas,monospace;font-size:11px;color:var(--mut);background:#0b0d11;padding:6px;border-radius:4px;margin-top:6px;word-break:break-all}
@@ -82,6 +86,7 @@ main{overflow-x:auto;padding:0 12px 12px}th{top:0}
     <h3>Filter (Rp miliar / persen)</h3>
     <div id="fields"></div>
     <div class="f"><span>Foreign Power</span><select id="c_power" style="grid-column:span 2"><option value="">Semua</option><option>HFP</option><option value="HM">HFP + MFP</option></select></div>
+    <div class="f"><span>Status BoW</span><select id="c_cicil" style="grid-column:span 2"><option value="">Semua</option><option value="siap">Buy on Weakness</option><option value="acc">Buy on Weakness + Wait &amp; See</option></select></div>
     <button class="btn" id="apply">Terapkan</button>
   </div>
   <h3>Detail chart</h3>
@@ -90,7 +95,8 @@ main{overflow-x:auto;padding:0 12px 12px}th{top:0}
 </aside>
 <main>
   <div class="bar"><input id="q" placeholder="Cari ticker…" style="width:160px"><span class="sub" id="desc"></span>
-    <span style="margin-left:auto" class="sub" id="count"></span></div>
+    <span style="margin-left:auto" class="sub" title="Titik di sebelah ticker = status AKSI Why &amp; How (arahkan kursor ke titik untuk alasan)"><span class="bow siap"></span> Buy on Weakness <span class="bow pantau"></span> Wait &amp; See</span>
+    <span class="sub" id="count"></span></div>
   <table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
 </main>
 </div>
@@ -109,6 +115,7 @@ const PRESETS = [
   {id:'d2f',n:'Inflow 2 Hari & Harga Tidak Naik',d:'NF 2H > 0, harga 2H ≤ 0%, power M/H, avg val 10H > 35 M',f:r=>r.nf2>0&&r.chg2<=0&&HM(r)&&r.avg10>35,k:2,s:'nf2'},
   {id:'x3',n:'Inflow 3x dalam 5 hari terakhir',d:'≥3 hari inflow dari 5H, NF 5H > 0, avg val > 10 M',f:r=>r.in5>=3&&r.nf5>0&&r.avg10>10,k:5,s:'nf5'},
   {id:'m1',n:'Inflow 1 Bulan & Harga Naik < 6%',d:'NF 20H > 0, harga 20H < 6%, power M/H, avg val > 20 M',f:r=>r.nf20>0&&r.chg20<6&&HM(r)&&r.avg10>20,k:20,s:'nf20'},
+  {id:'cicil',n:'Buy on Weakness',d:`AKSI Why & How = BUY ON WEAKNESS: vonis akumulasi + gate BoW lolos (jarak bid ≤ ${D.cicil_th.dist}%, R:R ≥ ${D.cicil_th.rr}, value 20H ≥ Rp${D.cicil_th.val} M)`,f:r=>r.cicil==='siap',k:5,s:'nf5'},
 ];
 const REPORTS = [
   {id:'tb',n:'Top Foreign Buy',d:'NF hari ini terbesar',f:r=>r.nf1>0,k:1,s:'nf1'},
@@ -122,6 +129,14 @@ list(PRESETS,'presets'); list(REPORTS,'reports');
 let cur = [...PRESETS,...REPORTS].find(x=>x.id===localStorage.explorerPreset)||PRESETS[0], sortKey=null, asc=false;
 const COLS = [['code','Ticker'],['acc','Foreign Acc (M)'],['ratio','Ratio Acc'],['spark','Trend 20H'],['chg','% Change'],
   ['close','Close'],['avg10','Avg Trans (M)'],['fp','FP %'],['power','Badge']];
+const CIC = {siap:'Buy on Weakness',pantau:'Wait &amp; See'};
+let CS = null;
+const cicilDot = x=>x.cicil?`<span class="bow ${x.cicil}" title="${CIC[x.cicil]} — ${x.cv.replace(/"/g,'&quot;')}${x.cf?' · '+x.cf:''}"></span>`:'';
+async function loadCicil(){
+  try{const j=await (await fetch('/cicil',{headers:{Accept:'application/json'}})).json();
+    if(!j.rows){setTimeout(loadCicil,5000);return}
+    CS=j.rows; D.rows.forEach(r=>{const c=CS[r.code];r.cicil=c?.st||'';r.cv=c?.v||'';r.cf=(c?.fails||[]).join('; ')}); draw();
+    setTimeout(loadCicil,60000)}catch(e){setTimeout(loadCicil,15000)}}
 function spark(a){const m=Math.max(...a.map(Math.abs))||1,w=4;
   return `<svg width="${a.length*w}" height="26">${a.map((v,i)=>{const h=Math.max(1,Math.abs(v)/m*12);
   return `<rect x="${i*w}" y="${v>=0?13-h:13}" width="${w-1}" height="${h}" fill="${v>=0?'#22c55e':'#ef4444'}"/>`}).join('')}<line x1="0" x2="${a.length*w}" y1="13" y2="13" stroke="#334155"/></svg>`}
@@ -137,8 +152,8 @@ function draw(){
   $('desc').textContent = cur.d + ` · periode ${cur.k}H`;
   $('head').innerHTML = COLS.map(([k,l])=>`<th data-k="${k}">${l}${(sortKey===k)?(asc?' ▲':' ▼'):''}</th>`).join('');
   const r = rows();
-  $('count').textContent = `${r.length} saham`;
-  $('body').innerHTML = r.slice(0,300).map(x=>`<tr><td class="tk" data-c="${x.code}" style="cursor:pointer">${x.code}</td>
+  $('count').textContent = !CS&&served&&(cur.id==='cicil'||cur.id==='custom')?'memuat status cicil…':`${r.length} saham`;
+  $('body').innerHTML = r.slice(0,300).map(x=>`<tr><td class="tk" data-c="${x.code}" style="cursor:pointer">${x.code}${cicilDot(x)}</td>
     <td class="${cls(x.acc)}">${fmt(x.acc)}</td><td class="${cls(x.ratio)}">${fmt(x.ratio,2)}%</td><td>${spark(x.spark)}</td>
     <td class="${cls(x.chg)}">${fmt(x.chg,2)}%</td><td>${x.close.toLocaleString('id-ID')}</td><td>${x.avg10.toLocaleString('id-ID')}</td>
     <td>${x.fp}</td><td><span class="badge ${x.power}">${x.power}</span></td></tr>`).join('');
@@ -174,12 +189,14 @@ const F=[['nf','Foreign Acc ≥',0],['chgmin','% Change ≥',''],['chgmax','% Ch
 $('fields').innerHTML = `<div class="f"><span>Periode</span><select id="c_k" style="grid-column:span 2"><option>1</option><option selected>2</option><option>5</option><option>20</option></select></div>`
   + F.map(([k,l,v])=>`<div class="f"><span>${l}</span><input id="c_${k}" type="number" value="${v}" style="grid-column:span 2"></div>`).join('');
 $('apply').onclick=()=>{
-  const k=+$('c_k').value, g=id=>$('c_'+id).value, n=id=>g(id)===''?null:+g(id), pw=g('power');
+  const k=+$('c_k').value, g=id=>$('c_'+id).value, n=id=>g(id)===''?null:+g(id), pw=g('power'), cc=g('cicil');
   cur={id:'custom',n:'Custom',k,s:'nf'+k,d:'Custom search',f:r=>
     (n('nf')===null||r['nf'+k]>=n('nf'))&&(n('chgmin')===null||r['chg'+k]>=n('chgmin'))&&(n('chgmax')===null||r['chg'+k]<=n('chgmax'))
-    &&(n('avg10')===null||r.avg10>=n('avg10'))&&(n('in5')===null||r.in5>=n('in5'))&&(!pw||(pw==='HM'?HM(r):r.power===pw))};
+    &&(n('avg10')===null||r.avg10>=n('avg10'))&&(n('in5')===null||r.in5>=n('in5'))&&(!pw||(pw==='HM'?HM(r):r.power===pw))
+    &&(!cc||(cc==='acc'?!!r.cicil:r.cicil===cc))};
   sortKey=null; draw()};
 draw();
+if(served) loadCicil();
 document.querySelector('.p.on')?.scrollIntoView({block:'center'});
 </script>
 </body>

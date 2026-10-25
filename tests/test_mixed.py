@@ -54,9 +54,9 @@ def test_mixed_blocks_siap_cicil(monkeypatch):
     g, r = load("MAPA"), period("MAPA", 10)
     base = fc.why_how(g, mmd_res={**r, "mixed": False})
     wh = fc.why_how(g, mmd_res=r)
-    assert base["verdict"] == "NORMAL ACC — Siap cicil" and "SIAP CICIL" in base["action"]
-    assert "Siap cicil" not in wh["verdict"] and wh["verdict"].endswith("MIXED/KONFLIK")
-    assert wh["tone"] != "acc" and "SIAP CICIL" not in wh["action"]
+    assert base["verdict"] == "NORMAL ACC — Buy on Weakness" and "BUY ON WEAKNESS" in base["action"]
+    assert "Buy on Weakness" not in wh["verdict"] and wh["verdict"].endswith("MIXED/KONFLIK")
+    assert wh["tone"] != "acc" and "BUY ON WEAKNESS" not in wh["action"]
 
 
 def test_mixed_narrative_and_phase_read_same_object():

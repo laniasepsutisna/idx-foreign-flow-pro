@@ -11,7 +11,7 @@ Tool screener saham IDX berbasis bandarmologi & foreign flow.
 Tujuan perbaikan: signal tidak menyesatkan, narasi konsisten dengan data, hasil tervalidasi backtest.
 
 ## Aturan kerja
-- Sebelum ubah kode, temukan dulu modul yang menghitung: label bandarmologi, VSA, "Siap cicil", dan narasi Why & How. Tampilkan path file + fungsi, tunggu konfirmasi bila ada ambiguitas.
+- Sebelum ubah kode, temukan dulu modul yang menghitung: label bandarmologi, VSA, "Buy on Weakness", dan narasi Why & How. Tampilkan path file + fungsi, tunggu konfirmasi bila ada ambiguitas.
 - Semua ambang (threshold) jadi konstanta/config terpusat, bukan angka di dalam logika.
 - Narasi WAJIB digenerate dari objek hasil perhitungan yang sama dengan panel UI (single source of truth). Dilarang menghitung ulang di layer teks.
 - Tiap perubahan logika wajib ada unit test dengan data kasus nyata (lihat fixture MAPA & INDF 2026-10-23).

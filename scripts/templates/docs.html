@@ -138,7 +138,7 @@ Bayangkan pasar seperti pasar ikan. Pembeli grosir (asing/institusi) membeli dal
 <ol class="steps">
   <li>Buka <b>Stock Explorer</b> (ikon grafik pertama di rail kiri). Klik preset <b>"Inflow 1 Minggu & Harga Naik &lt; 2%"</b> — ini daftar saham yang dibeli asing tapi harganya belum naik banyak.</li>
   <li>Klik salah satu ticker → terbuka <b>Foreign Flow Chart</b>. Lihat garis Foreign Flow kumulatif: naik = asing terus menambah barang.</li>
-  <li>Klik tombol <b><i class="ic" data-i="bulb"></i>Why &amp; How</b> → baca <b>vonis</b> (mis. "AKUMULASI KUAT") dan <b>AKSI</b> (SIAP CICIL / PANTAU / TUNGGU).</li>
+  <li>Klik tombol <b><i class="ic" data-i="bulb"></i>Why &amp; How</b> → baca <b>vonis</b> (mis. "AKUMULASI KUAT") dan <b>AKSI</b> (BUY ON WEAKNESS / PANTAU / TUNGGU).</li>
   <li>Buka <b>MM Detector</b> untuk ticker yang sama → cek apakah <b>bandar (broker non-ritel)</b> juga akumulasi dan <b>ritel</b> justru menjual.</li>
   <li>Jika semua searah (asing beli + bandar akumulasi + ritel jual + valuasi murah) → kandidat kuat. Masuk bertahap, pasang batas rugi.</li>
 </ol>
@@ -244,6 +244,7 @@ Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</co
 <h3>Preset "Basic Search"</h3>
 <table>
 <tr><th>Preset</th><th>Syarat (persis seperti kode)</th><th>Periode / Urut</th><th>Kapan dipakai</th></tr>
+<tr><td>Buy on Weakness</td><td>Status cicil = <b>Buy on Weakness</b>, persis AKSI <b>BUY ON WEAKNESS (Tranche 1)</b> di Why &amp; How: vonis bertone akumulasi (tidak Mixed/Konflik) <b>dan</b> <a href="#gate">gate "Buy on Weakness"</a> lolos (jarak bid ≤ 5%, R:R ≥ 1,5, value 20H ≥ Rp10 M)</td><td>5H · NF5</td><td>Daftar kandidat mulai cicil T1 hari ini. Tetap buka chart → Why &amp; How sebelum antre.</td></tr>
 <tr><td>HFP</td><td>Power = HFP (FP 20H ≥ 45%) <b>dan</b> NF 5H &gt; 0</td><td>5H · NF5 terbesar</td><td>Saham "milik asing" yang sedang dibeli.</td></tr>
 <tr><td>Inflow Hari Ini &gt; 50 M</td><td>NF hari ini &gt; Rp50 M</td><td>1H · NF1</td><td>Lonjakan minat asing hari ini.</td></tr>
 <tr><td>Inflow 1 Minggu &amp; Harga Naik &lt; 2%</td><td>NF5 &gt; 0, perubahan harga 5H &lt; 2%, power MFP/HFP, avg value 10H &gt; Rp20 M</td><td>5H · NF5</td><td><b>Favorit akumulasi diam-diam</b> — asing beli tapi harga belum lari.</td></tr>
@@ -268,6 +269,7 @@ Server memuat data IDX sekali saat start. Task Scheduler <code>FF Pro Server</co
 <tr><td>Avg Trans (M)</td><td>Rata-rata nilai transaksi 10 hari (Rp miliar) — ukuran likuiditas</td></tr>
 <tr><td>FP %</td><td>Partisipasi asing rata-rata 20 hari</td></tr>
 <tr><td>Badge</td><td>HFP (FP ≥ 45%) · MFP (25–45%) · LFP (&lt; 25%)</td></tr>
+<tr><td>Titik di Ticker</td><td>Status aksi hari ini (hanya bila ada; arahkan kursor ke titik untuk vonis &amp; alasan gate): <b>Buy on Weakness</b> (titik hijau) = tone acc + gate lolos · <b>Wait &amp; See</b> (titik kuning) = tone acc tetapi gate gagal · kosong = netral/distribusi/Mixed. Dihitung dengan fungsi yang sama dengan AKSI Why &amp; How (data broker ter-cache, periode Bandarmologi default = seluruh cache), dihitung ulang di latar tiap 10 menit. Filter <b>Status BoW</b> juga ada di tab Custom.</td></tr>
 </table>
 <h3>Custom Search</h3>
 <p>Tentukan sendiri: periode (1/2/5/20H), Foreign Acc minimal, rentang % change, avg value 10H minimal, jumlah hari inflow dari 5H, dan filter Foreign Power (HFP saja / HFP+MFP).</p>
@@ -338,9 +340,9 @@ dist_flow = NF5 &lt; 0  DAN  hari_beli_5H ≤ 2  DAN  FBS5 &lt; 47%
 dist_brok = (Foreign&amp;Co5 &lt; 0 &lt; Korban5 + XL5)  ATAU  (BxS ≤ −10%  DAN  Ritel5 &gt; 0)</div>
 <table>
 <tr><th>Kondisi</th><th>Vonis</th><th>Tone</th></tr>
-<tr><td>acc_flow &amp; acc_brok &amp; (harga 5H ≤ +1,5% atau close ≤ low20 × 1,05)</td><td><b>AKUMULASI DIVERGENSI+ — SIAP CICIL T1</b></td><td class="up">acc</td></tr>
+<tr><td>acc_flow &amp; acc_brok &amp; (harga 5H ≤ +1,5% atau close ≤ low20 × 1,05)</td><td><b>AKUMULASI DIVERGENSI+ — BUY ON WEAKNESS T1</b></td><td class="up">acc</td></tr>
 <tr><td>acc_flow &amp; acc_brok</td><td>AKUMULASI KUAT (FLOW + BANDAR SEARAH)</td><td class="up">acc</td></tr>
-<tr><td>acc_flow atau acc_brok</td><td>AKUMULASI SELEKTIF — PANTAU ENTRY</td><td class="up">acc</td></tr>
+<tr><td>acc_flow atau acc_brok</td><td>AKUMULASI SELEKTIF — WAIT &amp; SEE</td><td class="up">acc</td></tr>
 <tr><td>dist_flow &amp; dist_brok</td><td><b>DISTRIBUSI KE RITEL — HINDARI / TUNGGU</b></td><td class="dn">dist</td></tr>
 <tr><td>dist_flow atau dist_brok</td><td>TEKANAN DISTRIBUSI — TUNGGU REDA</td><td class="dn">dist</td></tr>
 <tr><td>lainnya</td><td>FASE TRANSISI / NETRAL — PANTAU</td><td>neu</td></tr>
@@ -354,7 +356,7 @@ Jika data broker tersedia, <b>Result MMD periode panjang</b> (sama dengan period
 <tr><td>lr ≥ +2 dan sr = −1</td><td>"Melemah, pantau" (neu)</td></tr>
 <tr><td>lr ≤ −2 dan sr = +1</td><td>"Transisi, pantau" (neu)</td></tr>
 <tr><td>lr ≤ −2</td><td>"Hindari" — inflow 5H dianggap hanya pantulan (dist)</td></tr>
-<tr><td>lr ≥ +2</td><td>"Siap cicil" (wajib lolos gate 7.5) atau "Koreksi 5H, pantau entry" (acc)</td></tr>
+<tr><td>lr ≥ +2</td><td>"Buy on Weakness" (wajib lolos gate 7.5) atau "Koreksi 5H, wait &amp; see" (acc)</td></tr>
 <tr><td>lr = ±1 berlawanan dengan sinyal 5H</td><td>"Transisi, pantau" (neu)</td></tr>
 </table></div>
 
@@ -397,8 +399,8 @@ CP      = (Close − Low) ÷ (High − Low)      ← posisi close dalam range ha
 <h3>7.4 AKSI</h3>
 <table>
 <tr><th>Tone</th><th>Aksi</th></tr>
-<tr><td class="up">acc + gate lolos</td><td><b>SIAP CICIL (Tranche 1)</b> di area Support 20H. Batasi risiko jika close &lt; low20 × 0,96.</td></tr>
-<tr><td class="up">acc + gate gagal</td><td><b>PANTAU ENTRY (gate cicil belum lolos)</b> + alasan yang gagal. Tunggu harga mendekati bid (Support 20H).</td></tr>
+<tr><td class="up">acc + gate lolos</td><td><b>BUY ON WEAKNESS (Tranche 1)</b> di area Support 20H. Batasi risiko jika close &lt; low20 × 0,96.</td></tr>
+<tr><td class="up">acc + gate gagal</td><td><b>WAIT &amp; SEE (gate BoW belum lolos)</b> + alasan yang gagal. Tunggu harga mendekati bid (Support 20H).</td></tr>
 <tr><td class="dn">dist</td><td><b>TUNGGU / HINDARI</b>. Jangan average down sebelum outflow menyusut ≥70%, FBS ≥52% selama 3 hari, dan ritel berhenti menampung.</td></tr>
 <tr><td>neu</td><td><b>PANTAU</b>. Tunggu Secondary Test volume rendah di Support 20H &amp; pergeseran pengendali ke akumulasi.</td></tr>
 </table>
@@ -408,8 +410,8 @@ Band tampil   bila harga band ≥ close × 50%       (VAL_BAND_MIN_PCT)
 Teks band     = "close di bawah PBV −1SD RpX" bila X &gt; close, selain itu "close di atas …"</div>
 <p><b>Contoh MAPA 23-10-2026</b> (close Rp585): "Tunggu harga mendekati bid Rp496 (−15,2% dari close Rp585) … Valuasi: close di bawah PBV −1SD Rp617." Band −2SD Rp166 (28% close) disembunyikan.</p>
 
-<h3 id="gate">7.5 Gate "Siap cicil"</h3>
-<p><b>Arti sederhana:</b> akumulasi saja belum cukup untuk mulai beli. Harga harus masih dekat area beli (bid), potensi untung ke resistance harus minimal 1,5× risiko ke stop, dan sahamnya cukup likuid. Bila salah satu gagal, "Siap cicil" diganti "pantau entry" dan alasannya ditulis.</p>
+<h3 id="gate">7.5 Gate "Buy on Weakness"</h3>
+<p><b>Arti sederhana:</b> akumulasi saja belum cukup untuk mulai beli. Harga harus masih dekat area beli (bid), potensi untung ke resistance harus minimal 1,5× risiko ke stop, dan sahamnya cukup likuid. Bila salah satu gagal, "Buy on Weakness" diganti "wait &amp; see" dan alasannya ditulis.</p>
 <div class="f">Entry  = close terakhir
 Bid    = Support 20H    = close terendah 20 hari
 Target = Resistance 20H = close tertinggi 20 hari
@@ -417,7 +419,7 @@ Stop   = Bid × 0,96
 Jarak  = (Entry ÷ Bid − 1) × 100%                 → lolos bila ≤ 5%
 R:R    = (Target − Entry) ÷ (Entry − Stop)        → lolos bila ≥ 1,5
 Value  = rata-rata value harian 20H (Rp miliar)    → lolos bila ≥ Rp10 M</div>
-<p><b>Efek:</b> gate gagal → vonis "Siap cicil" / "SIAP CICIL T1" diganti "pantau entry" / "PANTAU ENTRY" + akhiran <b>· GATE CICIL BELUM LOLOS</b>; AKSI menjadi <b>PANTAU ENTRY</b>. Di MM Detector, kesimpulan SIAP CICIL (T1) juga butuh gate lolos; bila gagal menjadi <b>PANTAU ENTRY (GATE CICIL BELUM LOLOS)</b>. Rincian bid/jarak/stop/target/R:R/value selalu ditampilkan di AKSI (tone acc) dan kesimpulan MM Detector. Gate dihitung dari 20 hari terakhir data, tidak ikut periode yang dipilih di MM Detector. Semua ambang ada di <code>scripts/thresholds.py</code> (<code>CICIL_*</code>).</p>
+<p><b>Efek:</b> gate gagal → vonis "Buy on Weakness" / "BUY ON WEAKNESS T1" diganti "wait &amp; see" / "WAIT &amp; SEE" + akhiran <b>· GATE BoW BELUM LOLOS</b>; AKSI menjadi <b>WAIT &amp; SEE</b>. Di MM Detector, kesimpulan BUY ON WEAKNESS (T1) juga butuh gate lolos; bila gagal menjadi <b>WAIT &amp; SEE (GATE BoW BELUM LOLOS)</b>. Rincian bid/jarak/stop/target/R:R/value selalu ditampilkan di AKSI (tone acc) dan kesimpulan MM Detector. Gate dihitung dari 20 hari terakhir data, tidak ikut periode yang dipilih di MM Detector. Status yang sama (Buy on Weakness / Wait &amp; See) tampil sebagai titik di kolom Ticker dan preset <b>Buy on Weakness</b> Stock Explorer. Semua ambang ada di <code>scripts/thresholds.py</code> (<code>CICIL_*</code>).</p>
 <p><b>Contoh (data 23-10-2026):</b> MAPA close Rp585, bid Rp496 → jarak 17,9% dan R:R 0,60 → gagal. INDF close Rp6.750, bid Rp6.475 → jarak 4,2% lolos, tetapi R:R 0,47 → gagal.</p>
 <p><b>Cara pakai:</b> bila akumulasi kuat tapi gate gagal karena jarak/R:R, pasang antrean beli di sekitar bid alih-alih mengejar harga; bila gagal karena value, ukuran posisi harus kecil atau lewati saham itu.</p>
 </section>
@@ -449,7 +451,7 @@ Mixed  = level BxS × level Pengendali &lt; 0   (keduanya ≥ Small / |%| ≥ 5,
 <h3>Status Mixed/Konflik</h3>
 <p><b>Arti sederhana:</b> dua komponen utama bandarmologi saling bertentangan, misalnya top buyer/seller menunjukkan jualan bersih (BxS negatif) sementara Broker Pengendali justru akumulasi (positif). Karena Result adalah rata-rata, keduanya saling meniadakan dan Result bisa terlihat "Acc" atau "Undetected" padahal sinyalnya tidak searah.</p>
 <p><b>Aturan:</b> Mixed hanya bila level BxS dan level Pengendali sama-sama bukan Undetected (|%| ≥ 5) dan tandanya berbeda. Selisih kecil (mis. BxS −3,8% vs Pengendali +8,0%) <i>tidak</i> dihitung Mixed karena BxS masih Undetected. Result tetap dihitung dan ditampilkan apa adanya; Mixed adalah tanda tambahan.</p>
-<p><b>Efek:</b> vonis chart diberi akhiran <b>· MIXED/KONFLIK</b>, "Siap cicil" diganti "pantau" (tone tidak lagi hijau, kesimpulan SIAP CICIL tidak muncul); di MM Detector kesimpulan menjadi <b>PANTAU (MIXED/KONFLIK)</b> + baris Status; badge fase chart diberi "(Mixed)"; Live Watchlist dan Explorer menampilkan tanda Mixed/Konflik (Explorer punya filter khusus). <b>Cara pakai:</b> jangan cicil sampai BxS dan Pengendali searah lagi.</p>
+<p><b>Efek:</b> vonis chart diberi akhiran <b>· MIXED/KONFLIK</b>, "Buy on Weakness" diganti "pantau" (tone tidak lagi hijau, kesimpulan BUY ON WEAKNESS tidak muncul); di MM Detector kesimpulan menjadi <b>PANTAU (MIXED/KONFLIK)</b> + baris Status; badge fase chart diberi "(Mixed)"; Live Watchlist dan Explorer menampilkan tanda Mixed/Konflik (Explorer punya filter khusus). <b>Cara pakai:</b> jangan cicil sampai BxS dan Pengendali searah lagi.</p>
 <h3>AI Score 0–100 &amp; AI Commentary</h3>
 <div class="f">cl(v, m) = batasi v/m ke rentang −1 … +1
 M        = [ cl(BxS%, 40) + cl(Pengendali%, 40) − cl(Ritel%, 30) ] ÷ 3
@@ -460,7 +462,7 @@ AI Score = round( 50 + 50 × (0,75 × M + 0,25 × T) )</div>
 <tr><td>≥ 70</td><td class="up">Akumulasi kuat</td></tr><tr><td>55 – 69</td><td class="up">Akumulasi</td></tr>
 <tr><td>46 – 54</td><td>Netral / wait and see</td></tr><tr><td>31 – 45</td><td class="dn">Distribusi</td></tr><tr><td>≤ 30</td><td class="dn">Distribusi kuat</td></tr>
 </table>
-<p><b>Kesimpulan MMD:</b> Result Acc, AI Score ≥ 65, tidak Mixed, dan <a href="#gate">gate "Siap cicil"</a> lolos → <b>SIAP CICIL (T1)</b> (gate gagal → <b>PANTAU ENTRY</b>) · Result Dist atau AI Score ≤ 40 → <b>TUNGGU / HINDARI</b> · selain itu → <b>PANTAU</b>.</p>
+<p><b>Kesimpulan MMD:</b> Result Acc, AI Score ≥ 65, tidak Mixed, dan <a href="#gate">gate "Buy on Weakness"</a> lolos → <b>BUY ON WEAKNESS (T1)</b> (gate gagal → <b>WAIT &amp; SEE</b>) · Result Dist atau AI Score ≤ 40 → <b>TUNGGU / HINDARI</b> · selain itu → <b>PANTAU</b>.</p>
 <p><b>AI Commentary</b> adalah aturan lokal (bukan LLM): membahas korelasi, result vs harga (divergensi), aksi ritel, pengendali, konsistensi mingguan, Big Player, dan likuiditas.</p>
 <h3>Fitur lain</h3>
 <table>
@@ -678,7 +680,7 @@ Pre-Market = menyusun daftar belanja semalam. Live Watchlist = <b>berdiri di pas
 <h3 id="live-tab">Tab</h3>
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
-<tr><td>Kondisi Pasar ↗</td><td>Tab Pulse lama dipindah ke <a href="#ihsg">IHSG Flow</a> (<code>/</code>; <code>/live#pulse</code> otomatis dialihkan): <b>mode intraday</b> (badge di banner vonis), IHSG live + chart <b>Intraday 5m</b>, breadth, flow broker intraday, <b>heatmap grup Konglo</b> (rata-rata Δ% anggota + pace value; klik → Konglo Screener tab Rotasi), Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume. Mode intraday tetap menentukan lot di Watchlist Monitor.</td></tr>
+<tr><td>Kondisi pasar (bukan tab)</td><td>Ada di <a href="#ihsg">IHSG Flow</a> (<code>/</code>, ikon pertama di rail; <code>/live#pulse</code> otomatis dialihkan): <b>mode intraday</b> (badge di banner vonis), IHSG live + chart <b>Intraday 5m</b>, breadth, flow broker intraday, <b>heatmap grup Konglo</b> (rata-rata Δ% anggota + pace value; klik → Konglo Screener tab Rotasi), Top Gainers/Losers (value ≥ Rp1 M) dan Lonjakan Volume. Mode intraday tetap menentukan lot di Watchlist Monitor.</td></tr>
 <tr><td>Monitor</td><td>Per saham: close kemarin, last, Δ%, bar posisi (merah = di bawah stop, hijau = stop→target, garis = last), zona/stop/target dari Pre-Market, lot (ikut mode intraday), Vol×, Pace, vonis flow hari ini, dan <b>aksi</b>.</td></tr>
 <tr><td>Intraday Flow</td><td>Per saham: jam update, Foreign&amp;Co, Korban+XL, vonis, MMD hari ini (Result level), F&amp;Co sesi 1 vs sesi 2, tren F&amp;Co (sparkline per update, ditutup titik EOD bila sudah ada), top 3 broker beli/jual, badge <i>asing masuk/keluar</i>. Kolom Update: jam update (live), <b>EOD + intraday</b> (total/vonis/MMD dari broker EOD, S1 &amp; tren dari poll intraday), atau <b>EOD final</b> (tidak ada rekaman intraday → S1/S2/Tren "—"; arahkan kursor ke "—" untuk penjelasan). Banner kuning muncul bila poller bermasalah (token Stockbit tidak tersedia, ≥3× kosong berturut-turut, atau error poll) beserta waktu sukses terakhir, atau bila seluruh baris hanya punya data EOD.</td></tr>
 <tr><td>Alert</td><td>Pilih aturan, aktifkan notifikasi browser &amp; bunyi; log alert hari ini. Alert dicek selama halaman Watchlist terbuka (tab apa pun, data diperbarui tiap 30 detik saat jam bursa) dan data berstatus LIVE; tiap saham × aturan cukup sekali per hari.</td></tr>
@@ -772,8 +774,8 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>Buyer×Seller</td><td>avg<sub>N=3,5,10</sub>(ΣTopN buyer + ΣTopN seller) ÷ Σ net positif × 100</td><td>Stockbit</td></tr>
 <tr><td>Retail Action</td><td>Σ net MMD_RETAIL ÷ Σ net positif × 100 (dibaca terbalik)</td><td>Stockbit</td></tr>
 <tr><td>Broker Pengendali</td><td>Non-ritel di Top-3 harian ≥30% hari → Σ net ÷ Σ net positif</td><td>Stockbit</td></tr>
-<tr><td>Mixed/Konflik</td><td><code>level BxS × level Pengendali &lt; 0</code> (level dari ambang 5/20/30/40%); memblokir "Siap cicil"</td><td>Stockbit</td></tr>
-<tr><td>Gate "Siap cicil"</td><td>Bid = min close 20H, Stop = Bid × 0,96, Target = max close 20H; lolos bila <code>(close ÷ Bid − 1) ≤ 5%</code>, <code>(Target − close) ÷ (close − Stop) ≥ 1,5</code>, <code>avg value 20H ≥ Rp10 M</code></td><td>IDX</td></tr>
+<tr><td>Mixed/Konflik</td><td><code>level BxS × level Pengendali &lt; 0</code> (level dari ambang 5/20/30/40%); memblokir "Buy on Weakness"</td><td>Stockbit</td></tr>
+<tr><td>Gate "Buy on Weakness"</td><td>Bid = min close 20H, Stop = Bid × 0,96, Target = max close 20H; lolos bila <code>(close ÷ Bid − 1) ≤ 5%</code>, <code>(Target − close) ÷ (close − Stop) ≥ 1,5</code>, <code>avg value 20H ≥ Rp10 M</code></td><td>IDX</td></tr>
 <tr><td>Big Player (MMD)</td><td>1 broker non-ritel net ≥ 12% value harian dan ≥ 2× median</td><td>Stockbit</td></tr>
 <tr><td>Band valuasi</td><td>harga @ rata-rata 5Y, −1SD, −2SD untuk PBV &amp; PER</td><td>Yahoo</td></tr>
 <tr><td>Vs median sektor</td><td><code>(PER atau PBV saat ini ÷ median peer sektor − 1) × 100</code>; peer = cache Valuasi sektor Yahoo yang sama, tanpa emiten sendiri, <code>0 &lt; PER ≤ 100</code>, <code>0 &lt; PBV ≤ 20</code>, minimal 5 peer; ≤ −20% Diskon · ≥ +20% Premium · selain itu Setara</td><td>Yahoo (cache)</td></tr>
@@ -819,7 +821,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 </table>
 <h3>Checklist sebelum BELI</h3>
 <ol class="steps">
-  <li>Vonis Why &amp; How bertone <b class="up">acc</b> (idealnya "SIAP CICIL" / "AKUMULASI KUAT").</li>
+  <li>Vonis Why &amp; How bertone <b class="up">acc</b> (idealnya "BUY ON WEAKNESS" / "AKUMULASI KUAT").</li>
   <li>Result MMD periode panjang ≥ Normal Acc, dan 10H tidak berbalik ke Dist.</li>
   <li>Korelasi FF-harga &gt; 6/10 (jika &lt; 3, beri bobot lebih ke broker summary daripada foreign flow).</li>
   <li>Tidak ada z NF ≤ −3 baru-baru ini (jual ekstrem / event).</li>
@@ -936,6 +938,12 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Why &amp; How · <b>AKSI</b>: Support 20H kini ditulis dengan jaraknya dari close (mis. MAPA "Rp496 (−15,2% dari close Rp585)"). Band PBV tidak lagi ditempel di dalam kurung support seolah satu zona; ditulis terpisah sebagai "Valuasi: close di bawah/di atas PBV −1SD RpX". Band &lt; 50% close (mis. MAPA −2SD Rp166) disembunyikan. Ambang <code>VAL_BAND_MIN_PCT</code> di <code>scripts/thresholds.py</code>.</td></tr>
 <tr><td>2026-10-25</td><td>Pre-Market Watchlist dan Live Watchlist <b>digabung</b> menjadi satu halaman <b>Watchlist</b> (<code>/watchlist</code>) dengan tab urut waktu: Rencana → Checklist Pagi → Monitor → Intraday Flow → Alert · Tersaring. Monitor memakai rencana yang sama dengan tab Rencana; Modal/Risiko diisi sekali untuk kedua lot; alert tetap jalan di tab mana pun selama jam bursa. <code>/pre-market-watchlist</code>, <code>/premarket</code>, <code>/live</code> dialihkan (hash tab lama ikut). Rail di semua halaman: dua ikon menjadi satu ikon Watchlist; shortcut PWA &amp; halaman error ikut diarahkan.</td></tr>
 <tr><td>2026-10-25</td><td>Watchlist: <b>tab otomatis</b> sesuai jam bursa WIB (sebelum 08:45 Rencana · 08:45–09:00 Checklist Pagi · 09:00–16:15 Monitor · sesudahnya Rencana; pilihan manual diingat sampai fase berikutnya). Tab Rencana punya <b>ikon pin</b> ke watchlist live dan badge <b>live</b> untuk saham yang dipantau Monitor. Refresh live tidak menggambar ulang Checklist Pagi agar isian IEP tidak terputus.</td></tr>
+<tr><td>2026-10-25</td><td>Watchlist: tautan tab <b>Kondisi Pasar ↗</b> dihapus dari baris tab; kondisi pasar intraday dibuka lewat ikon IHSG Flow di rail.</td></tr>
+<tr><td>2026-10-25</td><td>Watchlist: header diringkas jadi satu baris — subjudul cukup "EOD tanggal · N kandidat · LIVE/SNAPSHOT jam" (rincian di tooltip); Value/FP/Modal/Risiko dipindah ke tombol filter (panel muncul saat diklik); tombol "Broker terverifikasi" disingkat "Terverifikasi".</td></tr>
+<tr><td>2026-10-25</td><td>Stock Explorer: kolom <b>BoW</b> dihapus; status aksi kini berupa <b>titik</b> di sebelah ticker (hijau = Buy on Weakness, kuning = Wait &amp; See; vonis &amp; alasan gate di tooltip) dengan legenda di atas tabel. Kolom Badge (HFP/MFP/LFP) tetap. Filter Status BoW dan preset tidak berubah.</td></tr>
+<tr><td>2026-10-25</td><td>Stock Explorer: preset <b>Siap Cicil</b>, kolom <b>Cicil</b> (Siap cicil / Pantau entry), dan filter <b>Status cicil</b> di tab Custom. Status = AKSI Why &amp; How (tone acc + <a href="#gate">gate "Siap cicil"</a>), dihitung dengan fungsi yang sama untuk semua saham dari cache broker, diperbarui di latar tiap 10 menit (<code>CICIL_SCAN_REFRESH</code>).</td></tr>
+<tr><td>2026-10-25</td><td>Stock Explorer: preset <b>Siap Cicil</b> dipindah ke urutan terakhir Basic Search (tepat sebelum Market Report); preset default untuk pengguna baru kembali <b>HFP</b>.</td></tr>
+<tr><td>2026-10-25</td><td>Istilah investasi: <b>"Siap cicil" → "Buy on Weakness" (BoW)</b> dan <b>"Pantau entry" → "Wait &amp; See"</b> di vonis/AKSI Why &amp; How, kesimpulan MM Detector, preset/kolom/filter Stock Explorer (kolom <b>BoW</b>, filter <b>Status BoW</b>), akhiran <b>GATE BoW BELUM LOLOS</b>, dan dokumentasi. Arti &amp; syarat tidak berubah: vonis akumulasi + gate lolos (jarak bid ≤ 5%, R:R ≥ 1,5, value 20H ≥ Rp10 M); entry tetap bertahap (Tranche 1).</td></tr>
 </table>
 </section>
 
@@ -947,7 +955,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.11';
+const DOC_VERSION = '2026-10-25.18';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

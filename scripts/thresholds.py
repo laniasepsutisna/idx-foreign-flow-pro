@@ -11,12 +11,13 @@ VSA_SUPPLY_CP_MAX = 0.35      # ... dan close position < ini
 CONC_TOP2_HIGH = 50.0         # % top-2 hari ≥ ini → kumulatif "terkonsentrasi" (bukan akumulasi merata)
 CONC_MIN_NET_RATIO = 0.10     # |net kumulatif| ÷ Σ|harian| < ini → arah kumulatif terlalu tipis, % tidak bermakna
 
-# --- Gate "Siap cicil" (entry = close terakhir; bid = Support 20H = close terendah 20H; target = Resistance 20H = close tertinggi 20H) ---
+# --- Gate "Buy on Weakness" (entry = close terakhir; bid = Support 20H = close terendah 20H; target = Resistance 20H = close tertinggi 20H) ---
 CICIL_WIN = 20               # jendela hari untuk support/resistance & rata-rata value
 CICIL_BID_DIST_MAX = 5.0     # % (close ÷ bid − 1) maksimum
 CICIL_STOP_MULT = 0.96       # stop = bid × ini
 CICIL_RR_MIN = 1.5           # (target − close) ÷ (close − stop) minimum
 CICIL_VALUE_MIN = 10.0       # Rp miliar, rata-rata value harian 20H minimum
+CICIL_SCAN_REFRESH = 600     # detik; Explorer menghitung ulang status cicil semua saham (cache broker terbaru) tiap interval ini
 
 # --- Klasifikasi narasi Why & How (dihitung di wh_result/fund_read, teks hanya membaca) ---
 VAL_DEEP_TOL = 1.03          # close ≤ harga band −2SD (PBV/PER) × ini → Deep Value

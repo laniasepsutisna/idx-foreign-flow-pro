@@ -471,7 +471,7 @@ def render_flow_conc(fm: dict) -> str:
 
 
 def cicil_gate(g: pd.DataFrame) -> dict:
-    """Gate "Siap cicil": jarak close ke bid, R:R ke Resistance 20H, dan likuiditas (value rata-rata 20H)."""
+    """Gate "Buy on Weakness": jarak close ke bid, R:R ke Resistance 20H, dan likuiditas (value rata-rata 20H)."""
     c = g.sort_values("Date").Close.astype(float).tail(TH.CICIL_WIN)
     px, bid, tgt = float(c.iloc[-1]), float(c.min()), float(c.max())
     stop = bid * TH.CICIL_STOP_MULT
@@ -612,7 +612,7 @@ def sector_compare(fund: dict | None, peers: list[dict] | None = None) -> dict |
 
 
 def wh_verdict(m: dict, mmd_res: dict | None, ms: dict | None, gate: dict) -> tuple[str, str]:
-    """Vonis & tone: sinyal flow/broker 5H, lalu Result Bandarmologi periode (MMD) sebagai penentu, lalu gate cicil."""
+    """Vonis & tone: sinyal flow/broker 5H, lalu Result Bandarmologi periode (MMD) sebagai penentu, lalu gate BoW."""
     nf5, buy5, fbs5, chg5 = m["nf5"], m["buy5"], m["fbs5"], m["chg5"]
     has_b, fco5, kor5, xl5, bxs_pct, ret_net5 = m["has_b"], m["fco5"], m["kor5"], m["xl5"], m["bxs_pct"], m["ret_net5"]
     acc_flow = nf5 > 0 and buy5 >= 3 and fbs5 >= 50
@@ -621,11 +621,11 @@ def wh_verdict(m: dict, mmd_res: dict | None, ms: dict | None, gate: dict) -> tu
     dist_brok = (has_b and fco5 < 0 < (kor5 + xl5)) or (bxs_pct <= -10 and ret_net5 > 0)
 
     if acc_flow and acc_brok and (chg5 <= 1.5 or m["last_c"] <= m["lo20"] * 1.05):
-        verdict, tone = "AKUMULASI DIVERGENSI+ — SIAP CICIL T1", "acc"
+        verdict, tone = "AKUMULASI DIVERGENSI+ — BUY ON WEAKNESS T1", "acc"
     elif acc_flow and acc_brok:
         verdict, tone = "AKUMULASI KUAT (FLOW + BANDAR SEARAH)", "acc"
     elif acc_flow or acc_brok:
-        verdict, tone = "AKUMULASI SELEKTIF — PANTAU ENTRY", "acc"
+        verdict, tone = "AKUMULASI SELEKTIF — WAIT & SEE", "acc"
     elif dist_flow and dist_brok:
         verdict, tone = "DISTRIBUSI KE RITEL — HINDARI / TUNGGU", "dist"
     elif dist_flow or dist_brok:
@@ -654,24 +654,24 @@ def wh_verdict(m: dict, mmd_res: dict | None, ms: dict | None, gate: dict) -> tu
                        else f"{lbl} — Hindari, tunggu distribusi reda")
             tone = "dist"
         elif lr >= 2:
-            verdict = (f"{lbl} — Koreksi 5H, pantau entry" if short_dist
-                       else f"{lbl} — Siap cicil")
+            verdict = (f"{lbl} — Koreksi 5H, wait & see" if short_dist
+                       else f"{lbl} — Buy on Weakness")
             tone = "acc"
         elif lr == -1 and tone == "acc":
             verdict, tone = f"{lbl} vs ACC 5H — Transisi, pantau", "neu"
         elif lr == 1 and tone == "dist":
             verdict, tone = f"{lbl} vs DIST 5H — Transisi, pantau", "neu"
         if mmd_res.get("mixed"):
-            verdict = verdict.replace(" — Siap cicil", " — pantau") + " · MIXED/KONFLIK"
+            verdict = verdict.replace(" — Buy on Weakness", " — pantau") + " · MIXED/KONFLIK"
             tone = "neu" if tone == "acc" else tone
 
-    if not gate["ok"] and ("Siap cicil" in verdict or "SIAP CICIL" in verdict):
-        verdict = verdict.replace(" — Siap cicil", " — pantau entry").replace(" — SIAP CICIL T1", " — PANTAU ENTRY") + " · GATE CICIL BELUM LOLOS"
+    if not gate["ok"] and ("Buy on Weakness" in verdict or "BUY ON WEAKNESS" in verdict):
+        verdict = verdict.replace(" — Buy on Weakness", " — wait & see").replace(" — BUY ON WEAKNESS T1", " — WAIT & SEE") + " · GATE BoW BELUM LOLOS"
     return verdict, tone
 
 
 def cicil_status(tone: str, gate: dict) -> str | None:
-    """Status AKSI: "siap" = SIAP CICIL (tone acc + gate lolos), "pantau" = PANTAU ENTRY (acc, gate gagal), selain itu None."""
+    """Status AKSI: "siap" = BUY ON WEAKNESS (tone acc + gate lolos), "pantau" = WAIT & SEE (acc, gate gagal), selain itu None."""
     return ("siap" if gate["ok"] else "pantau") if tone == "acc" else None
 
 
@@ -837,10 +837,10 @@ def render_action(res: dict) -> str:
     val = (" Valuasi: " + ", ".join(f"close {'di bawah' if b['above'] else 'di atas'} {b['lb']} <b>Rp{b['px']:,}</b>"
                                     for b in s["bands"]) + ".") if s["bands"] else ""
     if res["cicil"] == "siap":
-        action = (f"<b>SIAP CICIL (Tranche 1):</b> Antre di area bid/support {sup_lv} selama Foreign & Co dan NF 5H bertahan positif; "
+        action = (f"<b>BUY ON WEAKNESS (Tranche 1):</b> Antre di area bid/support {sup_lv} selama Foreign & Co dan NF 5H bertahan positif; "
                   f"batasi risiko jika close di bawah Rp{gate['stop']:,.0f}. Gate: {render_gate(gate)}.{val}")
     elif res["cicil"] == "pantau":
-        action = (f"<b>PANTAU ENTRY (gate cicil belum lolos):</b> {'; '.join(gate['fails'])}. Tunggu harga mendekati bid {sup_lv}. "
+        action = (f"<b>WAIT & SEE (gate BoW belum lolos):</b> {'; '.join(gate['fails'])}. Tunggu harga mendekati bid {sup_lv}. "
                   f"Gate: {render_gate(gate)}.{val}")
     elif tone == "dist":
         action = f"<b>TUNGGU / HINDARI:</b> Jangan <i>average down</i> sebelum outflow asing menyusut ≥70%, FBS kembali ≥52% selama 3 hari, dan ritel berhenti menampung (BSCR < 0,8)."
@@ -862,6 +862,8 @@ def why_how(g: pd.DataFrame, broker: pd.DataFrame | None = None, nets: dict | No
 
 def why_inputs(sym: str, dates: list[str], broker_days: int, nd: int = 0) -> tuple:
     """Input Why & How dari cache broker (tanpa fetch): broker grup, net 10H, MMD periode (nd hari, 0 = semua), MMD 10H."""
+    if not (CACHE / "broker" / sym).is_dir():
+        return None, None, None, None
     bds = dates[-broker_days:] if broker_days else []
     broker = broker_daily(sym, bds, fetch=False) if bds else None
     nets = {d: n for d in dates[-10:] if (n := _cached(sym, d))}
@@ -869,15 +871,14 @@ def why_inputs(sym: str, dates: list[str], broker_days: int, nd: int = 0) -> tup
 
 
 def explorer_cicil(df: pd.DataFrame, dates: list[str], broker_days: int) -> dict:
-    """Status cicil per saham = res["cicil"] dari wh_result() dengan input default /why (periode MMD semua cache)."""
+    """Status cicil per saham = cicil_status() atas wh_core() dengan input default /why (periode MMD semua cache)."""
     out = {}
     for s, g in df.groupby("StockCode"):
         if len(g) < 21:
             continue
-        broker, nets, mp, ms = why_inputs(s, dates, broker_days)
-        res = wh_result(g, broker, nets, None, mp, ms, peers=[])
-        if res["cicil"]:
-            out[s] = {"st": res["cicil"], "v": res["verdict"], "gate": res["gate"]}
+        _, _, gate, verdict, tone = wh_core(g, *why_inputs(s, dates, broker_days))
+        if st := cicil_status(tone, gate):
+            out[s] = {"st": st, "v": verdict, "fails": gate["fails"]}
     return out
 
 
@@ -1007,7 +1008,8 @@ def explorer_data(df: pd.DataFrame) -> dict:
             **{f"ratio{k}": round(sm(k) / v[-k:].sum() * 100, 2) if v[-k:].sum() else 0 for k in (1, 2, 5, 20)},
             "in5": int((nf[-5:] > 0).sum()), "spark": [round(float(x), 2) for x in nf[-20:]],
         })
-    return {"asof": df.Date.max().strftime("%Y-%m-%d"), "n": len(rows), "rows": rows}
+    return {"asof": df.Date.max().strftime("%Y-%m-%d"), "n": len(rows), "rows": rows,
+            "cicil_th": {"dist": TH.CICIL_BID_DIST_MAX, "rr": TH.CICIL_RR_MIN, "val": TH.CICIL_VALUE_MIN}}
 
 
 def html_of(template: str, data: dict) -> str:
@@ -1104,6 +1106,20 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 pass
 
     threading.Thread(target=keep_warm, daemon=True).start()
+    cicil_scan: dict = {}
+
+    def cicil_loop():
+        while True:
+            try:
+                t0 = time.time()
+                rows = explorer_cicil(df, dates, broker_days)
+                cicil_scan.update(rows=rows, ts=time.time(), asof=dates[-1])
+                print(f"[cicil] {sum(r['st'] == 'siap' for r in rows.values())} buy on weakness ({time.time() - t0:.0f} dtk)", flush=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"[cicil] gagal: {e}", flush=True)
+            time.sleep(TH.CICIL_SCAN_REFRESH)
+
+    threading.Thread(target=cicil_loop, daemon=True).start()
 
     def restarter(at: list[str]):
         t0, last_try = time.time(), 0.0
@@ -1329,6 +1345,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, html_of("chart.html", data))
             if path == "queue":
                 return self.send(200, json.dumps(queue_status()), "application/json")
+            if path == "cicil":
+                return self.send(200, json.dumps(cicil_scan or {"state": "loading"}), "application/json")
             if path.startswith("status/"):
                 sym = path[7:].upper()
                 j = dict(jobs.get(sym) or {"state": "none"})
