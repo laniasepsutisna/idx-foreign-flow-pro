@@ -1627,6 +1627,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, json.dumps(fn(), default=float), "application/json")
             if path == "portfolio":
                 return self.send(200, html_of("portfolio.html", {"tickers": tickers, "user": current_user(self),
+                                                                 "accounts": list(accounts()) or ["local"],
                                                                  "asof": dates[-1], "lot": TH.PF_LOT,
                                                                  "fee": {"BUY": TH.PF_FEE_BUY, "SELL": TH.PF_FEE_SELL},
                                                                  "xirr_min": TH.PF_XIRR_MIN_DAYS}))
@@ -1639,8 +1640,11 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 if p.get("op") == "ticker" and p.get("sym", "").upper() not in tickers:
                     return self.send(404, json.dumps({"error": "ticker tidak dikenal"}), "application/json")
                 c = pf_ctx()
-                return self.send(200, json.dumps(c["pf"].api_get(c["store"], user, p, c["mkt"]), default=float),
-                                 "application/json")
+                try:
+                    res = c["pf"].api_get(c["store"], user, p, c["mkt"], list(accounts()) or ["local"])
+                except ValueError as e:
+                    return self.send(400, json.dumps({"error": str(e)}), "application/json")
+                return self.send(200, json.dumps(res, default=float), "application/json")
             if path == "docs":
                 return self.send(200, html_of("docs.html", {"asof": dates[-1], "n": len(tickers)}))
             if path == "mmd-explorer":

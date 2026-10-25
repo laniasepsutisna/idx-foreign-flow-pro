@@ -113,7 +113,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
   <div class="top">
     <div><h1>PORTOFOLIO <span class="pro">ANALISIS</span></h1>
       <div class="sub" id="meta">Buku transaksi per investor — posisi, untung/rugi, dan kinerja vs IHSG</div></div>
-    <div class="tsel"><select id="invsel" title="Filter investor"><option value="">Semua investor</option></select></div>
+    <div class="tsel"><select id="accsel" title="Akun yang dilihat (akun lain hanya baca)" hidden></select><select id="invsel" title="Filter investor"><option value="">Semua investor</option></select></div>
   </div>
   <div class="nav" id="nav">
     <a data-r="" href="#/">Ringkasan</a><a data-r="tx" href="#/tx">Transaksi</a><a data-r="stock" href="#/stock">Detail Saham</a>
@@ -141,8 +141,10 @@ const ICO={trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
 const view=$('view');
 let inv=localStorage.pfInv||'',last=null,charts=[],rt=0;
+let acc=localStorage.pfAcc||D.user;if(acc!=='*'&&!D.accounts.includes(acc))acc=D.user;
+const accName=a=>a==='*'?'Semua akun':a===D.user?`${a} (saya)`:a;
 
-async function api(p={}){const t=rt,r=await fetch('/pfapi?'+new URLSearchParams({...p,inv}),{cache:'no-store'});
+async function api(p={},own=false){const t=rt,r=await fetch('/pfapi?'+new URLSearchParams({...p,inv,acc:own?D.user:acc}),{cache:'no-store'});
   const j=await r.json();if(t!==rt)throw new Error('__stale');if(!r.ok)throw new Error(j.error||'Gagal memuat');return j}
 async function post(b){const r=await fetch('/pfapi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   const j=await r.json().catch(()=>({error:'Respons server tidak valid'}));if(!r.ok)throw new Error(j.error||'Gagal');return j}
@@ -198,10 +200,11 @@ const closedCols=(withInv)=>[{k:'ticker',l:'Kode',a:'l',f:x=>tk(x.ticker)},...(w
 // ---------- pages ----------
 async function pSummary(){
   const d=await api();last=d;fillInv(d.investors);
+  if(!d.kpi.n_tx&&d.readonly){view.innerHTML=`<div class="card empty"><b>${esc(accName(acc))} belum punya transaksi${inv?' untuk '+esc(inv):''}.</b></div>`;return}
   if(!d.kpi.n_tx){view.innerHTML=`<div class="card empty"><b>Belum ada transaksi${inv?' untuk '+esc(inv):''}.</b><div class="note">Catat pembelian pertama di tab Transaksi — posisi, P&amp;L, dan kinerja vs IHSG dihitung otomatis dari buku transaksi.</div>
     <div style="margin-top:14px"><a class="btn" href="#/tx" style="text-decoration:none">${ic('plus')}Catat Transaksi</a></div></div>`;return}
   const multi=!inv&&d.investors.length>1,cv=d.curve;
-  view.innerHTML=`<div class="card"><div class="title">${inv?esc(inv):'Semua Investor'}<small>harga EOD ${fd(d.asof)}</small></div><div class="uline"></div>${kpis(d.kpi,cv)}</div>
+  view.innerHTML=`<div class="card"><div class="title">${inv?esc(inv):'Semua Investor'}<small>${D.accounts.length>1?'akun '+esc(accName(acc))+(d.readonly?' · hanya baca':'')+' · ':''}harga EOD ${fd(d.asof)}</small></div><div class="uline"></div>${kpis(d.kpi,cv)}</div>
   <div class="card"><div class="hd"><h3>Kinerja Portofolio vs IHSG <small>(TWR, basis 100 = ${fd(cv.start)})</small></h3></div>
     ${cv.pts.length>1?'<div class="chartbox" id="cv"></div><div class="lg"><span><i style="background:var(--c-fn)"></i>Portofolio (TWR)</span><span><i style="background:var(--acc)"></i>IHSG</span></div>':'<div class="empty">Kurva muncul setelah ada ≥ 2 hari data harga sejak transaksi pertama.</div>'}
     <div class="note">TWR (time-weighted return) mengukur kualitas pilihan saham tanpa terpengaruh kapan dana ditambah/ditarik — pembanding yang adil terhadap IHSG. XIRR mengukur hasil uang Anda yang sebenarnya.</div></div>
@@ -215,7 +218,8 @@ async function pSummary(){
 
 let fSide='BUY',flash='';
 async function pTx(){
-  const d=await api();last=d;fillInv(d.investors);
+  const d=await api({},true);last=d;fillInv(d.investors);
+  if(acc!==D.user)flash=`<div class="warn">Tab Transaksi selalu memakai akun Anda (<b>${esc(D.user)}</b>); akun lain hanya bisa dilihat di Ringkasan &amp; Detail Saham.</div>`+flash;
   const today=new Date(Date.now()+7*36e5).toISOString().slice(0,10);
   view.innerHTML=`<div class="card"><div class="hd"><h3>Catat Transaksi</h3><div class="seg" id="side"><button data-s="BUY" class="${fSide==='BUY'?'on':''}">BUY</button><button data-s="SELL" class="sell ${fSide==='SELL'?'on':''}">SELL</button></div></div>
     ${flash}<div id="ferr"></div>
@@ -247,13 +251,13 @@ async function pTx(){
     try{await post(b);localStorage.pfLastInv=b.investor;flash=`<div class="ok">Tersimpan: ${fSide} ${esc(b.ticker)} ${nf(+b.lots)} lot @ ${nf(+b.price)} (${esc(b.investor)}, ${fd(b.date)}).</div>`;route()}
     catch(err){$('ferr').innerHTML=`<div class="warn">${esc(err.message)}</div>`;$('save').disabled=false}}}
 
-const txCols=(withInv)=>[{k:'date',l:'Tanggal',a:'l',f:x=>fd(x.date)},...(withInv?[{k:'investor',l:'Investor',a:'l',f:x=>esc(x.investor)}]:[]),
+const txCols=(withInv,ro=false)=>[{k:'date',l:'Tanggal',a:'l',f:x=>fd(x.date)},...(withInv?[{k:'investor',l:'Investor',a:'l',f:x=>esc(x.investor)}]:[]),
   {k:'ticker',l:'Kode',a:'l',f:x=>tk(x.ticker)},{k:'side',l:'Aksi',a:'c',f:x=>side(x.side)},{k:'lots',l:'Lot',f:x=>nf(x.lots)},
   {k:'price',l:'Harga',f:x=>pxf(x.price)},{k:'gross',l:'Nilai',f:x=>rp(x.gross)},{k:'fee',l:'Fee',f:x=>rp(x.fee)},
   {k:'realized',l:'Realized',cls:x=>cl(x.realized),f:x=>x.realized==null?'<span class="mut">—</span>':srp(x.realized)},
   {k:'lots_after',l:'Lot Setelah',f:x=>nf(x.lots_after)},{k:'avg_after',l:'Avg Setelah',f:x=>pxf(x.avg_after)},
   {k:'note',l:'Catatan',a:'l',f:x=>`<span class="mut" style="white-space:normal">${esc(x.note)}</span>`},
-  {l:'',a:'c',f:x=>`<button class="icb" data-del="${x.id}" title="Hapus transaksi">${ic('trash')}</button>`}];
+  ...(ro?[]:[{l:'',a:'c',f:x=>`<button class="icb" data-del="${x.id}" title="Hapus transaksi">${ic('trash')}</button>`}])];
 function bindDel(){view.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   const x=(last.tx||last.rows||[]).find(t=>t.id==b.dataset.del);
   if(!confirm(`Hapus transaksi ${x?`${x.side} ${x.ticker} ${x.lots} lot (${fd(x.date)})`:''}? Posisi & P&L dihitung ulang.`))return;
@@ -267,14 +271,14 @@ async function pStock(sym){
   const d=await api({op:'ticker',sym});last=d;fillInv(d.investors);
   const p=d.positions[0],multi=!inv&&new Set(d.rows.map(r=>r.investor)).size>1;
   view.innerHTML=`<div class="card"><div class="hd"><div><div class="title" style="font-family:Consolas,monospace">${esc(sym)}<small>${inv?esc(inv):'semua investor'} · harga EOD ${fd(d.asof)}</small></div></div>
-    <div style="display:flex;gap:14px;align-items:center"><a class="lnk ico" href="/chart/${sym}">${ic('chart')}Foreign Flow Chart</a><a class="lnk ico" href="/mmd/${sym}">${ic('candle')}MM Detector</a></div></div><div class="uline"></div>
+    <div style="display:flex;gap:14px;align-items:center">${d.readonly?`<span class="badge bL">${esc(accName(acc))} · hanya baca</span>`:''}<a class="lnk ico" href="/chart/${sym}">${ic('chart')}Foreign Flow Chart</a><a class="lnk ico" href="/mmd/${sym}">${ic('candle')}MM Detector</a></div></div><div class="uline"></div>
     ${d.rows.length?kpis(d.kpi):'<div class="empty">Tidak ada transaksi '+esc(sym)+(inv?' untuk '+esc(inv):'')+'.</div>'}</div>
   ${d.rows.length?`<div class="card"><h3>Harga, Titik Transaksi &amp; Harga Rata-rata</h3><div class="chartbox" id="hc" style="margin-top:8px"></div>
     <div class="lg"><span><i style="background:var(--up)"></i>BUY</span><span><i style="background:var(--dn)"></i>SELL</span><span><i style="background:var(--acc)"></i>Harga rata-rata${multi?' (gabungan semua investor tidak dihitung — pilih satu investor)':''}</span></div>
     <div class="note">Transaksi di hari libur ditandai di hari bursa berikutnya. Garis harga rata-rata putus saat posisi habis terjual.</div></div>
   ${p?`<div class="card"><h3>Posisi Terbuka</h3><div class="tw" style="margin-top:8px">${table('t_sp',posCols(multi),d.positions)}</div></div>`:''}
   ${d.closed.length?`<div class="card"><h3>Posisi Ditutup</h3><div class="tw" style="margin-top:8px">${table('t_sc',closedCols(multi),d.closed)}</div></div>`:''}
-  <div class="card"><h3>Riwayat ${esc(sym)}</h3><div class="tw" style="margin-top:8px">${table('t_st',txCols(multi),d.rows)}</div></div>`:''}`;
+  <div class="card"><h3>Riwayat ${esc(sym)}</h3><div class="tw" style="margin-top:8px">${table('t_st',txCols(multi,d.readonly),d.rows)}</div></div>`:''}`;
   bindDel();
   if(d.candles.length){const c=mkChart($('hc'));
     const s=c.addCandlestickSeries({upColor:css('--up'),downColor:css('--dn'),borderVisible:false,wickUpColor:css('--up'),wickDownColor:css('--dn')});
@@ -288,6 +292,9 @@ function fillInv(list){const s=$('invsel'),cur=inv;
   s.innerHTML='<option value="">Semua investor</option>'+list.map(i=>`<option value="${esc(i)}" ${i===cur?'selected':''}>${esc(i)}</option>`).join('');
   if(cur&&!list.includes(cur)){inv='';localStorage.pfInv=''}}
 $('invsel').onchange=e=>{inv=localStorage.pfInv=e.target.value;route()};
+if(D.accounts.length>1){const s=$('accsel');s.hidden=false;
+  s.innerHTML=[D.user,...D.accounts.filter(a=>a!==D.user),'*'].map(a=>`<option value="${esc(a)}" ${a===acc?'selected':''}>${esc(accName(a))}</option>`).join('');
+  s.onchange=e=>{acc=localStorage.pfAcc=e.target.value;inv=localStorage.pfInv='';route()}}
 
 // ---------- router ----------
 async function route(){
@@ -297,7 +304,7 @@ async function route(){
   try{if(r==='tx')await pTx();else if(r==='stock')await pStock(a);else await pSummary()}
   catch(e){if(e.message==='__stale')return;view.innerHTML=`<div class="warn">${esc(e.message)}</div>`}}
 window.addEventListener('hashchange',route);
-$('meta').innerHTML=`Akun <b>${esc(D.user)}</b> · data hanya terlihat oleh akun ini · harga EOD IDX s/d ${fd(D.asof)}${D.user!=='local'?' · <a class="lnk" href="/logout">Keluar</a>':''}`;
+$('meta').innerHTML=`Akun <b>${esc(D.user)}</b>${D.accounts.length>1?' · akun lain bisa melihat (hanya baca), tulis hanya oleh pemilik':''} · harga EOD IDX s/d ${fd(D.asof)}${D.user!=='local'?' · <a class="lnk" href="/logout">Keluar</a>':''}`;
 route();
 
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}

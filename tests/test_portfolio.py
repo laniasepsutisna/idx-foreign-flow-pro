@@ -138,6 +138,24 @@ def test_api_flow(tmp_path):
     assert t["marks"][0]["side"] == "BUY" and t["positions"][0]["lots"] == 2
 
 
+def test_cross_account_view_is_read_only(tmp_path):
+    st = pf.Store(tmp_path / "p.db")
+    body = {"op": "add", "investor": "Budi", "ticker": "INDF", "side": "BUY", "date": "2026-08-03", "price": 7075, "lots": 2}
+    pf.api_post(st, "lani", body, MKT, TODAY)
+    pf.api_post(st, "indra", {**body, "ticker": "MAPA", "price": 675, "lots": 10}, MKT, TODAY)
+    acc = ["lani", "indra"]
+    g = pf.api_get(st, "indra", {"acc": "lani"}, MKT, acc)
+    assert g["readonly"] and [p["ticker"] for p in g["positions"]] == ["INDF"]
+    own = pf.api_get(st, "indra", {}, MKT, acc)
+    assert not own["readonly"] and [p["ticker"] for p in own["positions"]] == ["MAPA"]
+    allv = pf.api_get(st, "indra", {"acc": "*"}, MKT, acc)
+    assert allv["investors"] == ["Budi · indra", "Budi · lani"] and len(allv["positions"]) == 2
+    with pytest.raises(ValueError, match="Akun"):
+        pf.api_get(st, "indra", {"acc": "mallory"}, MKT, acc)
+    with pytest.raises(LookupError):
+        pf.api_post(st, "indra", {"op": "delete", "id": g["tx"][0]["id"]}, MKT, TODAY)
+
+
 class _H:
     def __init__(self, cookie=""):
         self.headers = {"Cookie": cookie}

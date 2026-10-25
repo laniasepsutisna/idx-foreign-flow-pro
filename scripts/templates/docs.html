@@ -738,7 +738,7 @@ Harga Yahoo tertunda — <b>selalu konfirmasi harga di aplikasi sekuritas</b> se
 <div class="callout awam"><b class="t"><i class="ic" data-i="compass"></i>Arti sederhana</b>
 Seperti buku kas: tiap belanja (BUY) dan penjualan (SELL) dicatat dengan tanggal, harga, dan jumlah lot. Aplikasi lalu menghitung "modal saya berapa, sekarang nilainya berapa, dan yang sudah benar-benar untung/rugi (sudah dijual) berapa".</div>
 <h3 id="pf-akun">Akun &amp; privasi</h3>
-<p>Setiap login punya buku transaksinya sendiri; data hanya terlihat oleh akun tersebut (difilter di server berdasarkan sesi, bukan dari browser). Di dalam satu akun Anda boleh mencatat beberapa <b>nama investor</b> (mis. Anda dan pasangan), lalu memfilternya dengan pilihan di kanan atas. Akun dibuat lewat env server: <code>FF_PRO_AUTH="user:pass"</code> (akun utama) dan <code>FF_PRO_USERS="user2:pass2,user3:pass3"</code> (akun tambahan; password tanpa koma). Tanpa keduanya (server lokal) semua data milik akun <code>local</code>. Data disimpan di <code>data/portfolio.db</code> (SQLite) dan tidak pernah disimpan service worker di perangkat.</p>
+<p>Setiap login punya buku transaksinya sendiri. Bila ada lebih dari satu akun, pilihan <b>akun</b> di kanan atas memungkinkan semua akun saling melihat <b>Ringkasan</b> dan <b>Detail Saham</b> akun lain, atau <b>Semua akun</b> sekaligus (nama investor diberi label akun, mis. <code>Budi · indra</code>, agar posisi antar akun tidak tercampur). Tampilan akun lain <b>hanya baca</b>: tab Transaksi, tambah, dan hapus selalu memakai akun yang sedang login (dipastikan di server berdasarkan sesi, bukan dari browser). Di dalam satu akun Anda boleh mencatat beberapa <b>nama investor</b> (mis. Anda dan pasangan), lalu memfilternya dengan pilihan di kanan atas. Akun dibuat lewat env server: <code>FF_PRO_AUTH="user:pass"</code> (akun utama) dan <code>FF_PRO_USERS="user2:pass2,user3:pass3"</code> (akun tambahan; password tanpa koma). Tanpa keduanya (server lokal) semua data milik akun <code>local</code>. Data disimpan di <code>data/portfolio.db</code> (SQLite) dan tidak pernah disimpan service worker di perangkat.</p>
 <h3 id="pf-tab">Tab</h3>
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
@@ -1027,6 +1027,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Backfill broker summary Stockbit 5 tahun: skrip baru <code>scripts/backfill_broker.py</code> untuk 100 saham paling likuid, disimpan sebagai arsip tahunan <code>data/broker/&lt;KODE&gt;/&lt;YYYY&gt;.json</code> yang otomatis dibaca chart/MMD/IHSG Flow; berhenti selama jam Live; refresh token Stockbit dikunci antar-proses; env <code>FF_PRO_BROKER_BF=on</code> menjalankannya otomatis di server. Ambang <code>BROKER_BF_*</code> di <code>thresholds.py</code>. Lihat <a href="#data">Sumber Data &amp; Jadwal</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Halaman baru <b>Portofolio</b> (<code>/portfolio</code>, ikon koper di rail semua halaman sebagai kelompok ketiga, palette <code>PF</code>): buku transaksi BUY/SELL per nama investor (beli berulang), posisi metode harga rata-rata (Avg &amp; BEP), realized/unrealized P&amp;L setelah fee (default 0,15% beli / 0,25% jual), XIRR (rentang ≥ 30 hari), kurva TWR vs IHSG, detail saham dengan penanda transaksi &amp; garis harga rata-rata. Login kini mendukung banyak akun (<code>FF_PRO_USERS</code>, di samping <code>FF_PRO_AUTH</code>); sesi membawa username dan data portofolio terpisah per akun (sesi lama perlu login ulang sekali). Ambang <code>PF_*</code> di <code>thresholds.py</code>. Lihat <a href="#portfolio">Portofolio</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Rail desktop semua halaman: tombol ganti tema (Dark/Light) dipindah ke paling bawah, setelah ikon Dokumentasi.</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio: pilihan <b>akun</b> di kanan atas. Semua akun bisa saling melihat Ringkasan &amp; Detail Saham akun lain atau <b>Semua akun</b> (investor diberi label akun) dalam mode hanya baca; transaksi tetap hanya bisa ditulis oleh pemiliknya. Lihat <a href="#pf-akun">Akun &amp; privasi</a>.</td></tr>
 </table>
 </section>
 
@@ -1038,7 +1039,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.42';
+const DOC_VERSION = '2026-10-25.43';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

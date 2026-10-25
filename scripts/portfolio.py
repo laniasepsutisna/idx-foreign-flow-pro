@@ -279,6 +279,10 @@ class Store:
             cur = c.execute(f"SELECT {','.join(self.COLS)} FROM tx WHERE owner=? ORDER BY id", (owner,))
             return [dict(zip(self.COLS, r)) for r in cur]
 
+    def list_all(self, owners: list[str]) -> list[dict]:
+        """Gabungan beberapa akun (hanya baca); nama investor diberi label akun agar posisi antar akun tidak tercampur."""
+        return [{**t, "investor": f"{t['investor']} · {o}"} for o in owners for t in self.list(o)]
+
     def add(self, owner: str, tx: dict) -> int:
         with self.lock:
             cur = self.list(owner)
@@ -354,8 +358,16 @@ class Market:
             return {}
 
 
-def api_get(store: Store, owner: str, p: dict, mkt: Market) -> dict:
-    txs = store.list(owner)
+def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] | None = None) -> dict:
+    """acc = akun yang dilihat (default akun sendiri, "*" = semua akun). Akun lain hanya baca; tulis tetap lewat api_post."""
+    accounts = accounts or [owner]
+    acc = p.get("acc") or owner
+    if acc == "*":
+        txs = store.list_all(accounts)
+    elif acc in accounts:
+        txs = store.list(acc)
+    else:
+        raise ValueError("Akun tidak dikenal.")
     investors = sorted({t["investor"] for t in txs}, key=str.lower)
     inv = p.get("inv", "")
     sel = [t for t in txs if t["investor"] == inv] if inv else txs
@@ -363,11 +375,12 @@ def api_get(store: Store, owner: str, p: dict, mkt: Market) -> dict:
         sym = p.get("sym", "").upper()
         mine = [t for t in sel if t["ticker"] == sym]
         s = summary(mine, mkt.last([sym]), mkt.dates[-1])
-        return {"sym": sym, "inv": inv, "investors": investors, **ticker_hist(mine, mkt.ohlc(sym)),
+        return {"sym": sym, "inv": inv, "acc": acc, "readonly": acc != owner, "investors": investors,
+                **ticker_hist(mine, mkt.ohlc(sym)),
                 "positions": s["positions"], "closed": s["closed"], "kpi": s["kpi"], "asof": s["asof"]}
     syms = {t["ticker"] for t in sel}
     s = summary(sel, mkt.last(syms), mkt.dates[-1])
-    return {"owner": owner, "inv": inv, "investors": investors, **s,
+    return {"owner": owner, "acc": acc, "readonly": acc != owner, "inv": inv, "investors": investors, **s,
             "curve": curve(sel, mkt.closes(syms), mkt.dates, mkt.jkse())}
 
 
