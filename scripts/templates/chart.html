@@ -240,16 +240,17 @@ const ser=(times,vals)=>times.map((t,i)=>vals[i]!==null&&isFinite(vals[i])?{time
 const toStr=t=>t&&typeof t==='object'?`${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}`:t;
 
 // ---------- charts ----------
-const theme=dark=>({layout:{background:{color:dark?'#0b0c10':'#ffffff'},textColor:dark?'#8a93a3':'#4b5563',fontSize:11},
+const MOB=matchMedia('(max-width:760px)').matches,PXF=MOB?{type:'price',precision:0,minMove:1}:undefined;
+const theme=dark=>({layout:{background:{color:dark?'#0b0c10':'#ffffff'},textColor:dark?'#8a93a3':'#4b5563',fontSize:MOB?9:11},
   grid:{vertLines:{color:dark?'#161920':'#f0f1f4'},horzLines:{color:dark?'#161920':'#f0f1f4'}},
-  rightPriceScale:{borderColor:dark?'#252a33':'#e2e5ea'},timeScale:{borderColor:dark?'#252a33':'#e2e5ea',rightOffset:3}});
+  rightPriceScale:{borderColor:dark?'#252a33':'#e2e5ea',...(MOB&&{minimumWidth:38})},timeScale:{borderColor:dark?'#252a33':'#e2e5ea',rightOffset:3}});
 const mk=(id,showTime)=>{const c=LightweightCharts.createChart($(id),{...theme(true),crosshair:{mode:0},autoSize:true});
   c.applyOptions({timeScale:{visible:showTime}});return c};
 const c1=mk('p1',false), c2=mk('p2',false), c4=mk('p4',false), c3=mk('p3',true);
 const charts=[c1,c2,c4,c3];
 const pad=arr=>{const m=Object.fromEntries(arr.map(p=>[p.time,p]));return T.map(t=>m[t]||{time:t})};
 
-const candle=c1.addCandlestickSeries({priceScaleId:'right'});
+const candle=c1.addCandlestickSeries({priceScaleId:'right',...(PXF&&{priceFormat:PXF})});
 candle.setData(D.candles);
 c1.priceScale('right').applyOptions({scaleMargins:{top:.06,bottom:.07}});
 function candleColors(dark){const up=dark?'#e5e7eb':'#111827';
@@ -257,8 +258,8 @@ function candleColors(dark){const up=dark?'#e5e7eb':'#111827';
 candleColors(true);
 const strip=c1.addHistogramSeries({priceScaleId:'strip',priceLineVisible:false,lastValueVisible:false});
 c1.priceScale('strip').applyOptions({scaleMargins:{top:.955,bottom:0},visible:false});
-const daily=c2.addHistogramSeries({priceScaleId:'right',priceLineVisible:false});
-const val=c3.addHistogramSeries({color:'#64748b',priceScaleId:'right',priceLineVisible:false});
+const daily=c2.addHistogramSeries({priceScaleId:'right',priceLineVisible:false,...(PXF&&{priceFormat:PXF})});
+const val=c3.addHistogramSeries({color:'#64748b',priceScaleId:'right',priceLineVisible:false,...(PXF&&{priceFormat:PXF})});
 val.setData(pad(D.value));
 
 // ---------- flow lines + MA + trendline ----------
@@ -539,7 +540,6 @@ charts.forEach(c=>c.timeScale().subscribeVisibleLogicalRangeChange(r=>{
   if(!syncing){syncing=true;charts.forEach(o=>o!==c&&shown(o)&&o.timeScale().setVisibleLogicalRange(r));syncing=false}
   if(c===c1)saveZoom(r);
 }));
-const MOB=matchMedia('(max-width:760px)').matches;
 if(MOB){const a=document.createElement('div');a.className='lact';a.onclick=e=>e.stopPropagation();a.append($('toMMD'),$('btnWhy'));$('lhd').append(a)}
 $('range').innerHTML=[50,100,200,'All'].map(v=>`<button class="btn" data-n="${v}">${v}${v==='All'?'':MOB?'H':' hari'}</button>`).join('');
 function setRange(v){document.querySelectorAll('#range .btn').forEach(b=>b.classList.toggle('on',b.dataset.n==v));
