@@ -86,3 +86,12 @@ PF_ACCOUNT_NAMES = {         # username login → nama lengkap yang ditampilkan;
     "lani": "Lani Asep Sutisna",
     "indra": "Indra Maulana",
 }
+
+# --- Portofolio · Evaluasi (rapor) ---
+PF_EV_CUT_PCT = -8.0          # % rugi per posisi/round-trip; ≤ ini = melewati batas cut loss
+PF_EV_WEIGHT_MAX = 35.0       # % bobot satu saham maksimum di posisi terbuka
+PF_EV_WHIPSAW_DAYS = 10       # hari kalender; jual lalu beli lagi saham yang sama ≤ ini = re-entry cepat
+PF_EV_CLUSTER_N = 3           # ≥ N saham berbeda dijual di hari yang sama = jual serentak
+PF_EV_ALPHA_TOL = 1.0         # poin %; TWR − IHSG ≥ −ini dianggap setara/lebih baik
+PF_EV_MIN_TRADES = 10         # round-trip minimal agar win rate/payoff dianggap bermakna
+PF_EV_XIRR_RELIABLE_DAYS = 365  # hari; XIRR di bawah rentang ini disetahunkan berlebihan

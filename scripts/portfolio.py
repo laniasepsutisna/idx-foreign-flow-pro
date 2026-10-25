@@ -367,8 +367,9 @@ class Market:
             return {}
 
 
-def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] | None = None) -> dict:
-    """acc = akun yang dilihat (default akun sendiri, "*" = semua akun). Akun lain hanya baca; tulis tetap lewat api_post."""
+def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] | None = None, signal=None) -> dict:
+    """acc = akun yang dilihat (default akun sendiri, "*" = semua akun). Akun lain hanya baca; tulis tetap lewat api_post.
+    signal(ticker) → sinyal Why & How (dipakai op=eval)."""
     accounts = accounts or [owner]
     acc = p.get("acc") or owner
     if acc == "*":
@@ -389,6 +390,12 @@ def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] 
                 "positions": s["positions"], "closed": s["closed"], "kpi": s["kpi"], "asof": s["asof"]}
     syms = {t["ticker"] for t in sel}
     s = summary(sel, mkt.last(syms), mkt.dates[-1])
+    if p.get("op") == "eval":
+        import pf_eval
+        cv = curve(sel, mkt.closes(syms), mkt.dates, mkt.jkse())
+        sigs = {o["ticker"]: signal(o["ticker"]) for o in s["positions"]} if signal else {}
+        return {"acc": acc, "readonly": acc != owner, "inv": inv, "investors": investors, "asof": s["asof"], "kpi": s["kpi"],
+                "twr": cv["twr"], "ihsg": cv["ihsg"], **pf_eval.evaluate(s, replay(sel)["rows"], cv, sigs)}
     return {"owner": owner, "acc": acc, "readonly": acc != owner, "inv": inv, "investors": investors, **s,
             "curve": curve(sel, mkt.closes(syms), mkt.dates, mkt.jkse())}
 

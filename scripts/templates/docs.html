@@ -743,8 +743,41 @@ Seperti buku kas: tiap belanja (BUY) dan penjualan (SELL) dicatat dengan tanggal
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
 <tr><td>Ringkasan</td><td>KPI (Nilai Pasar, Modal Posisi Terbuka, Unrealized, Realized, Total P&amp;L, XIRR, TWR vs IHSG), kurva <b>Kinerja Portofolio vs IHSG</b> (basis 100), tabel Posisi Terbuka (lot, Avg, BEP, close, nilai pasar, unrealized, realized, bobot, XIRR per posisi) dan Posisi Ditutup.</td></tr>
 <tr><td>Transaksi</td><td>Form <b>Catat Transaksi</b> (investor, kode, tanggal, harga per lembar, lot, fee opsional, catatan) dengan pratinjau nilai &amp; lot yang sedang dimiliki, lalu Riwayat Transaksi (terbaru di atas) dengan realized per SELL, lot &amp; avg setelah transaksi, dan tombol hapus.</td></tr>
-<tr><td>Detail Saham</td><td>Candle harga sejak 20 hari bursa sebelum transaksi pertama, penanda <b class="up">B</b>/<b class="dn">S</b> (lot@harga), garis <b>harga rata-rata</b> bertangga (putus saat posisi habis; tidak digambar bila beberapa investor digabung), posisi, dan riwayat saham itu. Link ke Foreign Flow Chart &amp; MM Detector.</td></tr>
+<tr><td>Detail Saham</td><td>Kode saham di judul kartu bisa diklik untuk pindah ke saham lain di portofolio (grup <b>Posisi terbuka</b> lalu <b>Sudah ditutup</b>, mengikuti akun &amp; filter investor yang dipilih). Candle harga sejak 20 hari bursa sebelum transaksi pertama, penanda <b class="up">B</b>/<b class="dn">S</b> (lot@harga), garis <b>harga rata-rata</b> bertangga (putus saat posisi habis; tidak digambar bila beberapa investor digabung), posisi, dan riwayat saham itu. Link ke Foreign Flow Chart &amp; MM Detector.</td></tr>
+<tr><td>Evaluasi</td><td><b>Rapor investasi</b> menurut aturan proyek ini: nilai <b>X/Y aturan dipatuhi</b>, KPI kebiasaan (win rate, rata-rata untung/rugi &amp; payoff, profit factor, ekspektasi per trade, rata-rata hold, TWR − IHSG), <b>Checklist Aturan</b> dengan bukti dari transaksi Anda, <b>Cek Kesehatan Posisi Terbuka</b> (vonis algoritma, stop, target, R:R, saran aksi), dan <b>Riwayat Round-trip</b>. Lihat <a href="#pf-eval">Evaluasi (rapor)</a>.</td></tr>
 </table>
+<h3 id="pf-eval">Evaluasi (rapor)</h3>
+<p><b>Arti sederhana:</b> tab ini menilai cara Anda berinvestasi dengan aturan yang sama dipakai screener — bukan sekadar untung/rugi, tetapi <i>apakah keputusan Anda disiplin</i>. Vonis per saham dibaca langsung dari hasil Why &amp; How (fungsi yang sama dengan Foreign Flow Chart &amp; Stock Explorer), tidak dihitung ulang.</p>
+<div class="f">Round-trip     = beli pertama saat lot 0 → lot kembali 0
+  % round-trip = Σ realized ÷ Σ (nilai beli + fee beli) × 100;  Hari = tanggal lot habis − tanggal beli pertama
+Win rate       = round-trip untung ÷ semua round-trip            (sampel &lt; 10 round-trip = belum bermakna)
+Payoff         = rata-rata % untung ÷ |rata-rata % rugi|
+Profit factor  = Σ realized untung ÷ |Σ realized rugi|            (≥ 1 = sistem menghasilkan)
+Ekspektasi     = Σ realized ÷ jumlah round-trip
+Nilai rapor    = aturan Lulus ÷ aturan yang bisa dinilai (N/A tidak dihitung)
+
+Checklist aturan (gagal bila):
+  1 Ekspektasi   ekspektasi per round-trip ≤ 0
+  2 Cut loss     ada round-trip dengan % ≤ −8%
+  3 Re-entry     jual lalu beli lagi saham yang sama ≤ 10 hari kalender
+  4 Jual serentak ≥ 3 saham berbeda dijual di tanggal yang sama
+  5 vs IHSG      TWR − IHSG &lt; −1 poin
+  6 Konsentrasi  bobot satu saham &gt; 35% nilai posisi terbuka
+  7 Flow         ada posisi terbuka dengan tone Why &amp; How = distribusi
+
+Saran posisi terbuka (tone &amp; gate dari Why &amp; How; stop = Support 20H × 0,96, target = Resistance 20H):
+  distribusi + unrealized ≤ −8%   → CUT LOSS
+  distribusi                       → KURANGI · JANGAN TAMBAH
+  unrealized ≤ −8% (bukan dist)    → EVALUASI STOP
+  akumulasi + gate BoW lolos       → BOLEH TAMBAH (BoW)
+  akumulasi, gate belum lolos      → HOLD
+  transisi/netral                  → HOLD · PANTAU</div>
+<ul>
+  <li>XIRR di Ringkasan diberi peringatan bila rentang sejak transaksi pertama &lt; 365 hari: return disetahunkan dari rentang pendek terlihat ekstrem; pakai TWR vs IHSG dan Total P&amp;L %.</li>
+  <li>Ambang di <code>thresholds.py</code>: <code>PF_EV_CUT_PCT</code>, <code>PF_EV_WEIGHT_MAX</code>, <code>PF_EV_WHIPSAW_DAYS</code>, <code>PF_EV_CLUSTER_N</code>, <code>PF_EV_ALPHA_TOL</code>, <code>PF_EV_MIN_TRADES</code>, <code>PF_EV_XIRR_RELIABLE_DAYS</code>; gate BoW memakai <code>CICIL_*</code>.</li>
+  <li>Contoh nyata (riwayat Tuntun 31-07 s/d 20-10-2026): 6 round-trip semuanya rugi (rata-rata −Rp23.779); CTRA −12,5% dan BBRI −9,5% lewat batas cut; BMRI dijual 09-10 lalu dibeli lagi 15-10 (6 hari, hasil −7,9%); 09-10 empat saham dijual serentak; TWR −14,32% vs IHSG −12,78% (−1,54 poin); INDF bobot 100%; INDF bervonis NORMAL ACC — wait &amp; see (gate BoW belum lolos, R:R 0,47) → HOLD. Nilai 1/7.</li>
+</ul>
+<p><b>Cara memakai untuk keputusan:</b> perbaiki aturan yang <b>Gagal</b> satu per satu — pasang stop di batas cut sebelum entry, beri jeda sebelum membeli lagi saham yang baru dijual, hindari menjual semua posisi sekaligus karena panik, dan batasi bobot per saham. Untuk posisi terbuka, ikuti badge <b>Saran</b>: tambah hanya saat BOLEH TAMBAH (gate BoW lolos), jangan averaging down saat vonis distribusi.</p>
 <h3 id="pf-rumus">Rumus &amp; aturan</h3>
 <div class="f">Lembar       = lot × 100
 Fee          = isian Anda (Rp), atau otomatis 0,15% × nilai (BUY) / 0,25% × nilai (SELL, termasuk PPh final 0,1%)
@@ -854,6 +887,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>Lot Pre-Market</td><td><code>min(modal × risiko% × size ÷ ((close − stop)×100), modal × 25% ÷ (close×100))</code></td><td>—</td></tr>
 <tr><td>Harga rata-rata (Portofolio)</td><td>Avg = <code>Σ (harga × lembar) beli ÷ lembar dimiliki</code>; BEP = <code>(Σ nilai beli + Σ fee beli) ÷ lembar</code>; jual mengurangi modal secara proporsional (avg sisa lot tetap). Fee kosong = 0,15% beli / 0,25% jual — lihat <a href="#pf-rumus">rincian</a></td><td>Buku transaksi</td></tr>
 <tr><td>Realized / Unrealized (Portofolio)</td><td>Realized = <code>nilai jual − fee jual − BEP × lembar dijual</code>; Unrealized = <code>lembar × close EOD − modal (termasuk fee beli)</code></td><td>Buku transaksi + IDX</td></tr>
+<tr><td>Rapor Evaluasi (Portofolio)</td><td>Round-trip % = <code>Σ realized ÷ Σ (beli + fee beli)</code>; win rate, payoff = <code>avg % untung ÷ |avg % rugi|</code>, profit factor = <code>Σ untung ÷ |Σ rugi|</code>; nilai = aturan lulus ÷ aturan dinilai (cut −8%, re-entry ≤ 10 hari, jual serentak ≥ 3 saham, TWR − IHSG ≥ −1 poin, bobot ≤ 35%, tanpa posisi bervonis distribusi). Lihat <a href="#pf-eval">Evaluasi</a></td><td>Buku transaksi + Why &amp; How (wh_core)</td></tr>
 <tr><td>XIRR / TWR (Portofolio)</td><td>XIRR: <code>r</code> yang membuat <code>Σ CF ÷ (1+r)^(hari/365) = 0</code> (beli −, jual +, nilai pasar hari ini +), tampil bila rentang ≥ 30 hari. TWR: <code>Π (V_hari − CF_hari) ÷ V_kemarin</code>; hari masuk pertama <code>V ÷ CF</code></td><td>Buku transaksi + IDX + Yahoo ^JKSE</td></tr>
 </table>
 </section>
@@ -1031,6 +1065,10 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Rail: garis pemisah setelah ikon Portofolio dihapus di semua halaman.</td></tr>
 <tr><td>2026-10-25</td><td>Portofolio · Catat Transaksi: saran Kode Saham &amp; Nama Investor kini memakai dropdown yang sama dengan halaman lain (rata kiri, tepat di bawah kotak isian, navigasi <code>↑</code> <code>↓</code> + Enter); memilih saran hanya mengisi kotak, tidak langsung menyimpan transaksi.</td></tr>
 <tr><td>2026-10-25</td><td>Portofolio: akun ditampilkan dengan nama lengkap (<code>lani</code> = Lani Asep Sutisna, <code>indra</code> = Indra Maulana) di pilihan akun, keterangan header, dan label investor pada tampilan Semua akun (mis. <code>Budi · Indra Maulana</code>). Diatur di <code>PF_ACCOUNT_NAMES</code> (<code>thresholds.py</code>). Lihat <a href="#pf-akun">Akun &amp; privasi</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio: logo atribusi TradingView di chart kini mengikuti standar chart lain (dikecilkan ke 40%, opacity 15%, sedikit lebih jelas saat disorot).</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio · Detail Saham: kode saham di judul kini berupa pilihan untuk pindah ke saham lain di portofolio saat ini (Posisi terbuka, lalu Sudah ditutup), mengikuti akun &amp; filter investor.</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio · Detail Saham: pemilih saham diganti menjadi tombol kode + ikon panah dengan menu dropdown rapi — tiap saham menampilkan Unrealized % (posisi terbuka) atau Realized Rp (sudah ditutup), saham aktif tersorot biru lembut.</td></tr>
+<tr><td>2026-10-25</td><td>Portofolio: tab baru <b>Evaluasi</b> — rapor investasi berdasarkan aturan proyek: nilai X/Y aturan dipatuhi (ekspektasi positif, cut loss −8%, tanpa re-entry ≤ 10 hari, tanpa jual serentak ≥ 3 saham, TWR vs IHSG, bobot ≤ 35%, tanpa posisi bervonis distribusi), KPI win rate/payoff/profit factor/ekspektasi/hold, Cek Kesehatan Posisi Terbuka (vonis Why &amp; How, stop, target, R:R, saran CUT LOSS/KURANGI/EVALUASI STOP/BOLEH TAMBAH/HOLD), Riwayat Round-trip, dan peringatan XIRR rentang pendek. Ambang <code>PF_EV_*</code>. Lihat <a href="#pf-eval">Evaluasi (rapor)</a>.</td></tr>
 </table>
 </section>
 
@@ -1042,7 +1080,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.47';
+const DOC_VERSION = '2026-10-25.51';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

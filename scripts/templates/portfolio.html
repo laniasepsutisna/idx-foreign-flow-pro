@@ -38,6 +38,16 @@ h3 small{text-transform:none;letter-spacing:0;font-weight:400}
 .kpi .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .s{color:var(--mut);font-size:11px}
 .title{font-size:26px;font-weight:800;margin:0}.title small{font-size:12px;color:var(--mut);font-weight:400;margin-left:6px}
+.symw{position:relative;display:inline-block}
+.symbtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-family:Consolas,monospace;font-weight:800;color:var(--txt);background:transparent;border:1px solid transparent;border-radius:6px;padding:0 6px;margin-left:-7px;cursor:pointer;transition:background .15s,border-color .15s}
+.symbtn svg{width:16px;height:16px;color:var(--mut);transition:transform .15s}
+.symbtn:hover,.symbtn.open{background:var(--in);border-color:var(--line)}.symbtn.open svg{transform:rotate(180deg)}
+.symdd{position:absolute;left:-7px;top:calc(100% + 6px);z-index:50;min-width:200px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px;font-weight:400}
+.symdd .sdh{color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 4px;font-family:Consolas,monospace}
+.symdd a{display:flex;justify-content:space-between;gap:16px;padding:6px 10px;border-radius:5px;text-decoration:none;color:var(--txt);font-variant-numeric:tabular-nums}
+.symdd a b{font-family:Consolas,monospace}.symdd a span{font-size:12px}
+.symdd a:hover{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 10%)}
+.symdd a.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
 .uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 14px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:1100px){.g2{grid-template-columns:minmax(0,1fr)}}
@@ -56,6 +66,10 @@ tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
 .bB{color:#4ade80;border-color:#15803d;background:color-mix(in srgb,#15803d 22%,transparent)}
 .bS{color:#f87171;border-color:#b91c1c;background:color-mix(in srgb,#b91c1c 22%,transparent)}
 .bL{color:#60a5fa;border-color:#1d4ed8;background:color-mix(in srgb,#1d4ed8 18%,transparent)}
+.bW{color:#fbbf24;border-color:#b45309;background:color-mix(in srgb,#b45309 20%,transparent)}
+.bN{color:var(--mut);border-color:var(--line);background:transparent}
+.grade{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.grade b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.grade span{color:var(--mut);font-size:11px}
+.grade.up b{color:var(--up)}.grade.dn b{color:var(--dn)}
 .seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 .seg button.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
 .seg button.sell.on{background:color-mix(in srgb,#b91c1c 18%,transparent);border-color:#b91c1c;color:#f87171}
@@ -90,6 +104,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
 .tsel{margin-left:0;width:100%}.tsel select{flex:1}.title{font-size:22px}.card{padding:12px}
 .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi .v{font-size:20px}.chartbox{height:260px}
 }
+#tv-attr-logo,a[href*="tradingview.com"]{transform:scale(.4);transform-origin:left bottom;opacity:.15;transition:opacity .2s}#tv-attr-logo:hover,a[href*="tradingview.com"]:hover{opacity:.5}
 </style>
 </head>
 <body>
@@ -115,7 +130,7 @@ main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
     <div class="tsel"><select id="accsel" title="Akun yang dilihat (akun lain hanya baca)" hidden></select><select id="invsel" title="Filter investor"><option value="">Semua investor</option></select></div>
   </div>
   <div class="nav" id="nav">
-    <a data-r="" href="#/">Ringkasan</a><a data-r="tx" href="#/tx">Transaksi</a><a data-r="stock" href="#/stock">Detail Saham</a>
+    <a data-r="" href="#/">Ringkasan</a><a data-r="tx" href="#/tx">Transaksi</a><a data-r="stock" href="#/stock">Detail Saham</a><a data-r="eval" href="#/eval">Evaluasi</a>
   </div>
   <div id="view"></div>
 </main>
@@ -134,7 +149,7 @@ const fd=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',
 const tk=c=>`<a class="tk" href="#/stock/${c}">${c}</a>`;
 const side=s=>s==='BUY'?'<span class="badge bB">BUY</span>':'<span class="badge bS">SELL</span>';
 const ICO={trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M6 9l6 6 6-6"/>',
   chart:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',
   candle:'<path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
@@ -268,9 +283,15 @@ async function pStock(sym){
     const syms=[...new Set([...d.positions,...d.closed].map(p=>p.ticker))];
     if(!syms.length){view.innerHTML='<div class="card empty">Belum ada saham di buku transaksi.</div>';return}
     location.replace('#/stock/'+syms[0]);return}
-  const d=await api({op:'ticker',sym});last=d;fillInv(d.investors);
+  const [d,all]=await Promise.all([api({op:'ticker',sym}),api()]);last=d;fillInv(d.investors);
   const p=d.positions[0],multi=!inv&&new Set(d.rows.map(r=>r.investor)).size>1;
-  view.innerHTML=`<div class="card"><div class="hd"><div><div class="title" style="font-family:Consolas,monospace">${esc(sym)}<small>${inv?esc(inv):'semua investor'} · harga EOD ${fd(d.asof)}</small></div></div>
+  const openS=[...new Set(all.positions.map(x=>x.ticker))].sort(),closedS=[...new Set(all.closed.map(x=>x.ticker))].filter(t=>!openS.includes(t)).sort();
+  if(!openS.includes(sym)&&!closedS.includes(sym))openS.unshift(sym);
+  const agg=(a,t)=>a.filter(x=>x.ticker===t).reduce((s,x)=>({u:s.u+(x.unreal||0),m:s.m+(x.mv||0),r:s.r+(x.realized||0)}),{u:0,m:0,r:0});
+  const it=(t,o)=>{const g=agg(o?all.positions:all.closed,t),v=o?(g.m-g.u?g.u/(g.m-g.u)*100:null):g.r;
+    return `<a href="#/stock/${encodeURIComponent(t)}" class="${t===sym?'on':''}"><b>${esc(t)}</b><span class="${cl(v)}">${v==null?'':o?sg(v,2,'%'):srp(v)}</span></a>`};
+  const og=(l,a,o)=>a.length?`<div class="sdh">${l}</div>${a.map(t=>it(t,o)).join('')}`:'';
+  view.innerHTML=`<div class="card"><div class="hd"><div><div class="title"><span class="symw"><button type="button" class="symbtn" id="symbtn" title="Pilih saham di portofolio" aria-haspopup="listbox">${esc(sym)}${ic('chev')}</button><div class="symdd" id="symdd" hidden>${og('Posisi terbuka',openS,1)}${og('Sudah ditutup',closedS,0)}</div></span><small>${inv?esc(inv):'semua investor'} · harga EOD ${fd(d.asof)}</small></div></div>
     <div style="display:flex;gap:14px;align-items:center">${d.readonly?`<span class="badge bL">${esc(accName(acc))} · hanya baca</span>`:''}<a class="lnk ico" href="/chart/${sym}">${ic('chart')}Foreign Flow Chart</a><a class="lnk ico" href="/mmd/${sym}">${ic('candle')}MM Detector</a></div></div><div class="uline"></div>
     ${d.rows.length?kpis(d.kpi):'<div class="empty">Tidak ada transaksi '+esc(sym)+(inv?' untuk '+esc(inv):'')+'.</div>'}</div>
   ${d.rows.length?`<div class="card"><h3>Harga, Titik Transaksi &amp; Harga Rata-rata</h3><div class="chartbox" id="hc" style="margin-top:8px"></div>
@@ -279,6 +300,10 @@ async function pStock(sym){
   ${p?`<div class="card"><h3>Posisi Terbuka</h3><div class="tw" style="margin-top:8px">${table('t_sp',posCols(multi),d.positions)}</div></div>`:''}
   ${d.closed.length?`<div class="card"><h3>Posisi Ditutup</h3><div class="tw" style="margin-top:8px">${table('t_sc',closedCols(multi),d.closed)}</div></div>`:''}
   <div class="card"><h3>Riwayat ${esc(sym)}</h3><div class="tw" style="margin-top:8px">${table('t_st',txCols(multi,d.readonly),d.rows)}</div></div>`:''}`;
+  {const b=$('symbtn'),m=$('symdd'),tg=o=>{m.hidden=!o;b.classList.toggle('open',o)};
+    b.onclick=e=>{e.stopPropagation();tg(m.hidden)};m.onclick=()=>tg(false);
+    document.onclick=e=>{if(!m.contains(e.target))tg(false)};
+    document.onkeydown=e=>{if(e.key==='Escape')tg(false)}}
   bindDel();
   if(d.candles.length){const c=mkChart($('hc'));
     const s=c.addCandlestickSeries({upColor:css('--up'),downColor:css('--dn'),borderVisible:false,wickUpColor:css('--up'),wickDownColor:css('--dn')});
@@ -287,6 +312,45 @@ async function pStock(sym){
       shape:m.side==='BUY'?'arrowUp':'arrowDown',text:`${m.side==='BUY'?'B':'S'} ${nf(m.lots)}@${nf(m.price)}`})));
     if(!multi&&d.avg.length)c.addLineSeries({color:css('--acc'),lineWidth:2,lineStyle:2,lineType:1,priceLineVisible:false,lastValueVisible:true}).setData(d.avg);
     c.timeScale().fitContent()}}
+
+// ---------- evaluasi (rapor) ----------
+const TB={acc:'bB',dist:'bS',warn:'bW',neu:'bN'};
+async function pEval(){
+  const d=await api({op:'eval'});last=d;fillInv(d.investors);
+  if(!d.kpi.n_tx){view.innerHTML=`<div class="card empty"><b>Belum ada transaksi${inv?' untuk '+esc(inv):''}.</b><div class="note">Rapor muncul setelah ada transaksi di buku.</div></div>`;return}
+  const s=d.stats,pct=d.total?d.score/d.total*100:0,gc=pct>=80?'up':pct>=50?'':'dn';
+  const rb=r=>r.ok==null?'<span class="badge bN">N/A</span>':r.ok?'<span class="badge bB">Lulus</span>':'<span class="badge bS">Gagal</span>';
+  const k=(l,v,sub,c='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${v}</div><div class="s">${sub}</div></div>`;
+  const multiInv=!inv&&d.investors.length>1;
+  const hCols=[{k:'ticker',l:'Kode',a:'l',f:x=>tk(x.ticker)+(multiInv?`<span class="nm">${esc(x.investor)}</span>`:'')},
+    {k:'lots',l:'Lot',f:x=>nf(x.lots)},{k:'avg',l:'Avg',f:x=>pxf(x.avg)},{k:'last',l:'Close',f:x=>nf(x.last)},
+    {k:'unreal_pct',l:'Unreal %',cls:x=>cl(x.unreal_pct)+' b',f:x=>sg(x.unreal_pct,2,'%')},
+    {k:'weight',l:'Bobot',f:x=>nf(x.weight,1)+'%'},
+    {k:'verdict',l:'Vonis Algoritma',a:'l',sv:x=>x.sig?x.sig.verdict:'',f:x=>x.sig?`<span style="white-space:normal">${esc(x.sig.verdict)}</span>`:'<span class="mut">—</span>'},
+    {k:'stop',l:'Stop',t:'Support 20H × '+D.ev.stop_mult+' (stop gate BoW)',f:x=>x.stop==null?'—':`${nf(x.stop)}<span class="nm">${sg(x.stop_pct,1,'%')}</span>`},
+    {k:'target',l:'Target',t:'Resistance 20H',f:x=>x.target==null?'—':`${nf(x.target)}<span class="nm">${sg(x.target_pct,1,'%')}</span>`},
+    {k:'rr',l:'R:R',f:x=>x.rr==null?'—':nf(x.rr,2)},
+    {k:'act',l:'Saran',a:'l',f:x=>`<span class="badge ${TB[x.tone]}">${esc(x.act)}</span><span class="nm" style="max-width:300px">${esc(x.why)}</span>`}];
+  const eCols=[{k:'ticker',l:'Kode',a:'l',f:x=>tk(x.ticker)},...(multiInv?[{k:'investor',l:'Investor',a:'l',f:x=>esc(x.investor)}]:[]),
+    {k:'open',l:'Beli Pertama',f:x=>fd(x.open)},{k:'close',l:'Ditutup',f:x=>fd(x.close)},{k:'hold',l:'Hari',f:x=>nf(x.hold)},
+    {k:'cost',l:'Modal',f:x=>rp(x.cost)},{k:'realized',l:'Realized',cls:x=>cl(x.realized)+' b',f:x=>srp(x.realized)},
+    {k:'pct',l:'%',cls:x=>cl(x.pct)+(x.pct<=D.ev.cut?' b':''),f:x=>sg(x.pct,2,'%')+(x.pct<=D.ev.cut?' <span class="badge bS">lewat cut</span>':'')}];
+  view.innerHTML=`<div class="card"><div class="hd"><div><div class="title">Rapor Investasi<small>${inv?esc(inv):'semua investor'} · ${d.span} hari sejak transaksi pertama · harga EOD ${fd(d.asof)}</small></div></div>
+    <div class="grade ${gc}"><b>${d.score}/${d.total}</b><span>aturan dipatuhi</span></div></div><div class="uline"></div>
+    <div class="kpis">${k('Win Rate',s.win_rate==null?'—':nf(s.win_rate,0)+'%',`${s.wins}/${s.n} round-trip untung${s.small?' · sampel kecil':''}`,s.win_rate==null?'mut':s.win_rate>=50?'up':'dn')}
+      ${k('Rata-rata Untung / Rugi',`<span class="up">${s.avg_win==null?'—':sg(s.avg_win,1,'%')}</span> / <span class="dn">${s.avg_loss==null?'—':sg(s.avg_loss,1,'%')}</span>`,'payoff '+(s.payoff==null?'—':nf(s.payoff,2)+'×'))}
+      ${k('Profit Factor',s.pf==null?'—':nf(s.pf,2),'Σ untung ÷ Σ rugi (≥ 1 = untung)',s.pf==null?'mut':s.pf>=1?'up':'dn')}
+      ${k('Ekspektasi / Trade',s.expect==null?'—':srp(s.expect),'rata-rata realized per round-trip',cl(s.expect))}
+      ${k('Rata-rata Hold',s.hold==null?'—':nf(s.hold,0)+' hari','beli pertama → lot habis')}
+      ${k('TWR vs IHSG',d.twr==null?'—':sg(d.twr-d.ihsg,2,' poin'),`TWR ${sg(d.twr,2,'%')} · IHSG ${sg(d.ihsg,2,'%')}`,d.twr==null?'mut':cl(d.twr-d.ihsg))}</div>
+    ${d.xirr_note?`<div class="warn" style="margin-top:12px">XIRR di Ringkasan disetahunkan dari rentang ${d.span} hari (&lt; ${D.ev.xirr_days} hari) sehingga terlihat ekstrem; untuk rentang pendek, pakai TWR vs IHSG dan Total P&amp;L %.</div>`:''}</div>
+  <div class="card"><h3>Checklist Aturan</h3><div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Aturan</th><th class="c">Status</th><th class="l">Bukti dari transaksi Anda</th></tr></thead><tbody>
+    ${d.rules.map(r=>`<tr><td class="l b">${esc(r.label)}</td><td class="c">${rb(r)}</td><td class="l" style="white-space:normal">${esc(r.detail)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="note">Nilai = jumlah aturan lulus ÷ aturan yang bisa dinilai (N/A tidak dihitung). Ambang di <code>thresholds.py</code> (<code>PF_EV_*</code>).</div></div>
+  <div class="card"><h3>Cek Kesehatan Posisi Terbuka <small>(${d.health.length})</small></h3><div class="tw" style="margin-top:8px">${table('t_ev',hCols,d.health,{empty:'Tidak ada posisi terbuka'})}</div>
+    <div class="note">Vonis, stop, target, dan R:R dibaca dari hasil Why &amp; How yang sama dengan Foreign Flow Chart dan Stock Explorer. Saran: distribusi + rugi ≤ ${D.ev.cut}% = Cut Loss · distribusi = Kurangi · rugi ≤ ${D.ev.cut}% tanpa distribusi = Evaluasi Stop · akumulasi + gate BoW lolos = Boleh Tambah · akumulasi = Hold · lainnya = Hold · Pantau.</div></div>
+  <div class="card"><h3>Riwayat Round-trip <small>(${d.eps.length})</small></h3><div class="tw" style="margin-top:8px">${table('t_ep',eCols,d.eps,{empty:'Belum ada posisi ditutup'})}</div>
+    <div class="note">Round-trip = dari beli pertama saat kosong sampai lot habis terjual; % = realized ÷ total beli termasuk fee.</div></div>`}
 
 function fillInv(list){const s=$('invsel'),cur=inv;
   s.innerHTML='<option value="">Semua investor</option>'+list.map(i=>`<option value="${esc(i)}" ${i===cur?'selected':''}>${esc(i)}</option>`).join('');
@@ -301,7 +365,7 @@ async function route(){
   const [r,arg]=(location.hash.slice(2)||'').split('/');const a=arg?decodeURIComponent(arg).toUpperCase():'';
   document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x.dataset.r===(r||'')));
   rt++;dropCharts();view.innerHTML='<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
-  try{if(r==='tx')await pTx();else if(r==='stock')await pStock(a);else await pSummary()}
+  try{if(r==='tx')await pTx();else if(r==='stock')await pStock(a);else if(r==='eval')await pEval();else await pSummary()}
   catch(e){if(e.message==='__stale')return;view.innerHTML=`<div class="warn">${esc(e.message)}</div>`}}
 window.addEventListener('hashchange',route);
 $('meta').innerHTML=`Akun <b>${esc(fullName(D.user))}</b>${D.accounts.length>1?' · akun lain bisa melihat (hanya baca), tulis hanya oleh pemilik':''} · harga EOD IDX s/d ${fd(D.asof)}${D.user!=='local'?' · <a class="lnk" href="/logout">Keluar</a>':''}`;

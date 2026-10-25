@@ -1378,6 +1378,15 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                            mkt=pf.Market(df, lambda: ih.jkse(dates[-1])))
         return pfx
 
+    def pf_signal(sym: str) -> dict | None:
+        """Sinyal Why & How untuk Evaluasi Portofolio: input sama dengan Explorer (why_inputs + wh_core)."""
+        g = df[df.StockCode == sym]
+        if len(g) < 21:
+            return None
+        m, _, gate, verdict, tone = wh_core(g, *why_inputs(sym, dates, broker_days))
+        return {"verdict": verdict, "tone": tone, "gate": gate, "st": cicil_status(tone, gate),
+                **{k: m[k] for k in ("nf5", "nf20", "fp20", "chg5", "chg20", "lo20", "hi20")}}
+
     def ihsg_api(p):
         u = p.get("u", "ihsg")
         if u not in ih.UNIVERSES:
@@ -1631,7 +1640,9 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                                                                  "names": {a: TH.PF_ACCOUNT_NAMES.get(a, a) for a in list(accounts()) or ["local"]},
                                                                  "asof": dates[-1], "lot": TH.PF_LOT,
                                                                  "fee": {"BUY": TH.PF_FEE_BUY, "SELL": TH.PF_FEE_SELL},
-                                                                 "xirr_min": TH.PF_XIRR_MIN_DAYS}))
+                                                                 "xirr_min": TH.PF_XIRR_MIN_DAYS,
+                                                                 "ev": {"cut": TH.PF_EV_CUT_PCT, "stop_mult": TH.CICIL_STOP_MULT,
+                                                                        "xirr_days": TH.PF_EV_XIRR_RELIABLE_DAYS}}))
             if path == "pfapi":
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
@@ -1642,7 +1653,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.send(404, json.dumps({"error": "ticker tidak dikenal"}), "application/json")
                 c = pf_ctx()
                 try:
-                    res = c["pf"].api_get(c["store"], user, p, c["mkt"], list(accounts()) or ["local"])
+                    res = c["pf"].api_get(c["store"], user, p, c["mkt"], list(accounts()) or ["local"], pf_signal)
                 except ValueError as e:
                     return self.send(400, json.dumps({"error": str(e)}), "application/json")
                 return self.send(200, json.dumps(res, default=float), "application/json")
