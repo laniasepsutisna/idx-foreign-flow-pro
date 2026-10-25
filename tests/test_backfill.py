@@ -1,10 +1,17 @@
 import datetime as dt
+import json
+from pathlib import Path
+
+import pandas as pd
 
 from test_vsa import fc  # noqa: F401  (sys.path → scripts)
 
 import backfill_idx as bf  # noqa: E402
 import ihsg  # noqa: E402
+import konglo as kg  # noqa: E402
 import thresholds as TH  # noqa: E402
+
+RAW = pd.read_csv(Path(__file__).parent / "fixtures" / "idx_salim_djarum_20261023.csv", parse_dates=["Date"])
 
 D = dt.date(2026, 10, 23)  # Jumat, hari bursa terakhir fixture MAPA & INDF
 
@@ -48,6 +55,35 @@ def test_run_resumable_counts(tmp_path, monkeypatch):
     fake.calls.clear()
     bf.run(1, 0, 1, idx=fake, sleep=lambda s: None)
     assert fake.calls == [days[2]]
+
+
+def test_day_totals_match_ihsg_flow_formula():
+    """Total arsip harus sama dengan Foreign Flow panel IHSG (pivots nf, Rp M) agar sambungan riwayat mulus."""
+    pv = kg.pivots(RAW.assign(nf=(RAW.ForeignBuy - RAW.ForeignSell) * RAW.Close / 1e9))
+    for day, g in RAW.groupby("Date"):
+        nf, val = ihsg.day_totals(g.to_dict("records"))
+        assert abs(nf - pv["nf"].loc[day].sum()) < 0.01
+        assert abs(val - pv["val"].loc[day].sum()) < 0.1
+    assert ihsg.day_totals([]) is None
+
+
+def test_hist_build_incremental_and_cutoff(tmp_path, monkeypatch):
+    monkeypatch.setattr(ihsg.fc, "CACHE", tmp_path)
+    monkeypatch.setattr(ihsg, "HIST", tmp_path / "ihsg_hist.json")
+    monkeypatch.setattr(ihsg, "jkse", lambda last: {"2026-10-23": {"open": 1, "high": 2, "low": 1, "close": 2}})
+    g = RAW[RAW.Date == "2026-10-23"].drop(columns="Date").to_dict("records")
+    recent = dt.date.today() - dt.timedelta(days=1)
+    for name, rows in [("idx_20211022.json", g), ("idx_20261023.json", g), ("idx_20240101.json", []),
+                       (f"idx_{recent:%Y%m%d}.json", [])]:
+        (tmp_path / name).write_text(json.dumps(rows))
+    out = ihsg.hist_build()
+    assert out["2024-01-01"] is None and f"{recent}" not in out  # libur lama dicatat, kosong baru dibaca ulang
+    assert out["2026-10-23"] == ihsg.day_totals(g)
+    (tmp_path / "idx_20261023.json").write_text("[]")
+    assert ihsg.hist_build()["2026-10-23"] == ihsg.day_totals(g)  # yang sudah tercatat tidak dibaca ulang
+    h = ihsg.hist_data(D)
+    assert h["dates"] == ["2026-10-23"]  # 2021-10-22 di luar HIST_YEARS, libur tidak ikut
+    assert h["candles"][0]["time"] == "2026-10-23" and not h["busy"]
 
 
 def test_jkse_period_full_then_short():

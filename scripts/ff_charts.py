@@ -1291,6 +1291,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
 
     import nfheat as nh
     threading.Thread(target=nh.sectors, kwargs={"fetch": True}, daemon=True).start()
+    threading.Thread(target=ih.hist_build, daemon=True).start()
     import syariah as sy
     threading.Thread(target=sy.codes, kwargs={"refresh": True}, daemon=True).start()
     nh_cache: dict = {}
@@ -1463,6 +1464,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, html_of("ihsg.html", {"universes": ih.UNIVERSES}))
             if path == "ihsgctx":
                 return self.send(200, json.dumps(ih.context(), default=float), "application/json")
+            if path == "ihsghist":
+                return self.send(200, json.dumps(ih.hist_data(), default=float), "application/json")
             if path == "ihsgnews":
                 from urllib.parse import parse_qsl
                 nid = dict(parse_qsl(self.path.partition("?")[2])).get("id", "")

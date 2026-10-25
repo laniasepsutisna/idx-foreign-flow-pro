@@ -198,7 +198,7 @@ main .mtg{display:block}
       <div class="sub" id="meta">Foreign Flow &amp; Pahlawan Bursa agregat seluruh pasar — IDX Ringkasan Saham (EOD) + broker Stockbit</div></div>
     <div class="srch">
       <div class="seg" id="uni"></div>
-      <div class="seg" id="rng"><button data-r="20">20H</button><button data-r="60">60H</button><button data-r="120">120H</button></div>
+      <div class="seg" id="rng"><button data-r="20">20H</button><button data-r="60">60H</button><button data-r="120">120H</button><button data-r="1T" data-long>1T</button><button data-r="3T" data-long>3T</button><button data-r="5T" data-long>5T</button></div>
     </div>
   </div>
   <div class="nav" id="nav"><a data-t="chart" href="#chart">Kondisi Pasar</a><a data-t="news" href="#news">Berita</a><a data-t="tbl" href="#tbl">Tabel Harian</a></div>
@@ -235,23 +235,35 @@ const IC={acc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 IC.srch='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 IC.info='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
 let WN=[];
-let R=null,u=localStorage.ihU||'ihsg',rng=+(localStorage.ihR||60),tab=location.hash.slice(1)||'chart',charts=[];
+let R=null,H=null,u=localStorage.ihU||'ihsg',rng=String(localStorage.ihR||60),tab=location.hash.slice(1)||'chart',charts=[];
 const on=JSON.parse(localStorage.ihOn||'{"FF":1,"KORBAN":1}');
-if(!D.universes[u])u='ihsg';if(![20,60,120].includes(rng))rng=60;
+const isLong=()=>rng.endsWith('T');
+if(!D.universes[u])u='ihsg';if(!['20','60','120','1T','3T','5T'].includes(rng)||(isLong()&&u!=='ihsg'))rng='60';
 
 $('uni').innerHTML=Object.entries(D.universes).map(([k,l])=>`<button data-u="${k}">${esc(l)}</button>`).join('');
 function segs(){document.querySelectorAll('#uni button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));
-  document.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',+b.dataset.r===rng));
+  document.querySelectorAll('#rng button').forEach(b=>{b.classList.toggle('on',b.dataset.r===rng);if('long' in b.dataset)b.style.display=u==='ihsg'?'':'none'});
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab))}
 
 // potong ke rentang lalu kumulatif dari hari pertama rentang
-function slice(){const n=Math.min(rng,R.dates.length),i0=R.dates.length-n,ds=R.dates.slice(i0);
+function rngN(){if(!isLong())return +rng;const d=new Date(R.date+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()-(+rng[0]));
+  const cut=d.toISOString().slice(0,10);return R.dates.filter(x=>x>cut).length}
+function slice(){const n=Math.min(rngN(),R.dates.length),i0=R.dates.length-n,ds=R.dates.slice(i0);
   const ser={FF:R.ff.slice(i0)};for(const g in R.grp)ser[g]=R.grp[g].slice(i0);
   const cum={},tot={};for(const k in ser){let s=0,any=false;cum[k]=ser[k].map(v=>{if(v==null)return null;any=true;s+=v;return s});tot[k]=any?s:null}
   return {i0,ds,ser,cum,tot,cov:R.cov.slice(i0)}}
 
 const VB={AKUMULASI:'bB',DISTRIBUSI:'bS',RAMAI:'bF',PANIK:'bS'};
 const lvOn=()=>!!(R.live&&R.live.on&&R.live.level!=null);
+// riwayat arsip (/ihsghist, universe IHSG) disambung di depan data server; tanggal yang sudah ada di R tidak ditimpa
+function mergeHist(){if(!H||R.u!=='ihsg'||!R.dates.length)return;const k=H.dates.findIndex(d=>d>=R.dates[0]),n=k<0?H.dates.length:k;if(!n)return;
+  const nul=Array(n).fill(null),old=new Set(H.dates.slice(0,n));
+  R.dates=H.dates.slice(0,n).concat(R.dates);R.ff=H.ff.slice(0,n).concat(R.ff);R.value=H.value.slice(0,n).concat(R.value);R.cov=nul.concat(R.cov);
+  for(const g in R.grp)R.grp[g]=nul.concat(R.grp[g]);
+  const hc=H.candles.filter(c=>old.has(c.time));if(R.candles)R.candles=hc.concat(R.candles);else R.line=hc.map(c=>({time:c.time,value:c.close})).concat(R.line)}
+async function loadHist(){try{const r=await fetch('/ihsghist',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const h=await r.json();
+  if(h.busy||!h.dates.length){H=null;setTimeout(()=>{if(isLong())loadHist()},15000);return render()}
+  H=h;await load()}catch(e){H=null;render()}}
 function mergeLive(){const L=R.live;if(!lvOn()||!L.date||L.date<=R.date)return;
   R.dates.push(L.date);R.ff.push(null);for(const g in R.grp)R.grp[g].push(null);R.cov.push(null);R.value.push(null);
   if(R.candles&&L.candle)R.candles.push(L.candle);R.line.push({time:L.date,value:L.level})}
@@ -525,22 +537,23 @@ function render(){segs();charts.forEach(c=>c.remove());charts=[];if(!R)return;co
   WN=[];if(R.u==='ihsg'&&R.src!=='yahoo')WN.push({s:'Candle IHSG Yahoo belum tersedia — memakai indeks proxy market cap.',d:''});
   if(!R.kpi.bdate)WN.push({s:`Data broker Stockbit belum cukup (cakupan &lt; ${nf(R.cov_min,0)}%) — Foreign &amp; Co / Korban / XL belum lengkap.`,d:q});
   else if(R.kpi.bdate!==R.date)WN.push({s:`Data broker s/d <b>${dm(R.kpi.bdate)}</b> (EOD IDX ${dm(R.date)}) — Korban + XL 5H &amp; vonis memakai 5 hari s/d tanggal itu.`,d:q});
-  $('warn').innerHTML=tab==='tbl'?WN.map(x=>`<div class="warn">${x.s} ${esc(x.d)}</div>`).join(''):'';
+  $('warn').innerHTML=(tab==='tbl'?WN.map(x=>`<div class="warn">${x.s} ${esc(x.d)}</div>`).join(''):'')
+    +(isLong()&&!H&&tab!=='news'?'<div class="warn">Riwayat 5 tahun sedang disiapkan server — sementara menampilkan data yang tersedia, dimuat ulang otomatis.</div>':'');
   if(tab==='news'){$('view').innerHTML=vNewsPage();drw();return}
   if(nsel)closeNews();
   $('view').innerHTML=tab==='tbl'?vTbl(S):vChart(S);if(tab!=='tbl')draw(S)}
 
 async function load(){$('view').innerHTML='<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
-  try{const r=await fetch('/ihsgapi?u='+u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);R=await r.json();mergeLive();sig=lsig(R);render();if(!NH)loadNfh()}
+  try{const r=await fetch('/ihsgapi?u='+u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);R=await r.json();mergeHist();mergeLive();sig=lsig(R);render();if(!NH)loadNfh()}
   catch(e){$('view').innerHTML=`<div class="warn">Gagal memuat: ${esc(e.message||e)}</div>`}}
 let sig='';const lsig=x=>JSON.stringify([x.date,x.live&&[x.live.on,x.live.active,x.live.time,x.live.level,x.live.flow&&x.live.flow.t],x.mkt&&[x.mkt.time,x.mkt.active]]);
 const mkt=()=>{const d=new Date(),m=d.getHours()*60+d.getMinutes();return d.getDay()>0&&d.getDay()<6&&m>=525&&m<980};
 async function poll(){if(document.hidden||!R||!((R.live&&R.live.active)||mkt()))return;
   try{const r=await fetch('/ihsgapi?u='+u,{cache:'no-store'});if(!r.ok)return;const n=await r.json();const s=lsig(n);
-    if(s!==sig&&n.u===u){R=n;mergeLive();sig=s;render()}}catch(e){}}
+    if(s!==sig&&n.u===u){R=n;mergeHist();mergeLive();sig=s;render()}}catch(e){}}
 
-$('uni').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&b.dataset.u!==u){u=localStorage.ihU=b.dataset.u;segs();load()}};
-$('rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){rng=+b.dataset.r;localStorage.ihR=rng;render()}};
+$('uni').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&b.dataset.u!==u){u=localStorage.ihU=b.dataset.u;if(isLong()&&u!=='ihsg')rng=localStorage.ihR='120';segs();load()}};
+$('rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){rng=localStorage.ihR=b.dataset.r;if(isLong()&&!H)loadHist();render()}};
 $('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=t;history.replaceState(null,'','#'+t);render()}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.s;if(k){on[k]=e.target.checked?1:0;localStorage.ihOn=JSON.stringify(on);render()}});
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0';render()}
@@ -548,7 +561,7 @@ $('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
 $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
 if(localStorage.ffDark==='0')document.body.classList.add('light');
 if(!['chart','tbl','news'].includes(tab))tab='chart';
-segs();load();loadCtx();loadBow();setInterval(loadCtx,120000);setInterval(poll,60000);setInterval(loadBow,600000);
+segs();load().then(()=>{if(isLong())loadHist()});loadCtx();loadBow();setInterval(loadCtx,120000);setInterval(poll,60000);setInterval(loadBow,600000);
 </script>
 </body>
 </html>

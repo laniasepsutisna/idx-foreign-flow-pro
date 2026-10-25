@@ -84,6 +84,61 @@ def jkse(last: str) -> dict[str, dict]:
     return rows
 
 
+HIST = fc.CACHE / "ihsg_hist.json"
+_hist = {"busy": False}
+
+
+def day_totals(rows: list[dict]) -> list[float] | None:
+    """[Σ Net Foreign Rp M, Σ value Rp M] satu hari — rumus sama dengan load_idx (nf_sh × Close ÷ 1e9)."""
+    if not rows:
+        return None
+    nf = sum(((r.get("ForeignBuy") or 0) - (r.get("ForeignSell") or 0)) * (r.get("Close") or 0) for r in rows)
+    return [round(nf / 1e9, 2), round(sum(r.get("Value") or 0 for r in rows) / 1e9, 1)]
+
+
+def hist_build() -> dict[str, list | None]:
+    """Total harian dari arsip data/idx_YYYYMMDD.json, inkremental (hanya file baru dibaca); hari libur = None."""
+    if _hist["busy"]:
+        return {}
+    _hist["busy"] = True
+    try:
+        try:
+            out = json.loads(HIST.read_text()) if HIST.exists() else {}
+        except ValueError:
+            out = {}
+        new, recent = 0, (dt.date.today() - dt.timedelta(days=7)).isoformat()
+        for f in sorted(fc.CACHE.glob("idx_*.json")):
+            d = f"{f.stem[4:8]}-{f.stem[8:10]}-{f.stem[10:12]}"
+            if d in out:
+                continue
+            try:
+                t = day_totals(json.loads(f.read_text()))
+            except ValueError:
+                continue
+            if t is None and d >= recent:
+                continue  # file kosong baru bisa berarti IDX belum publish → baca ulang nanti
+            out[d], new = t, new + 1
+        if new:
+            HIST.write_text(json.dumps(out, separators=(",", ":")))
+        return out
+    finally:
+        _hist["busy"] = False
+
+
+def hist_data(today: dt.date | None = None) -> dict:
+    """Riwayat panjang universe IHSG (maks HIST_YEARS): tanggal, Net Foreign, value, candle ^JKSE."""
+    try:
+        rows = json.loads(HIST.read_text()) if HIST.exists() else {}
+    except ValueError:
+        rows = {}
+    today = today or dt.date.today()
+    cut = (today - dt.timedelta(days=round(365.25 * TH.HIST_YEARS))).isoformat()
+    ds = sorted(d for d, v in rows.items() if v and d >= cut)
+    jk = jkse(ds[-1]) if ds else {}
+    return {"dates": ds, "ff": [rows[d][0] for d in ds], "value": [rows[d][1] for d in ds],
+            "candles": [{"time": d, **jk[d]} for d in ds if d in jk], "busy": _hist["busy"]}
+
+
 def universe(pv: dict, u: str) -> list[str]:
     cols = list(pv["close"].columns)
     if u == "konglo":
