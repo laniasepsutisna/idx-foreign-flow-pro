@@ -1131,7 +1131,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         while True:
             try:
                 import syariah as sy
-                t0, syc = time.time(), set(sy.codes())
+                t0, syc = time.time(), set(sy.codes(refresh=True))
                 rows = explorer_cicil(df, dates, broker_days, syc)
                 cicil_scan.update(rows=rows, ts=time.time(), asof=dates[-1], ttl=TH.CICIL_SCAN_REFRESH)
                 print(f"[cicil] {sum(r['st'] == 'siap' for r in rows.values())} buy on weakness ({time.time() - t0:.0f} dtk)", flush=True)

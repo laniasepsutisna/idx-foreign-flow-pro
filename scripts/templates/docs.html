@@ -963,6 +963,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Stock Explorer: penanda saham syariah diganti dari titik toska menjadi <b>ikon bulan sabit &amp; bintang</b> (flat icon) agar tidak tertukar dengan titik status Buy on Weakness / Wait &amp; See; legenda di atas tabel ikut berubah.</td></tr>
 <tr><td>2026-10-25</td><td>Stock Explorer: preset baru <b>Syariah Akumulasi + Fundamental Bagus</b> — syariah (ISSI) + vonis akumulasi Why &amp; How (BoW / Wait &amp; See) + Foreign Power HFP/MFP + Net Foreign 20H &gt; 0 + ROE ≥ 10%, DER ≤ 1,1x, EPS terakhir &gt; 0; urut NF 20H. Fundamental kandidat diambil otomatis di latar. Contoh 23-10-2026: MAPA (ROE 21,9%, DER 0,22x) dan INDF (ROE 12,1%, DER 1,02x) lolos syarat fundamental. Lihat <a href="#explorer">Stock Explorer</a>.</td></tr>
 <tr><td>2026-10-25</td><td>Chart: <b>ikon bulan sabit &amp; bintang</b> toska di sebelah ticker untuk saham syariah (DES OJK / DSN-MUI = konstituen ISSI), sama dengan Stock Explorer — daftar dari <code>data/syariah.json</code> yang sama. Lihat <a href="#chart">Foreign Flow Chart</a>.</td></tr>
+<tr><td>2026-10-25</td><td>Perbaikan preset <b>Syariah Akumulasi + Fundamental Bagus</b> yang kosong (0 saham): daftar syariah kini diambil/di-refresh otomatis oleh scan status cicil di latar (sebelumnya refresh tidak pernah dipanggil, sehingga scan pertama setelah deploy berjalan tanpa daftar syariah dan kandidat tidak diberi status fundamental). Lihat <a href="#explorer">Stock Explorer</a>.</td></tr>
 </table>
 </section>
 
@@ -974,7 +975,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-25.30';
+const DOC_VERSION = '2026-10-25.31';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
