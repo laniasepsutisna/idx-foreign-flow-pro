@@ -56,6 +56,13 @@ aside>h3,aside>.sub,aside>.cmd{display:none}#basic h3{margin:6px 0 5px;font-size
 #presets,#reports{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #presets .p,#reports .p{flex:none;margin:0;padding:6px 11px;border-radius:16px;white-space:nowrap;font-size:12px}.p small{display:none}
 main{overflow-x:auto;padding:0 12px 12px}th{top:0}
+.bar{flex-wrap:wrap;gap:6px 8px;padding:10px 0 8px}
+.bar #q{flex:1;min-width:0;width:auto!important}
+.bar #desc{order:3;flex:1 1 calc(100% - 140px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;cursor:pointer}
+.bar #desc.open{white-space:normal}
+.bar #count{order:4;white-space:nowrap;font-size:11px}
+.bar #lg{display:none}
+td.tk{white-space:nowrap}
 }
 </style>
 </head>
@@ -98,7 +105,7 @@ main{overflow-x:auto;padding:0 12px 12px}th{top:0}
   <div class="bar"><input id="q" placeholder="Cari ticker…" style="width:160px">
     <select id="syf" title="Filter saham syariah (Daftar Efek Syariah OJK / DSN-MUI = konstituen ISSI)"><option value="">Semua saham</option><option value="1">Syariah saja</option><option value="0">Non-syariah</option></select>
     <span class="sub" id="desc"></span>
-    <span style="margin-left:auto" class="sub" title="Di sebelah ticker: titik hijau/kuning berkedip = status AKSI Why &amp; How; ikon bulan sabit = saham syariah (ISSI)"><span class="bow siap"></span> Buy on Weakness <span class="bow pantau"></span> Wait &amp; See <span id="syLg"></span> Syariah</span>
+    <span id="lg" style="margin-left:auto" class="sub" title="Di sebelah ticker: titik hijau/kuning berkedip = status AKSI Why &amp; How; ikon bulan sabit = saham syariah (ISSI)"><span class="bow siap"></span> Buy on Weakness <span class="bow pantau"></span> Wait &amp; See <span id="syLg"></span> Syariah</span>
     <span class="sub" id="count"></span></div>
   <table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
 </main>
@@ -158,7 +165,7 @@ function rows(){
   return r;
 }
 function draw(){
-  $('desc').textContent = cur.d + ` · periode ${cur.k}H`;
+  $('desc').textContent = $('desc').title = cur.d + ` · periode ${cur.k}H`;
   $('head').innerHTML = COLS.map(([k,l])=>`<th data-k="${k}">${l}${(sortKey===k)?(asc?' ▲':' ▼'):''}</th>`).join('');
   const r = rows();
   const pend = cur.id==='syq'?D.rows.filter(x=>x.sy&&x.cicil&&HM(x)&&x.nf20>0&&x.fq&&x.fq.ok==null).length:0;
@@ -176,6 +183,7 @@ document.querySelector('aside').addEventListener('click',e=>{
 $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k||k==='spark')return;
   asc = sortKey===k?!asc:false; sortKey=k; draw()});
 $('q').addEventListener('input',draw);
+$('desc').onclick=()=>$('desc').classList.toggle('open');
 $('syf').value=localStorage.explorerSy||''; $('syf').onchange=()=>{localStorage.explorerSy=$('syf').value;draw()};
 const served = location.protocol.startsWith('http');
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
