@@ -311,5 +311,26 @@ $('theme').onclick=()=>{applyTheme(document.body.classList.contains('light'));ro
 $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
 if(localStorage.ffDark==='0')applyTheme(false);
 </script>
+<style>.acdd{position:fixed;z-index:9999;display:none;text-align:left;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.acdd div{padding:7px 12px;cursor:pointer;font-weight:600}.acdd div:hover,.acdd div.sel{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 12%)}</style>
+<script>
+(()=>{const dd=document.createElement('div');dd.className='acdd';document.body.appendChild(dd);let cur=null,sel=-1;
+const opts=i=>{const l=document.getElementById(i.dataset.list);return l?[...l.options].map(o=>o.value||o.textContent):[]};
+const hide=()=>{dd.style.display='none';sel=-1};
+const mark=()=>[...dd.children].forEach((c,k)=>{c.classList.toggle('sel',k===sel);if(k===sel)c.scrollIntoView({block:'nearest'})});
+const show=i=>{cur=i;sel=-1;const q=i.value.trim().toUpperCase(),a=opts(i),U=v=>v.toUpperCase();
+  const m=(q?a.filter(v=>U(v).startsWith(q)).concat(a.filter(v=>!U(v).startsWith(q)&&U(v).includes(q))):a).slice(0,200);
+  if(!m.length||(m.length===1&&U(m[0])===q))return hide();dd.replaceChildren(...m.map(v=>{const d=document.createElement('div');d.textContent=v;return d}));
+  const r=i.getBoundingClientRect();Object.assign(dd.style,{left:r.left+'px',top:r.bottom+4+'px',width:Math.max(r.width,140)+'px',display:'block'})};
+const pick=v=>{cur.value=v;hide();cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}))};
+const up=i=>{i.dataset.list=i.getAttribute('list');i.removeAttribute('list');i.autocomplete='off';
+  i.addEventListener('input',e=>{if(e.isTrusted)show(i)});i.addEventListener('click',()=>show(i));i.addEventListener('blur',()=>setTimeout(hide,150))};
+dd.addEventListener('mousedown',e=>{e.preventDefault();if(e.target.parentNode===dd)pick(e.target.textContent)});
+document.addEventListener('keydown',e=>{if(e.target!==cur||dd.style.display!=='block')return;const n=dd.children.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+n)%n;mark()}
+  else if(e.key==='Enter'){if(sel>=0){e.preventDefault();pick(dd.children[sel].textContent)}else hide()}else if(e.key==='Escape')hide()},true);
+addEventListener('scroll',e=>{if(e.target!==dd)hide()},true);addEventListener('resize',hide);
+const scan=()=>document.querySelectorAll('input[list]').forEach(up);scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true})})();
+</script>
 </body>
 </html>
