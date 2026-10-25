@@ -47,7 +47,8 @@ def jkse(last: str) -> dict[str, dict]:
             rows = json.loads(JKSE.read_text())
         except ValueError:
             rows = {}
-    if (not rows or max(rows) < last) and time.time() - _jk["try"] > 900:
+    stale = not rows or max(rows) < last or jkse_period(rows) != TH.JKSE_PERIOD_TOP
+    if stale and time.time() - _jk["try"] > 900:
         _jk["try"] = time.time()
         try:
             import yfinance as yf
