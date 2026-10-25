@@ -177,9 +177,15 @@ const FOOT={pl:'Rencana dari data EOD IDX (±17:00 WIB) — susun malam hari, va
   lv:'Harga dari Yahoo Finance (bar 5 menit, tertunda ±10–15 menit). Flow broker dari Stockbit hari berjalan (belum final sampai 16:15). Watchlist live = pin Anda + Rencana grade A/B, maks 12 saham. Bukan rekomendasi beli/jual.'};
 const tk=c=>`<a class="tk" href="/chart/${c}" target="_blank" title="Foreign Flow Chart ${c}">${c}</a>`;
 if(location.hash==='#pulse')location.replace('/');
+const PH_TAB={pre:'wl',pagi:'pagi',live:'mon',post:'wl'};
+function phase(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const m=+p.hour*60+ +p.minute,ph=['Sat','Sun'].includes(p.weekday)?'post':m<525?'pre':m<540?'pagi':m<975?'live':'post';
+  return {ph,key:`${p.year}-${p.month}-${p.day}:${ph}`}}
+const savedTab=()=>{try{const s=JSON.parse(localStorage.wlTab||'null');return s&&s.k===phase().key?s.t:null}catch(e){return null}};
 const from=new URLSearchParams(location.search).get('from');
-let tab=location.hash.slice(1)||(from==='live'?'mon':from==='pm'?'wl':localStorage.wlTab)||'wl';
+let tab=location.hash.slice(1)||(from==='live'?'mon':from==='pm'?'wl':savedTab())||PH_TAB[phase().ph];
 if(from)history.replaceState(null,'','/watchlist'+location.hash);
+let curPh=phase().ph;
 let R=null,P=null,M=null,F=null,ver=localStorage.pmVer||'all',open=new Set(),wPm='',wLv='';
 const S={minv:+(localStorage.pmMinv||20),minf:+(localStorage.pmMinf||20),modal:+(localStorage.pmModal||100000000),risk:+(localStorage.pmRisk||1)};
 const AO=Object.assign({zone:1,stop:1,tgt:1,spike:1,flip:1,sound:1},JSON.parse(localStorage.liveAlert||'{}'));
@@ -205,11 +211,11 @@ const tags=r=>(r.hot.length?`<span class="badge sm bF" title="Grup panas: ${esc(
 
 function vWl(){if(!R)return'';const rs=rows();
   if(!rs.length)return `<div class="card empty">Tidak ada kandidat${ver==='ok'?' dengan broker terverifikasi':''} — longgarkan filter Value/FP atau pilih tanggal lain.</div>`;
-  return `<div class="card"><h3>Rencana — ${rs.length} kandidat <small>(urut skor · klik baris = alasan &amp; rencana · lot = risiko ${nf(S.risk,1)}% × modal × ${R.market.size}% mode pasar, maks 25% modal per saham)</small></h3>
+  return `<div class="card"><h3>Rencana — ${rs.length} kandidat <small>(urut skor · klik baris = alasan &amp; rencana · ikon pin = masukkan ke Monitor live, badge <b>live</b> = sedang dipantau · lot = risiko ${nf(S.risk,1)}% × modal × ${R.market.size}% mode pasar, maks 25% modal per saham)</small></h3>
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">#</th><th class="l">Kode</th><th class="c">Grade</th><th>Skor</th><th class="l">Komposisi</th><th class="l">Fase</th>
   <th>NF 5H</th><th>NF 5H %</th><th class="l">Broker 10H</th><th class="l">Valuasi 5Y</th><th>Δ5H</th><th>Close</th><th>Zona Entry</th><th>Stop</th><th>Target</th><th>R/R</th><th>Lot</th></tr></thead><tbody>
-  ${rs.map((r,i)=>{const p=r.plan,o=open.has(r.code),L=lots(p,R.market.size);
-    let h=`<tr class="gh${o?' open':''}" data-row="${r.code}"><td class="l mut">${i+1}</td><td class="l">${tk(r.code)}${tags(r)}</td>
+  ${rs.map((r,i)=>{const p=r.plan,o=open.has(r.code),L=lots(p,R.market.size),lr=M&&M.rows.find(x=>x.code===r.code);
+    let h=`<tr class="gh${o?' open':''}" data-row="${r.code}"><td class="l mut">${i+1}</td><td class="l">${pinBtn(r.code,lr&&lr.pin)}${tk(r.code)}${lr?'<span class="badge sm bB" title="Dipantau di tab Monitor (harga berjalan, flow hari ini, alert)">live</span>':''}${tags(r)}</td>
     <td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td class="b">${nf(r.score,1)}</td><td class="l">${scoreBar(r)}</td>
     <td class="l ${r.phase==='AKUMULASI'||r.phase==='DIVERGENSI+'?'up':''}">${r.phase}</td>
     <td class="${cl(r.nf5)}">${sg(r.nf5,1)}</td><td class="${cl(r.nf5p)}">${sg(r.nf5p,1,'%')}</td><td class="l">${brk(r.broker)}</td><td class="l">${band(r)}</td>
@@ -335,8 +341,10 @@ let busy=false;
 async function loadLive(){if(busy||document.hidden)return;busy=true;
   try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw new Error('server sedang memuat/sibuk (HTTP '+r.status+')');return r.json()});[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
     const m=P||M;wLv=m&&!m.live?`<div class="warn">Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.</div>`:'';
-    checkAlerts();render()}catch(e){wLv='<div class="warn">Gagal memuat data live: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>';if(LT.includes(tab))render()}finally{busy=false}}
-const pollLive=()=>{if(LT.includes(tab)||(M&&M.active))loadLive()};
+    checkAlerts();tab==='pagi'?$('meta').innerHTML=meta():render()}catch(e){wLv='<div class="warn">Gagal memuat data live: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>';if(LT.includes(tab))render()}finally{busy=false}}
+function autoTab(){const ph=phase().ph;if(ph===curPh)return;curPh=ph;
+  if(!savedTab()&&PH_TAB[ph]!==tab){tab=PH_TAB[ph];history.replaceState(null,'','#'+tab);render()}}
+const pollLive=()=>{autoTab();if(LT.includes(tab)||(M&&M.active))loadLive()};
 
 async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;
   const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){wLv=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;render();return}
@@ -351,7 +359,7 @@ for(const [id,k,reload] of [['minv','minv',1],['minf','minf',1],['modal','modal'
 $('ftog').onclick=()=>$('srch').classList.toggle('open');
 $('ver').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){ver=localStorage.pmVer=v;render()}};
 $('pinBtn').onclick=()=>pin($('pinIn').value);$('pinIn').onkeydown=e=>{if(e.key==='Enter')pin(e.target.value)};
-$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=localStorage.wlTab=t;history.replaceState(null,'','#'+t);render();if(LT.includes(t)&&!M)loadLive()}};
+$('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=t;localStorage.wlTab=JSON.stringify({t,k:phase().key});history.replaceState(null,'','#'+t);render();if(LT.includes(t)&&!M)loadLive()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b){pin(b.dataset.pin);return}
   if(e.target.closest('#perm')){Notification.requestPermission().then(render);return}
   const tr=e.target.closest('tr[data-row]');if(tr&&!e.target.closest('a,button')){const k=tr.dataset.row;open.has(k)?open.delete(k):open.add(k);render()}});
