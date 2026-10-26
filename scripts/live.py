@@ -74,7 +74,7 @@ def sb_today(token: str, sym: str, d: str) -> dict[str, float] | None:
     return net or None
 
 
-def action(plan: dict, last: float | None) -> str:
+def action(plan: dict, last: float | None, eod_mode: str | None = None) -> str:
     if not plan or not last:
         return "NA"
     if last < plan["stop"]:
@@ -83,6 +83,8 @@ def action(plan: dict, last: float | None) -> str:
         return "TARGET"
     if last > plan["gap"]:
         return "KEJAR"
+    if eod_mode == "KOREKSI":
+        return "WAIT"
     if plan["e_lo"] <= last <= plan["e_hi"]:
         return "ENTRY"
     return "ENTRY_B" if last < plan["e_lo"] else "ANTRE"
@@ -112,6 +114,7 @@ class Live:
         self.single: dict[str, tuple[float, dict | None]] = {}
         self._wl: tuple[float, list] = (0.0, [])
         self._wl_lock = threading.Lock()
+        self.eod_market: dict = {}
         self._tok: tuple[float, str | None] = (0.0, None)
         self.empty = 0
         self.poll_ok: float | None = None
@@ -167,8 +170,10 @@ class Live:
         try:
             ts, rows = self._wl
             if time.time() - ts > 300 or not rows:
-                rows = [r for r in self.wl_rows() if r["grade"] in ("A", "B")]
+                pm = self.wl_rows()
+                rows = [r for r in pm["rows"] if r["grade"] in ("A", "B")]
                 self._wl = (time.time(), rows)
+                self.eod_market = pm["market"]
         except Exception as e:  # noqa: BLE001
             print(f"[live] watchlist gagal: {e}", flush=True)
         finally:
@@ -432,7 +437,9 @@ class Live:
 
     def monitor(self) -> dict:
         rows = []
-        for r in self.watch():
+        wl = self.watch()
+        em = self.eod_market
+        for r in wl:
             c = r["code"]
             q = self.quote(c) if r.get("pin") else self.quotes.get(c)
             last = q["last"] if q else None
@@ -441,9 +448,10 @@ class Live:
                          "plan": r.get("plan"), "close": r.get("close") or (q or {}).get("prev"),
                          "last": last, "chg": (q or {}).get("chg"), "high": (q or {}).get("high"), "low": (q or {}).get("low"),
                          "vol_x": (q or {}).get("vol_x"), "pace": (q or {}).get("pace"),
-                         "act": action(r.get("plan"), last),
+                         "act": action(r.get("plan"), last, em.get("mode")),
                          "flow": {k: f[k] for k in ("fco", "ret", "v", "t", "flip", "src")} if f else None})
-        return {**self.meta(), "pins": self.pins, "max": MAX_WL, "rows": rows}
+        return {**self.meta(), "pins": self.pins, "max": MAX_WL, "rows": rows,
+                "eod_market": {k: em.get(k) for k in ("mode", "mkt20", "corr")}}
 
     def flows(self) -> dict:
         out = []

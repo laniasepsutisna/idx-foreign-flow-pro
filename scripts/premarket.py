@@ -8,6 +8,7 @@ import pandas as pd
 
 import ff_charts as fc
 import konglo as kg
+import thresholds as TH
 
 PHASE_PTS = {"AKUMULASI": 16, "DIVERGENSI+": 14, "EXHAUSTION?": 8}
 BAND_PTS = {"Deep Value": 15, "Murah": 10, "Wajar": 5, "Premium": 0}
@@ -30,15 +31,17 @@ def market(dfx: pd.DataFrame, mkt: dict) -> dict:
     last = dfx[dfx.Date == dfx.Date.max()]
     nf_d = dfx.groupby("Date").nf.sum()
     nf1, nf5 = float(nf_d.iloc[-1]), float(nf_d.tail(5).sum())
-    m5 = mkt.get(5)
-    if nf5 < 0 and m5 is not None and m5 <= -2:
+    m5, m20 = mkt.get(5), mkt.get(20)
+    if m20 is not None and m20 <= TH.MKT_CORRECTION_PCT:
+        mode, size = "KOREKSI", 0
+    elif nf5 < 0 and m5 is not None and m5 <= -2:
         mode, size = "RISK-OFF", 50
     elif nf5 < 0 or (m5 is not None and m5 < 0):
         mode, size = "HATI-HATI", 75
     else:
         mode, size = "RISK-ON", 100
     return {"mode": mode, "size": size, "nf1": _f(nf1, 1), "nf5": _f(nf5, 1), "mkt1": mkt.get(1), "mkt5": m5,
-            "mkt20": mkt.get(20), "up": int((last.Close > last.Previous).sum()),
+            "mkt20": m20, "corr": TH.MKT_CORRECTION_PCT, "up": int((last.Close > last.Previous).sum()),
             "dn": int((last.Close < last.Previous).sum()), "n": int(len(last))}
 
 

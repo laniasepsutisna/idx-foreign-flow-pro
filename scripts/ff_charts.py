@@ -1419,7 +1419,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             nh_cache[key] = (time.time(), r)
         return r
 
-    lv = live_mod.Live(df, lambda: premarket_api({})["rows"])
+    lv = live_mod.Live(df, lambda: premarket_api({}))
     lv.run()
 
     def queue_status():

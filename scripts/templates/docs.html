@@ -635,7 +635,7 @@ Foreign Flow selalu lengkap (data IDX semua saham). Broker Stockbit sering terti
 Halaman ini menyaring ratusan saham menjadi beberapa kandidat di mana <b>asing sedang mengumpulkan barang</b>, <b>bandar tidak membuang ke ritel</b>, <b>harganya masih wajar/murah</b>, dan <b>belum lari jauh</b>. Tiap kandidat langsung diberi rencana: zona beli, batas rugi (stop), target, dan jumlah lot.</div>
 <h3 id="pm-alur">Alur keputusan (corong)</h3>
 <ol class="steps">
-  <li><b>Kondisi pasar</b> — net foreign seluruh pasar 5H dan IHSG proxy 5H menentukan mode: <b class="dn">RISK-OFF</b> bila NF 5H &lt; 0 <i>dan</i> IHSG proxy 5H ≤ −2% (lot ×50%); <b style="color:var(--acc)">HATI-HATI</b> bila salah satu negatif (lot ×75%); selain itu <b class="up">RISK-ON</b> (lot ×100%).</li>
+  <li><b>Kondisi pasar</b> — lebih dulu dicek tren 20H: bila IHSG proxy 20H ≤ −10% (<code>MKT_CORRECTION_PCT</code>, definisi <i>market correction</i>) mode = <b class="dn">KOREKSI</b> — lot 0%, <b>tidak ada entry baru</b> (<i>capital preservation</i>); Checklist Pagi dan Monitor menampilkan WAIT &amp; SEE. Backtest: di kondisi ini 80% trade kena stop (win 12,7%, rata-rata −1,02R). Bila tidak, net foreign seluruh pasar 5H dan IHSG proxy 5H menentukan mode: <b class="dn">RISK-OFF</b> bila NF 5H &lt; 0 <i>dan</i> IHSG proxy 5H ≤ −2% (lot ×50%); <b style="color:var(--acc)">HATI-HATI</b> bila salah satu negatif (lot ×75%); selain itu <b class="up">RISK-ON</b> (lot ×100%).</li>
   <li><b>Universe</b> — saham dengan rata-rata value 20H ≥ Rp20 M dan FP 20H ≥ 20% (bisa diubah di header). Data 60 hari terakhir per saham, minimal 20 hari.</li>
   <li><b>Gerbang gugur</b> (urut): fase DISTRIBUSI asing → NF 5H ≤ 0 (kecuali DIVERGENSI+) → ARA kemarin (kenaikan ≥ batas ARA −1,5 poin dan close = high) → broker distribusi (Foreign&amp;Co jual, Korban+XL beli).</li>
   <li><b>Skor 0–100</b> dari 4 komponen (tabel di bawah), lalu <b>grade</b>.</li>
@@ -674,7 +674,7 @@ Harga dibulatkan ke fraksi IDX: &lt;200 → 1 · &lt;500 → 2 · &lt;2.000 → 
 </table>
 <div class="warn"><b class="t"><i class="ic" data-i="alert"></i>Catatan</b>
 Broker hanya dari <b>cache</b> (tidak memanggil Stockbit massal); buka chart saham untuk mengisi cache lalu muat ulang. Grade A tanpa broker terverifikasi tidak mungkin. Valuasi yang belum ada diambil di background. Hasil di-cache 5 menit di server.</div>
-<p><b>Cara memakai untuk keputusan:</b> fokus ke grade A (maks 3–5 saham), cek ulang di Chart/MM Detector, catat zona &amp; stop. Pagi hari jangan menambah saham di luar daftar; bila mode RISK-OFF, cukup grade A dengan lot yang sudah dikecilkan.</p>
+<p><b>Cara memakai untuk keputusan:</b> fokus ke grade A (maks 3–5 saham), cek ulang di Chart/MM Detector, catat zona &amp; stop. Pagi hari jangan menambah saham di luar daftar; bila mode RISK-OFF, cukup grade A dengan lot yang sudah dikecilkan; bila mode KOREKSI, jangan membuka posisi baru — daftar tetap ditampilkan sebagai pantauan sampai tren IHSG 20H pulih.</p>
 <h3 id="wl-bt">Backtest Watchlist (validasi)</h3>
 <p><b>Arti sederhana:</b> menguji ulang "kalau dulu tiap hari saya ikuti Watchlist persis, hasilnya bagaimana?" — memakai rencana yang dihitung <code>premarket_data</code> apa adanya (grade A/B, maks 12 saham per tanggal) dan harga hari-hari sesudahnya.</p>
 <pre>python scripts/wl_backtest.py [--days 140] [--hold 10] [--json hasil.json]
@@ -682,10 +682,11 @@ Broker hanya dari <b>cache</b> (tidak memanggil Stockbit massal); buka chart sah
 Tanggal sinyal = semua hari bursa setelah 40 hari pertama (BT_WARMUP_DAYS)
 Hari 1 (D+1)   : open &lt; stop → BATAL · low &gt; batas atas zona → tidak terisi
                  selain itu fill di min(open, batas atas zona)   (= ENTRY / ENTRY bertahap di Monitor)
+                 mode EOD KOREKSI → WAIT (tidak entry, tidak dihitung sebagai trade)
 Hari 1..hold   : low ≤ stop → STOP (open ≤ stop → keluar di open) · high ≥ target → TARGET
                  (stop dicek lebih dulu; hari fill hanya cek stop) · hold = 10 hari (BT_HOLD_DAYS) → keluar di close
 Ret % = exit ÷ entry − 1      R = (exit − entry) ÷ (entry − stop)</pre>
-<p>Hasil dipecah per ember: grade, mode pasar EOD, IHSG proxy 20H ≤ −10% (<code>BT_MKT20_STORM</code>), broker 10H, fase, harga 5H &gt; +10% (<code>BT_CHG5_RUN</code>), valuasi 5Y. Ember dengan &lt; 20 trade terisi (<code>BT_MIN_N</code>) diberi tanda * (belum bermakna). Posisi yang belum selesai (data &lt; hold) tidak dihitung.</p>
+<p>Hasil dipecah per ember: grade, mode pasar EOD, IHSG proxy 20H ≤ −10% (<code>MKT_CORRECTION_PCT</code>), broker 10H, fase, harga 5H &gt; +10% (<code>BT_CHG5_RUN</code>), valuasi 5Y. Ember dengan &lt; 20 trade terisi (<code>BT_MIN_N</code>) diberi tanda * (belum bermakna). Posisi yang belum selesai (data &lt; hold) tidak dihitung.</p>
 <div class="warn"><b class="t"><i class="ic" data-i="alert"></i>Batasan</b>
 Valuasi 5Y memakai fundamental terkini (sedikit look-ahead). Trade di tanggal berdekatan saling tumpang tindih, sehingga satu episode pasar bisa mendominasi satu ember. Data harian tidak tahu urutan intraday, jadi bila stop dan target tersentuh di hari yang sama dihitung STOP.</div>
 <p><b>Cara memakai untuk keputusan:</b> sebelum mengubah ambang atau aturan Watchlist, jalankan backtest dan bandingkan ember terkait. Aturan baru hanya dipakai bila memperbaiki rata-rata R di ember yang cukup besar.</p>
@@ -723,6 +724,7 @@ Sesi        = menit perdagangan reguler yang sudah lewat ÷ total (Sen–Kam 09:
 Pace        = value hari ini ÷ (rata-rata value 20H × porsi sesi)       (≥ 1,5× = ramai tak biasa; 30 menit pertama bias tinggi karena value pre-opening)
 Vol×        = volume bar 5m terakhir ÷ rata-rata bar 5m sebelumnya hari ini (jam 09:00–15:50, min. 6 bar)
 Aksi        = last &lt; stop → BATAL · last ≥ target → TARGET KENA · last &gt; gap maks (close +3%) → JANGAN KEJAR
+              mode EOD KOREKSI → WAIT &amp; SEE (menggantikan ENTRY / ENTRY bertahap / ANTRE)
               zona entry → ENTRY · di bawah zona (di atas stop) → ENTRY bertahap · selain itu → ANTRE
 Vonis flow  = Foreign&amp;Co &gt; 0 &gt; Korban+XL → AKUMULASI · F&amp;Co &lt; 0 &lt; Korban+XL → DISTRIBUSI · keduanya beli → RAMAI · keduanya jual → PANIK
 Asing balik = tanda net F&amp;Co berubah dibanding update sebelumnya DAN |selisih| ≥ Rp1 M
@@ -884,11 +886,11 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>Foreign Hidden</td><td>Asing total − asing ≥1%</td><td>KSEI</td></tr>
 <tr><td>Free Float (KSEI)</td><td>100 − Σ pemegang ≥5%</td><td>KSEI</td></tr>
 <tr><td>Skor Pre-Market</td><td>Flow (maks 40) + Broker (25) + Valuasi (15) + Timing (20); A ≥ 65 (broker AKUMULASI, Δ5H ≤ 6%), B ≥ 50, C ≥ 35 — lihat <a href="#pm-skor">rincian</a></td><td>IDX + Stockbit + Yahoo</td></tr>
-<tr><td>Mode pasar</td><td>RISK-OFF: NF pasar 5H &lt; 0 dan IHSG proxy 5H ≤ −2% (lot ×50%) · HATI-HATI: salah satu negatif (×75%) · RISK-ON (×100%)</td><td>IDX</td></tr>
+<tr><td>Mode pasar</td><td>KOREKSI: IHSG proxy 20H ≤ −10% (lot 0%, tanpa entry baru; dicek paling awal) · RISK-OFF: NF pasar 5H &lt; 0 dan IHSG proxy 5H ≤ −2% (lot ×50%) · HATI-HATI: salah satu negatif (×75%) · RISK-ON (×100%)</td><td>IDX</td></tr>
 <tr><td>Zona entry / Stop / Target</td><td><code>maks(low10, close×0,97)…close</code> / <code>low10×0,97</code> (atau zona bawah ×0,97 bila low10 &gt; 8% di bawah) / <code>maks(high20, close×1,05)</code></td><td>IDX</td></tr>
 <tr><td>Mode intraday (Live)</td><td>RISK-OFF: IHSG Δ ≤ −1% dan turun ≥ 1,5× naik (lot ×50%) · HATI-HATI: salah satu (×75%) · RISK-ON (×100%) — lihat <a href="#live-rumus">rincian</a></td><td>Yahoo</td></tr>
 <tr><td>Pace / Vol× (Live)</td><td><code>value hari ini ÷ (avg value 20H × porsi sesi)</code> / <code>volume bar 5m terakhir ÷ rata-rata bar 5m sebelumnya hari ini</code></td><td>Yahoo + IDX</td></tr>
-<tr><td>Aksi Monitor (Live)</td><td>last &lt; stop BATAL · ≥ target TARGET KENA · &gt; close×1,03 JANGAN KEJAR · zona ENTRY · di bawah zona ENTRY bertahap · lainnya ANTRE</td><td>Yahoo + Pre-Market</td></tr>
+<tr><td>Aksi Monitor (Live)</td><td>last &lt; stop BATAL · ≥ target TARGET KENA · &gt; close×1,03 JANGAN KEJAR · zona ENTRY · di bawah zona ENTRY bertahap · lainnya ANTRE · mode EOD KOREKSI: ENTRY/ENTRY bertahap/ANTRE → WAIT &amp; SEE</td><td>Yahoo + Pre-Market</td></tr>
 <tr><td>Asing balik arah (Live)</td><td>tanda net Foreign&amp;Co hari ini berubah vs update sebelumnya dan |Δ| ≥ Rp1 M</td><td>Stockbit</td></tr>
 <tr><td>Foreign Flow pasar (IHSG Flow)</td><td><code>Σ NF semua saham universe</code>; z = <code>(FF hari ini − mean 60H) ÷ std 60H</code></td><td>IDX</td></tr>
 <tr><td>Kelompok broker pasar &amp; cakupan</td><td><code>Σ net kelompok saham ber-cache</code>; cakupan = <code>Σ value ber-cache ÷ Σ value universe × 100</code> (&lt; 40% tidak dihitung)</td><td>Stockbit + IDX</td></tr>
@@ -1086,6 +1088,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-26</td><td>PWA desktop (mode <code>standalone</code>): perbaikan layout <b>Stock Explorer</b> — rail tidak lagi menutupi preset/konten (layout flex seperti halaman lain; jarak aman PWA hanya menambah padding atas/kanan tanpa menimpa offset rail).</td></tr>
 <tr><td>2026-10-26</td><td>Portofolio · Riwayat Transaksi: urutan baris mengikuti <b>Watchlist live</b> (pin + Rencana A/B urut skor), lalu transaksi terbaru per saham — bukan urutan status/waktu global seperti layar Order List broker. Ambang <code>PF_TX_WL_SORT</code>. Lihat <a href="#portfolio">Portofolio</a>.</td></tr>
 <tr><td>2026-10-26</td><td>Backtest walk-forward Watchlist (CLI <code>scripts/wl_backtest.py</code>): rencana grade A/B tiap tanggal disimulasikan dengan aturan Monitor, dipecah per grade, mode pasar, IHSG 20H, broker, fase, valuasi. Ambang <code>BT_*</code>. Lihat <a href="#wl-bt">Backtest Watchlist</a>.</td></tr>
+<tr><td>2026-10-26</td><td>Mode pasar baru <b>KOREKSI</b> (IHSG proxy 20H ≤ −10%, <code>MKT_CORRECTION_PCT</code>): lot 0%, Checklist Pagi &amp; Monitor menampilkan <b>WAIT &amp; SEE</b> menggantikan ENTRY/ENTRY bertahap/ANTRE (BATAL/TARGET/JANGAN KEJAR tetap). Backtest ikut aturan ini. Lihat <a href="#watchlist">Watchlist — Rencana</a>.</td></tr>
 </table>
 </section>
 
@@ -1097,7 +1100,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-26.3';
+const DOC_VERSION = '2026-10-26.4';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

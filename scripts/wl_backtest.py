@@ -1,5 +1,6 @@
 """Backtest walk-forward Watchlist: rencana premarket_data tanggal D (grade A/B, maks MAX_WL) disimulasikan ke
-hari bursa D+1.. dengan aturan Monitor (live.action). Hanya membaca data EOD + cache broker; tidak mengubah rencana.
+hari bursa D+1.. dengan aturan Monitor (live.action; mode KOREKSI → WAIT, tanpa entry). Hanya membaca data EOD +
+cache broker; tidak mengubah rencana.
 
 Pemakaian: python scripts/wl_backtest.py [--days 140] [--hold 10] [--json out.json]
 Catatan: valuasi 5Y memakai data fundamental terkini (sedikit look-ahead pada poin Valuasi).
@@ -70,7 +71,7 @@ def stats(trades: list[dict]) -> dict:
 BUCKETS = {
     "Grade": lambda t: t["grade"],
     "Mode pasar (EOD)": lambda t: t["mode"],
-    f"IHSG 20H ≤ {TH.BT_MKT20_STORM:g}%": lambda t: "ya" if (t["mkt20"] or 0) <= TH.BT_MKT20_STORM else "tidak",
+    f"IHSG 20H ≤ {TH.MKT_CORRECTION_PCT:g}%": lambda t: "ya" if (t["mkt20"] or 0) <= TH.MKT_CORRECTION_PCT else "tidak",
     "Broker 10H": lambda t: t["broker"] or "belum",
     "Fase": lambda t: t["phase"],
     f"Harga 5H > +{TH.BT_CHG5_RUN:g}%": lambda t: "ya" if (t["chg5"] or 0) > TH.BT_CHG5_RUN else "tidak",
@@ -111,7 +112,7 @@ def run(df: pd.DataFrame, hold: int = TH.BT_HOLD_DAYS, fund=None, max_wl: int = 
             trades.append({"date": d, "code": c, "grade": x["grade"], "score": x["score"], "phase": x["phase"],
                            "broker": (x["broker"] or {}).get("v"), "chg5": x["chg5"], "band": x["band"],
                            "groups": x["groups"], "mode": m["mode"], "mkt5": m["mkt5"], "mkt20": m["mkt20"],
-                           **simulate(x["plan"], bars, hold)})
+                           **({"res": "WAIT"} if m["mode"] == "KOREKSI" else simulate(x["plan"], bars, hold))})
     return trades
 
 

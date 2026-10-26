@@ -170,12 +170,13 @@ const IC={ok:`${SV} style="color:var(--up)"><path d="M20 6 9 17l-5-5"/></svg>`,n
   idx:`${SV}><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg>`,fire:`${SV}><path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 4-5 7a7 7 0 0 0 7 7z"/></svg>`,
   pin:`${SV}><path d="M12 17v5"/><path d="M9 10.8V6h6v4.8l2 3.2H7z"/><path d="M8 3h8"/></svg>`,
   bell:`${SV}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`};
-const GB={A:'bB',B:'bL',C:''},MB={'RISK-ON':'bB','HATI-HATI':'bF','RISK-OFF':'bS'},BV={AKUMULASI:'bB',RAMAI:'bF',PANIK:'bS',DISTRIBUSI:'bS'};
+const GB={A:'bB',B:'bL',C:''},MB={'RISK-ON':'bB','HATI-HATI':'bF','RISK-OFF':'bS','KOREKSI':'bS'},BV={AKUMULASI:'bB',RAMAI:'bF',PANIK:'bS',DISTRIBUSI:'bS'};
 const BD={'Deep Value':'bB','Murah':'bL','Premium':'bS'};
 const PC={flow:'#3b82f6',broker:'#22c55e',val:'#8b5cf6',timing:'#f97316'},PM={flow:40,broker:25,val:15,timing:20};
 const LV=['Undetected','Small','Normal','Big','Massive'];
 const ACT={BATAL:['dn','BATAL — tembus stop'],TARGET:['up','TARGET KENA — amankan profit'],KEJAR:['','JANGAN KEJAR — tunggu pullback'],
-  ENTRY:['up','ENTRY — di zona'],ENTRY_B:['up','ENTRY bertahap — di bawah zona'],ANTRE:['','ANTRE di zona'],NA:['mut','tanpa rencana']};
+  ENTRY:['up','ENTRY — di zona'],ENTRY_B:['up','ENTRY bertahap — di bawah zona'],ANTRE:['','ANTRE di zona'],WAIT:['','WAIT & SEE — IHSG koreksi, tanpa entry baru'],NA:['mut','tanpa rencana']};
+const korMsg=m=>`IHSG terkoreksi <b>${sg(m.mkt20,1,'%')}</b> dalam 20 hari (≤ ${sg(m.corr,0,'%')}) — mode <b>KOREKSI</b>: tidak ada entry baru, prioritas <i>capital preservation</i>. Tunggu tren IHSG 20H pulih di atas ${sg(m.corr,0,'%')}.`;
 const RULES={zone:'Harga masuk zona entry',stop:'Harga tembus stop',tgt:'Target tercapai',spike:'Lonjakan volume 5m ≥ 3×',flip:'Foreign&Co balik arah'};
 const TABS=['wl','pagi','mon','flow','alert','gate'],LT=['mon','flow','alert'];
 const FOOT={pl:'Rencana dari data EOD IDX (±17:00 WIB) — susun malam hari, validasi pagi 08:45–09:00 dengan IEP (harga pre-opening). Broker dari cache Stockbit 10 hari terakhir (minimal 5 hari). Bukan rekomendasi beli/jual.',
@@ -204,7 +205,7 @@ function lots(p,size,px=p&&p.e_hi){if(!p||size==null)return null;const per=px-p.
 function cards(){const m=R.market;
   $('cards').innerHTML=`<div class="card"><div class="title">Kondisi Pasar<small>data ${R.date} · untuk sesi bursa berikutnya</small></div><div class="uline"></div>
   <div class="kpis">
-    <div class="kpi"><div class="l">${IC.gauge}Mode pasar</div><div class="v"><span class="badge ${MB[m.mode]}" style="font-size:15px">${m.mode}</span></div><div class="s">ukuran posisi <b>${m.size}%</b> dari normal</div></div>
+    <div class="kpi"><div class="l">${IC.gauge}Mode pasar</div><div class="v"><span class="badge ${MB[m.mode]}" style="font-size:15px">${m.mode}</span></div><div class="s">${m.mode==='KOREKSI'?'tanpa entry baru · <i>capital preservation</i>':`ukuran posisi <b>${m.size}%</b> dari normal`}</div></div>
     <div class="kpi"><div class="l">${IC.flow}Net foreign pasar</div><div class="v ${cl(m.nf5)}">${rp(m.nf5,1)}</div><div class="s">5H · hari ini <b class="${cl(m.nf1)}">${rp(m.nf1,1)}</b></div></div>
     <div class="kpi"><div class="l">${IC.idx}IHSG proxy</div><div class="v ${cl(m.mkt5)}">${sg(m.mkt5,2,'%')}</div><div class="s">5H · 1H <b class="${cl(m.mkt1)}">${sg(m.mkt1,2,'%')}</b> · 20H <b class="${cl(m.mkt20)}">${sg(m.mkt20,2,'%')}</b></div></div>
     <div class="kpi"><div class="l">${IC.idx}Breadth hari ini</div><div class="v"><span class="up">${m.up}</span> <span class="mut" style="font-size:16px">/</span> <span class="dn">${m.dn}</span></div><div class="s">naik / turun dari ${m.n} saham</div></div>
@@ -238,6 +239,7 @@ function vWl(){if(!R)return'';const rs=rows();
 function action(r,iep){const p=r.plan;if(!iep)return['<span class="mut">isi IEP</span>',''];
   if(iep<p.stop)return['<span class="act dn">BATAL — di bawah stop</span>','dn'];
   if(iep>p.gap)return['<span class="act" style="color:var(--acc)">JANGAN KEJAR — tunggu pullback ke zona</span>',''];
+  if(R.market.mode==='KOREKSI')return['<span class="act" style="color:var(--acc)">WAIT &amp; SEE — IHSG koreksi, tanpa entry baru</span>',''];
   if(iep<=p.e_hi&&iep>=p.e_lo)return['<span class="act up">ENTRY — antre di '+nf(iep)+'</span>','up'];
   if(iep<p.e_lo)return['<span class="act up">ENTRY bertahap — di bawah zona, stop tetap '+nf(p.stop)+'</span>','up'];
   return['<span class="act">ANTRE di zona '+nf(p.e_lo)+'–'+nf(p.e_hi)+'</span>','']}
@@ -250,7 +252,7 @@ function updIep(r,iep){const a=atIep(r,iep);$('a_'+r.code).innerHTML=action(r,ie
 function vPagi(){if(!R)return'';const rs=rows().filter(r=>r.grade!=='C'),key='pmIEP:'+R.date,iep=JSON.parse(localStorage[key]||'{}');
   if(!rs.length)return '<div class="card empty">Tidak ada kandidat grade A/B.</div>';
   return `<div class="card"><h3>Checklist Pagi — 08:45–09:00 WIB <small>(isi IEP = harga pre-opening dari aplikasi sekuritas; tersimpan di browser per tanggal · setelah 09:00 lanjut ke tab Monitor)</small></h3>
-  ${R.market.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode pasar <b>${R.market.mode}</b> — lot sudah dikecilkan ke ${R.market.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:''}
+  ${R.market.mode==='KOREKSI'?`<div class="warn" style="margin-top:8px">${korMsg(R.market)}</div>`:R.market.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode pasar <b>${R.market.mode}</b> — lot sudah dikecilkan ke ${R.market.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:''}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Skor</th><th>Close</th><th>Zona Entry</th><th title="Close +3%: di atas ini jangan kejar">Gap Maks</th><th>Stop</th><th>Target</th><th class="c">IEP</th><th title="(IEP − Close) / Close">Gap %</th><th title="Sebelum IEP diisi = R/R rencana (dari batas atas zona); sesudahnya = (Target − IEP) / (IEP − Stop)">R/R</th><th title="Sebelum IEP diisi = lot rencana; sesudahnya dihitung ulang dari jarak IEP ke stop">Lot</th><th title="Lot × 100 × harga (IEP, atau batas atas zona bila IEP kosong)">Nilai</th><th class="l">Aksi</th></tr></thead><tbody>
   ${rs.map(r=>{const p=r.plan,v=iep[r.code],[a]=action(r,v),x=atIep(r,v);
     return `<tr><td class="l">${tk(r.code)}${tags(r)}</td><td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td class="b">${nf(r.score,1)}</td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td>
@@ -280,6 +282,7 @@ function vMon(){if(!M)return'';const rs=M.rows;
   if(!rs.length)return '<div class="card empty">Watchlist kosong — Rencana belum punya grade A/B. Pin saham lewat kotak di kanan atas.</div>';
   return `<div class="card"><h3>Monitor — ${rs.length}/${M.max} saham <small>(rencana dari EOD ${esc(M.eod)} · aksi dihitung ulang dari harga last · lot ikut mode intraday ${P?P.mode.size:100}%)</small></h3>
   ${R&&R.date!==M.eod?`<div class="warn" style="margin-top:8px">Tab Rencana sedang menampilkan EOD <b>${esc(R.date)}</b>; Monitor selalu memakai rencana EOD terbaru <b>${esc(M.eod)}</b>.</div>`:''}
+  ${M.eod_market&&M.eod_market.mode==='KOREKSI'?`<div class="warn" style="margin-top:8px">${korMsg(M.eod_market)}</div>`:''}
   ${P&&P.mode.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode intraday <b>${P.mode.mode}</b> — lot dikecilkan ke ${P.mode.size}%. Utamakan grade A; jangan tambah posisi saat IHSG terus melemah.</div>`:''}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Last</th><th>Δ%</th><th class="l">Posisi (stop → target)</th><th>Zona</th><th>Stop</th><th>Target</th><th>Lot</th><th>Vol×</th><th>Pace</th><th class="l">Flow hari ini</th><th class="l">Aksi</th></tr></thead><tbody>
   ${rs.map(r=>{const p=r.plan,[c,t]=ACT[r.act]||ACT.NA;
@@ -287,7 +290,7 @@ function vMon(){if(!M)return'';const rs=M.rows;
     <td>${nf(r.close)}</td><td class="b">${nf(r.last)}</td><td class="${cl(r.chg)}">${sg(r.chg,2,'%')}</td><td class="l">${posBar(r)}</td>
     <td>${p?nf(p.e_lo)+'–'+nf(p.e_hi):'—'}</td><td class="dn">${p?nf(p.stop):'—'}</td><td class="up">${p?nf(p.tgt):'—'}</td><td>${nf(lots(p,P&&P.mode.size))}</td>
     <td class="${r.vol_x>=3?'b':''}">${r.vol_x==null?'—':nf(r.vol_x,1)+'×'}</td><td>${r.pace==null?'—':nf(r.pace,2)+'×'}</td><td class="l">${fbadge(r.flow)}</td><td class="l"><span class="act ${c}">${t}</span></td></tr>`}).join('')}</tbody></table></div>
-  <div class="note">Aksi = aturan Checklist Pagi dengan IEP diganti harga last: &lt; stop → BATAL · ≥ target → TARGET KENA · &gt; gap maks (close +3%) → JANGAN KEJAR · di zona → ENTRY · di bawah zona tapi di atas stop → ENTRY bertahap · selain itu ANTRE. Harga Yahoo tertunda — konfirmasi di aplikasi sekuritas sebelum order.</div></div>`}
+  <div class="note">Aksi = aturan Checklist Pagi dengan IEP diganti harga last: &lt; stop → BATAL · ≥ target → TARGET KENA · &gt; gap maks (close +3%) → JANGAN KEJAR · di zona → ENTRY · di bawah zona tapi di atas stop → ENTRY bertahap · selain itu ANTRE · mode EOD KOREKSI (IHSG 20H ≤ ambang koreksi) → semua ENTRY/ANTRE menjadi WAIT &amp; SEE. Harga Yahoo tertunda — konfirmasi di aplikasi sekuritas sebelum order.</div></div>`}
 
 function spark(h){if(!h||h.length<2)return'<span class="mut">—</span>';const v=h.map(x=>x.fco),mn=Math.min(0,...v),mx=Math.max(0,...v),r=mx-mn||1,W=110,H=26;
   const pts=v.map((y,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(H-(y-mn)/r*H).toFixed(1)}`).join(' '),z=(H-(0-mn)/r*H).toFixed(1);
