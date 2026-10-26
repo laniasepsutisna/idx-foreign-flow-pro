@@ -43,6 +43,13 @@ def test_oversell_rejected_and_same_day_buy_first():
     assert r["rows"][-1]["lots_after"] == 0
 
 
+def test_tx_watchlist_order():
+    txs = [tx(1, "BUY", "2026-08-01", 7000, 1, "INDF"), tx(2, "BUY", "2026-08-03", 675, 5, "MAPA"),
+           tx(3, "BUY", "2026-09-01", 650, 3, "MAPA")]
+    s = pf.summary(txs, MKT.last(["INDF", "MAPA"]), "2026-10-23", wl_order=["MAPA", "INDF"])
+    assert [t["id"] for t in s["tx"]] == [3, 2, 1]
+
+
 def test_summary_uses_last_close_mapa():
     s = pf.summary(MAPA, MKT.last(["MAPA"]), "2026-10-23")
     p = s["positions"][0]

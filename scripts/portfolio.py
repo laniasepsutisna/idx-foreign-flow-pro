@@ -34,6 +34,17 @@ def _order(t: dict):
     return t["date"], SIDE_RANK[t["side"]], t["id"]
 
 
+def tx_display_order(rows: list[dict], wl: list[str] | None) -> list[dict]:
+    """Urutan tampilan riwayat: watchlist live (pin + grade A/B) lalu terbaru per saham; tanpa wl = terbaru global."""
+    if not rows:
+        return []
+    if not wl:
+        return rows[::-1]
+    rank = {c: i for i, c in enumerate(wl)}
+    tail = len(wl)
+    return sorted(rows, key=lambda t: (rank.get(t["ticker"], tail), -int(t["date"].replace("-", "")), -t["id"]))
+
+
 def replay(txs: list[dict]) -> dict:
     """Putar ulang transaksi kronologis per (investor, ticker); transaksi di tanggal sama: BUY dulu, lalu urutan input.
 
@@ -106,7 +117,7 @@ def xirr(flows: list[tuple[str, float]]) -> float | None:
     return (lo + hi) / 2 * 100
 
 
-def summary(txs: list[dict], last: dict[str, tuple[str, float]], asof: str) -> dict:
+def summary(txs: list[dict], last: dict[str, tuple[str, float]], asof: str, wl_order: list[str] | None = None) -> dict:
     """Posisi terbuka/tertutup, KPI, dan riwayat. last = {ticker: (tanggal, close terakhir)}."""
     r = replay(txs)
     opens, closed, flows = [], [], []
@@ -142,7 +153,9 @@ def summary(txs: list[dict], last: dict[str, tuple[str, float]], asof: str) -> d
            "pnl_pct": (unreal + realized) / buys * 100 if buys else None,
            "xirr": xirr(flows + ([(asof, mv)] if mv else [])), "n_open": len(opens), "n_closed": len(closed),
            "n_tx": len(r["rows"])}
-    return {"asof": asof, "kpi": kpi, "positions": opens, "closed": closed, "tx": r["rows"][::-1]}
+    tx_out = tx_display_order(r["rows"], wl_order if TH.PF_TX_WL_SORT else None)
+    return {"asof": asof, "kpi": kpi, "positions": opens, "closed": closed, "tx": tx_out,
+            "wl_order": wl_order or []}
 
 
 def curve(txs: list[dict], closes: dict[str, dict[str, float]], dates: list[str], jkse: dict[str, float]) -> dict:
@@ -367,7 +380,8 @@ class Market:
             return {}
 
 
-def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] | None = None, signal=None) -> dict:
+def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] | None = None, signal=None,
+            wl_order: list[str] | None = None) -> dict:
     """acc = akun yang dilihat (default akun sendiri, "*" = semua akun). Akun lain hanya baca; tulis tetap lewat api_post.
     signal(ticker) → sinyal Why & How (dipakai op=eval)."""
     accounts = accounts or [owner]
@@ -384,12 +398,12 @@ def api_get(store: Store, owner: str, p: dict, mkt: Market, accounts: list[str] 
     if p.get("op") == "ticker":
         sym = p.get("sym", "").upper()
         mine = [t for t in sel if t["ticker"] == sym]
-        s = summary(mine, mkt.last([sym]), mkt.dates[-1])
+        s = summary(mine, mkt.last([sym]), mkt.dates[-1], wl_order=wl_order)
         return {"sym": sym, "inv": inv, "acc": acc, "readonly": acc != owner, "investors": investors,
                 **ticker_hist(mine, mkt.ohlc(sym)),
                 "positions": s["positions"], "closed": s["closed"], "kpi": s["kpi"], "asof": s["asof"]}
     syms = {t["ticker"] for t in sel}
-    s = summary(sel, mkt.last(syms), mkt.dates[-1])
+    s = summary(sel, mkt.last(syms), mkt.dates[-1], wl_order=wl_order)
     if p.get("op") == "eval":
         import pf_eval
         cv = curve(sel, mkt.closes(syms), mkt.dates, mkt.jkse())

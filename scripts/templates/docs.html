@@ -742,7 +742,7 @@ Seperti buku kas: tiap belanja (BUY) dan penjualan (SELL) dicatat dengan tanggal
 <table>
 <tr><th>Tab</th><th>Isi &amp; cara pakai</th></tr>
 <tr><td>Ringkasan</td><td>KPI (Nilai Pasar, Modal Posisi Terbuka, Unrealized, Realized, Total P&amp;L, XIRR, TWR vs IHSG), kurva <b>Kinerja Portofolio vs IHSG</b> (basis 100), tabel Posisi Terbuka (lot, Avg, BEP, close, nilai pasar, unrealized, realized, bobot, XIRR per posisi) dan Posisi Ditutup.</td></tr>
-<tr><td>Transaksi</td><td>Form <b>Catat Transaksi</b> (investor, kode, tanggal, harga per lembar, lot, fee opsional, catatan) dengan pratinjau nilai &amp; lot yang sedang dimiliki, lalu Riwayat Transaksi (terbaru di atas) dengan realized per SELL, lot &amp; avg setelah transaksi, dan tombol hapus.</td></tr>
+<tr><td>Transaksi</td><td>Form <b>Catat Transaksi</b> (investor, kode, tanggal, harga per lembar, lot, fee opsional, catatan) dengan pratinjau nilai &amp; lot yang sedang dimiliki, lalu <b>Riwayat Transaksi</b> urut <b>Watchlist live</b> sistem (pin + Rencana grade A/B urut skor, sama dengan tab Monitor), lalu tanggal terbaru per saham; realized per SELL, lot &amp; avg setelah transaksi, tombol hapus. Ambang <code>PF_TX_WL_SORT</code>.</td></tr>
 <tr><td>Detail Saham</td><td>Kode saham di judul kartu bisa diklik untuk pindah ke saham lain di portofolio (grup <b>Posisi terbuka</b> lalu <b>Sudah ditutup</b>, mengikuti akun &amp; filter investor yang dipilih). Candle harga sejak 20 hari bursa sebelum transaksi pertama, penanda <b class="up">B</b>/<b class="dn">S</b> (lot@harga), garis <b>harga rata-rata</b> bertangga (putus saat posisi habis; tidak digambar bila beberapa investor digabung), posisi, dan riwayat saham itu. Link ke Foreign Flow Chart &amp; MM Detector.</td></tr>
 <tr><td>Evaluasi</td><td><b>Rapor investasi</b> menurut aturan proyek ini: nilai <b>X/Y aturan dipatuhi</b>, KPI kebiasaan (win rate, rata-rata untung/rugi &amp; payoff, profit factor, ekspektasi per trade, rata-rata hold, TWR − IHSG), <b>Checklist Aturan</b> dengan bukti dari transaksi Anda, <b>Cek Kesehatan Posisi Terbuka</b> (vonis algoritma, stop, target, R:R, saran aksi), dan <b>Riwayat Round-trip</b>. Lihat <a href="#pf-eval">Evaluasi (rapor)</a>.</td></tr>
 </table>
@@ -1070,6 +1070,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-25</td><td>Portofolio · Detail Saham: pemilih saham diganti menjadi tombol kode + ikon panah dengan menu dropdown rapi — tiap saham menampilkan Unrealized % (posisi terbuka) atau Realized Rp (sudah ditutup), saham aktif tersorot biru lembut.</td></tr>
 <tr><td>2026-10-25</td><td>Portofolio: tab baru <b>Evaluasi</b> — rapor investasi berdasarkan aturan proyek: nilai X/Y aturan dipatuhi (ekspektasi positif, cut loss −8%, tanpa re-entry ≤ 10 hari, tanpa jual serentak ≥ 3 saham, TWR vs IHSG, bobot ≤ 35%, tanpa posisi bervonis distribusi), KPI win rate/payoff/profit factor/ekspektasi/hold, Cek Kesehatan Posisi Terbuka (vonis Why &amp; How, stop, target, R:R, saran CUT LOSS/KURANGI/EVALUASI STOP/BOLEH TAMBAH/HOLD), Riwayat Round-trip, dan peringatan XIRR rentang pendek. Ambang <code>PF_EV_*</code>. Lihat <a href="#pf-eval">Evaluasi (rapor)</a>.</td></tr>
 <tr><td>2026-10-26</td><td>PWA desktop (mode <code>standalone</code>): perbaikan layout <b>Stock Explorer</b> — rail tidak lagi menutupi preset/konten (layout flex seperti halaman lain; jarak aman PWA hanya menambah padding atas/kanan tanpa menimpa offset rail).</td></tr>
+<tr><td>2026-10-26</td><td>Portofolio · Riwayat Transaksi: urutan baris mengikuti <b>Watchlist live</b> (pin + Rencana A/B urut skor), lalu transaksi terbaru per saham — bukan urutan status/waktu global seperti layar Order List broker. Ambang <code>PF_TX_WL_SORT</code>. Lihat <a href="#portfolio">Portofolio</a>.</td></tr>
 </table>
 </section>
 
@@ -1081,7 +1082,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-26.1';
+const DOC_VERSION = '2026-10-26.2';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',

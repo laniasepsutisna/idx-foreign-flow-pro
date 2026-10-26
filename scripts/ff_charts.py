@@ -1653,7 +1653,9 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     return self.send(404, json.dumps({"error": "ticker tidak dikenal"}), "application/json")
                 c = pf_ctx()
                 try:
-                    res = c["pf"].api_get(c["store"], user, p, c["mkt"], list(accounts()) or ["local"], pf_signal)
+                    wl = [r["code"] for r in lv.watch()] if TH.PF_TX_WL_SORT else None
+                    res = c["pf"].api_get(c["store"], user, p, c["mkt"], list(accounts()) or ["local"], pf_signal,
+                                          wl_order=wl)
                 except ValueError as e:
                     return self.send(400, json.dumps({"error": str(e)}), "application/json")
                 return self.send(200, json.dumps(res, default=float), "application/json")

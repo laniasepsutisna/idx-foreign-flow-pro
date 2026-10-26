@@ -252,8 +252,8 @@ async function pTx(){
     <datalist id="invl">${d.investors.map(i=>`<option value="${esc(i)}">`).join('')}</datalist>
     <datalist id="tkl">${D.tickers.map(t=>`<option value="${t}">`).join('')}</datalist>
     <div class="note">Fee dikosongkan = otomatis ${nf(D.fee.BUY*100,2)}% (beli) / ${nf(D.fee.SELL*100,2)}% (jual, termasuk PPh 0,1%). 1 lot = ${D.lot} lembar. Jual tidak boleh melebihi lot yang dimiliki investor tersebut pada tanggal itu.</div></div>
-  <div class="card"><h3>Riwayat Transaksi <small>(${d.tx.length}, terbaru di atas)</small></h3><div class="tw" style="margin-top:8px">${table('t_tx',txCols(true),d.tx,{empty:'Belum ada transaksi'})}</div>
-    <div class="note">Realized = hasil jual − fee jual − (harga rata-rata termasuk fee beli × lembar dijual). Transaksi di tanggal yang sama diproses BUY dulu, lalu urutan input.</div></div>`;
+  <div class="card"><h3>Riwayat Transaksi <small>(${d.tx.length}, urut watchlist sistem${d.wl_order?.length?', lalu terbaru per saham':', terbaru di atas'})</small></h3><div class="tw" style="margin-top:8px">${table('t_tx',txCols(true),d.tx,{empty:'Belum ada transaksi'})}</div>
+    <div class="note">Urutan baris = sama dengan <a href="/watchlist">Watchlist live</a> (pin didahulukan, lalu Rencana grade A/B urut skor); di dalam satu saham, transaksi terbaru di atas. Realized = hasil jual − fee jual − (harga rata-rata termasuk fee beli × lembar dijual). Transaksi di tanggal yang sama diproses BUY dulu, lalu urutan input.</div></div>`;
   flash='';bindDel();
   const F=$('frm'),pv=()=>{const p=+F.price.value,l=+F.lots.value,g=p*l*D.lot,fee=F.fee.value!==''?+F.fee.value:g*D.fee[fSide];
     const h=(last.positions||[]).find(x=>x.ticker===F.ticker.value.toUpperCase()&&x.investor===F.investor.value.trim());
