@@ -96,3 +96,10 @@ PF_EV_CLUSTER_N = 3           # ≥ N saham berbeda dijual di hari yang sama = j
 PF_EV_ALPHA_TOL = 1.0         # poin %; TWR − IHSG ≥ −ini dianggap setara/lebih baik
 PF_EV_MIN_TRADES = 10         # round-trip minimal agar win rate/payoff dianggap bermakna
 PF_EV_XIRR_RELIABLE_DAYS = 365  # hari; XIRR di bawah rentang ini disetahunkan berlebihan
+
+# --- Backtest Watchlist (wl_backtest.py; rencana premarket_data tanggal D disimulasikan dengan aturan Monitor) ---
+BT_HOLD_DAYS = 10            # hari bursa maksimum posisi dipegang setelah fill; lewat ini keluar di close
+BT_WARMUP_DAYS = 40          # hari bursa awal riwayat yang tidak dijadikan tanggal sinyal (indikator butuh riwayat)
+BT_MKT20_STORM = -10.0       # % IHSG proxy 20H ≤ ini → ember "tren turun" pada pemecahan hasil
+BT_CHG5_RUN = 10.0           # % harga 5H > ini → ember "sudah lari" pada pemecahan hasil
+BT_MIN_N = 20                # trade minimal per ember agar win rate dianggap bermakna (di bawah ini ditandai *)
