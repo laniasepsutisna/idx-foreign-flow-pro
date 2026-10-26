@@ -65,6 +65,7 @@ MMD_TH_RET = [3, 10, 20, 30]   # Retail Action
 HIST_YEARS = 5               # tahun ke belakang untuk backfill ringkasan saham IDX & candle IHSG
 HIST_PAUSE_S = 1.5           # detik jeda antar request IDX saat backfill (hindari blokir)
 IDX_EMPTY_RECHECK_D = 7      # hari; arsip idx_*.json kosong yang lebih baru dari ini diambil ulang (bisa jadi IDX belum publish, bukan libur)
+IDX_EMPTY_RECHECK_MAX = 3    # maks pengambilan ulang arsip kosong per pemuatan data (1 percobaan per hari) agar startup server tetap cepat
 JKSE_PERIOD_TOP = "1mo"      # periode Yahoo ^JKSE untuk refresh rutin bila riwayat HIST_YEARS sudah ada di cache
 
 # --- Backfill broker summary Stockbit (backfill_broker.py → data/broker/<KODE>/<YYYY>.json) ---
