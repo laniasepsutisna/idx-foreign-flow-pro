@@ -106,7 +106,7 @@ def hist_build() -> dict[str, list | None]:
             out = json.loads(HIST.read_text()) if HIST.exists() else {}
         except ValueError:
             out = {}
-        new, recent = 0, (dt.date.today() - dt.timedelta(days=7)).isoformat()
+        new, recent = 0, (dt.date.today() - dt.timedelta(days=TH.IDX_EMPTY_RECHECK_D)).isoformat()
         for f in sorted(fc.CACHE.glob("idx_*.json")):
             d = f"{f.stem[4:8]}-{f.stem[8:10]}-{f.stem[10:12]}"
             if d in out:

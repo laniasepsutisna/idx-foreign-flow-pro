@@ -1720,6 +1720,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                     pass
 
     url = f"http://{HOST}:{port}/"
+    print(f"[serve] data IDX {dates[0]} s/d {dates[-1]} ({len(dates)} hari bursa, {len(tickers)} saham)", flush=True)
     print(f"Foreign Flow Pro server: {url}  (chart: {url}chart/BMRI) — Ctrl+C untuk berhenti", flush=True)
     if open_it:
         webbrowser.open(url)
