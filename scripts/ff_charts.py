@@ -26,6 +26,10 @@ BROKSUM = Path(os.environ.get("FF_PRO_BROKSUM") or ROOT.parent / "idx-bandarmolo
 HOST = os.environ.get("FF_PRO_HOST", "127.0.0.1")
 AUTH = os.environ.get("FF_PRO_AUTH", "")
 USERS = os.environ.get("FF_PRO_USERS", "")
+PUSH_TOKEN = os.environ.get("FF_PRO_PUSH_TOKEN", "")
+PUSH_MAX = 32 * 1024 * 1024  # byte; satu hari Ringkasan Saham IDX ±0,3 MB
+PUSH_RELOAD_S = 20.0         # detik tunggu sebelum restart, agar beberapa hari beruntun cukup satu restart
+IDX_STATUS: dict = {"ts": 0.0, "date": None, "ok": False, "err": None}  # diisi ff_pro._status, dibaca /healthz
 
 
 SESSION_DAYS = 7
@@ -1264,6 +1268,10 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     if at := os.environ.get("FF_PRO_RESTART_AT"):
         threading.Thread(target=restarter, args=(at.split(","),), daemon=True).start()
 
+    if os.environ.get("FF_PRO_PUSH_URL"):
+        import push_idx
+        threading.Thread(target=push_idx.auto, daemon=True).start()
+
     mmdx_lock = threading.Lock()
 
     def mmdx():
@@ -1441,15 +1449,26 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                          "eta": round(ahead, 1) if j["state"] != "done" else 0})
         return {"rows": rows, "rate": 3}
 
+    reload_timer: list = []
+
+    def reload_soon(why: str) -> None:
+        """Restart proses (seperti restart terjadwal) agar arsip IDX baru ikut dimuat. Ditunda sebentar
+        dan dijadwalkan ulang tiap panggilan supaya beberapa hari yang dikirim beruntun cukup satu restart."""
+        while reload_timer:
+            reload_timer.pop().cancel()
+        print(f"[serve] restart dalam {PUSH_RELOAD_S} detik — {why}", flush=True)
+        t = threading.Timer(PUSH_RELOAD_S, lambda: os._exit(3))
+        t.daemon = True
+        reload_timer.append(t)
+        t.start()
+
     def health() -> dict:
         """Kondisi server tanpa perlu login: rentang data IDX yang dimuat + hasil percobaan terakhir ke IDX.
         Dipakai health check Fly/Railway dan untuk memastikan data hari ini benar-benar masuk."""
-        import ff_pro
-        st = ff_pro.STATUS
         return {"ok": True, "now": dt.datetime.now().isoformat(timespec="seconds"),
                 "idx": {"from": dates[0], "to": dates[-1], "days": len(dates), "stocks": len(tickers)},
-                "fetch": {"date": st["date"], "ok": st["ok"], "err": st["err"],
-                          "age_s": round(time.time() - st["ts"]) if st["ts"] else None}}
+                "fetch": {**{k: IDX_STATUS[k] for k in ("date", "ok", "err")},
+                          "age_s": round(time.time() - IDX_STATUS["ts"]) if IDX_STATUS["ts"] else None}}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -1714,8 +1733,39 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             print(f"[serve] portfolio {body.get('op')} oleh {user[:32]!r}", flush=True)
             return self.send(200, json.dumps(res), js)
 
+        def _idx_push(self):
+            """Arsip EOD IDX yang dikirim mesin lain (scripts/push_idx.py). Dipakai bila IP server kena
+            tantangan Cloudflare idx.co.id: data diambil di mesin yang masih dilayani IDX, lalu dikirim ke sini."""
+            import hmac
+
+            import ff_pro
+            js = "application/json"
+            if not PUSH_TOKEN or not hmac.compare_digest(self.headers.get("X-FF-Push-Token", ""), PUSH_TOKEN):
+                return self.send(403, json.dumps({"error": "token push tidak valid"}), js)
+            d = self.path.partition("date=")[2].split("&")[0]
+            if len(d) != 8 or not d.isdigit():
+                return self.send(400, json.dumps({"error": "parameter date harus YYYYMMDD"}), js)
+            n = int(self.headers.get("Content-Length") or 0)
+            if not 0 < n <= PUSH_MAX:
+                return self.send(413, json.dumps({"error": "isi kosong atau terlalu besar"}), js)
+            try:
+                raw = json.loads(self.rfile.read(n).decode("utf-8", "replace"))
+            except ValueError:
+                return self.send(400, json.dumps({"error": "isi bukan JSON"}), js)
+            rows = ff_pro.trim_rows(raw) if isinstance(raw, list) else []
+            if not rows:
+                return self.send(400, json.dumps({"error": "tidak ada saham bertransaksi — arsip tidak ditulis"}), js)
+            ff_pro.write_json(CACHE / f"idx_{d}.json", rows)
+            iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+            print(f"[idx] {iso} diterima lewat push ({len(rows)} saham)", flush=True)
+            self.send(200, json.dumps({"ok": True, "date": iso, "rows": len(rows), "reload": iso > dates[-1]}), js)
+            if iso > dates[-1]:
+                reload_soon(f"data IDX {iso} diterima lewat push")
+
         def do_POST(self):
             try:
+                if self.path.split("?")[0].strip("/") == "idxpush":
+                    return self._idx_push()
                 if gate(self):
                     return
                 if self.path.split("?")[0].strip("/") == "pfapi":

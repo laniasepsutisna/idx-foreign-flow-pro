@@ -36,12 +36,11 @@ COLS = ["StockCode", "OpenPrice", "Previous", "Close", "High", "Low", "Volume", 
 
 
 # ---------- data IDX ----------
-# Hasil percobaan terakhir ke IDX; dibaca /healthz supaya kondisi server bisa dicek tanpa login.
-STATUS: dict = {"ts": 0.0, "date": None, "ok": False, "err": None}
-
-
 def _status(d: dt.date, ok: bool, err: str | None) -> None:
-    STATUS.update(ts=time.time(), date=d.isoformat(), ok=ok, err=err)
+    """Hasil percobaan terakhir ke IDX, dibaca /healthz. Disimpan di ff_charts karena file ini juga
+    dijalankan sebagai skrip (__main__), sehingga variabel modulnya tidak dilihat oleh server."""
+    import ff_charts as fc
+    fc.IDX_STATUS.update(ts=time.time(), date=d.isoformat(), ok=ok, err=err)
 
 
 def proxies() -> dict | None:
@@ -49,6 +48,11 @@ def proxies() -> dict | None:
     tantangan Cloudflare idx.co.id, sedangkan IP rumah/ISP Indonesia lolos."""
     p = os.environ.get("FF_PRO_IDX_PROXY", "")
     return {"http": p, "https": p} if p else None
+
+
+def trim_rows(raw: list) -> list[dict]:
+    """Balasan Ringkasan Saham IDX → hanya kolom yang dipakai, hanya saham yang bertransaksi."""
+    return [{k: r.get(k) for k in COLS} for r in raw if isinstance(r, dict) and (r.get("Volume") or 0) > 0]
 
 
 def write_json(f: Path, data) -> None:
@@ -123,7 +127,7 @@ class Idx:
                 time.sleep(3 * (attempt + 1))
         else:
             return None
-        rows = [{k: r.get(k) for k in COLS} for r in rows if (r.get("Volume") or 0) > 0]
+        rows = trim_rows(rows)
         _status(d, bool(rows), None if rows else "IDX membalas tanpa data (belum publish / hari libur)")
         # Hari ini hanya disimpan bila sudah ada isi; menyimpan hasil kosong membuat hari bursa itu dianggap libur.
         if not today or (rows and dt.datetime.now().hour >= 17):

@@ -2,7 +2,7 @@
 import datetime as dt
 import json
 
-from test_vsa import fc  # noqa: F401  (sys.path → scripts)
+from test_vsa import fc  # (sys.path → scripts)
 
 import ff_pro  # noqa: E402
 import thresholds as TH  # noqa: E402
@@ -64,12 +64,12 @@ def test_status_recorded(tmp_path, monkeypatch):
     today = dt.date.today()
     o, _ = idx(tmp_path, monkeypatch, None, [ROW])
     o.day(today)
-    assert ff_pro.STATUS["date"] == today.isoformat()
-    assert ff_pro.STATUS["ok"] is False
-    assert "Cloudflare" in ff_pro.STATUS["err"]
+    assert fc.IDX_STATUS["date"] == today.isoformat()
+    assert fc.IDX_STATUS["ok"] is False
+    assert "Cloudflare" in fc.IDX_STATUS["err"]
     o.day(today)
-    assert ff_pro.STATUS["ok"] is True
-    assert ff_pro.STATUS["err"] is None
+    assert fc.IDX_STATUS["ok"] is True
+    assert fc.IDX_STATUS["err"] is None
 
 
 def test_recent_empty_archive_refetched(tmp_path, monkeypatch):

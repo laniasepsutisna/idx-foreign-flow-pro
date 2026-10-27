@@ -365,6 +365,8 @@ railway domain                                # URL publik *.up.railway.app
 | `FF_PRO_RESTART_AT` | `06:30,17:30` | Jam restart (WIB) untuk memuat data EOD baru |
 | `FF_PRO_DAYS` | `120` | Hari data IDX saat start |
 | `FF_PRO_IDX_PROXY` | – | Proxy (HTTP/SOCKS) untuk request ke `idx.co.id`; dipakai bila IP server kena tantangan Cloudflare |
+| `FF_PRO_PUSH_TOKEN` | – | Mengaktifkan `POST /idxpush`: arsip EOD IDX boleh dikirim dari mesin lain yang masih bisa mengakses `idx.co.id` (lihat `scripts/push_idx.py`) |
+| `FF_PRO_PUSH_URL` | – | Diisi di mesin **pengirim**: server lokal otomatis mengirim arsip EOD ke URL ini tiap 15 menit |
 | `FF_PRO_STOCKBIT` | `on` (lokal via `start_server.ps1`: `off`) | `on` ambil + refresh token; `readonly` pakai token valid tanpa refresh; `off` tanpa Stockbit. Refresh token Stockbit berotasi, jadi **hanya satu mesin** (prod) yang boleh `on` |
 | `FF_PRO_BROKER_BF` | `off` | `on` = jalankan `backfill_broker.py` di latar saat container start (log `$FF_PRO_DATA/broker_bf.log`); melanjutkan sendiri setelah restart |
 
@@ -514,6 +516,7 @@ Daftar kode broker per kelompok ada di `brokers.json`. Daftar ini heuristik; ses
 | Loading lama/stuck setelah idle lalu refresh | Memori server dipindah ke pagefile karena RAM penuh; pastikan task `ForeignFlow-KeepWarm` aktif, tutup aplikasi yang tidak dipakai |
 | Request pertama Pre-Market ±3–4 detik | Cache 5 menit kedaluwarsa atau valuasi masih diambil (cache dilewati selama `fund_pending` belum kosong) |
 | Apache: `AH00957 ... actively refused` | Server Python mati/sedang restart; `Start-ScheduledTask "FF Pro Server"` |
+| `/healthz` menampilkan `fetch.err` berisi `diblokir Cloudflare` | IP server ditolak `idx.co.id`. Isi `FF_PRO_IDX_PROXY`, atau kirim arsip dari mesin lain: `python scripts/push_idx.py --url <server> --token <FF_PRO_PUSH_TOKEN>` |
 | Broker tanggal baru tidak pernah diambil | Server belum di-restart sejak EOD rilis; daftar tanggal hanya dimuat saat start |
 | Broker saham tertentu tidak diambil | Saham tidak di watchlist Pre-Market dan belum pernah dibuka chart-nya; buka `/chart/<KODE>` |
 | Cek progres pengambilan broker | Buka `/queue` (lihat [Antrean broker Stockbit](#antrean-broker-stockbit-background)) |
