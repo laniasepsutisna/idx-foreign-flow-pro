@@ -104,6 +104,13 @@ def test_corrupt_archive_refetched(tmp_path, monkeypatch):
     assert json.loads(f.read_text())[0]["StockCode"] == "MAPA"
 
 
+def test_proxies_from_env(monkeypatch):
+    monkeypatch.delenv("FF_PRO_IDX_PROXY", raising=False)
+    assert ff_pro.proxies() is None
+    monkeypatch.setenv("FF_PRO_IDX_PROXY", "http://1.2.3.4:8080")
+    assert ff_pro.proxies() == {"http": "http://1.2.3.4:8080", "https": "http://1.2.3.4:8080"}
+
+
 def test_write_json_atomic(tmp_path):
     f = tmp_path / "idx_20261026.json"
     ff_pro.write_json(f, [ROW])

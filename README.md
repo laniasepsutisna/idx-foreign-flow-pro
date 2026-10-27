@@ -364,6 +364,7 @@ railway domain                                # URL publik *.up.railway.app
 | `STOCKBIT_TOKEN_B64` | – | `token.json` lokal dalam base64 (JSON mentah rusak lewat PowerShell); ditulis ke volume bila token di sana belum ada/rusak, lalu di-refresh otomatis via API |
 | `FF_PRO_RESTART_AT` | `06:30,17:30` | Jam restart (WIB) untuk memuat data EOD baru |
 | `FF_PRO_DAYS` | `120` | Hari data IDX saat start |
+| `FF_PRO_IDX_PROXY` | – | Proxy (HTTP/SOCKS) untuk request ke `idx.co.id`; dipakai bila IP server kena tantangan Cloudflare |
 | `FF_PRO_STOCKBIT` | `on` (lokal via `start_server.ps1`: `off`) | `on` ambil + refresh token; `readonly` pakai token valid tanpa refresh; `off` tanpa Stockbit. Refresh token Stockbit berotasi, jadi **hanya satu mesin** (prod) yang boleh `on` |
 | `FF_PRO_BROKER_BF` | `off` | `on` = jalankan `backfill_broker.py` di latar saat container start (log `$FF_PRO_DATA/broker_bf.log`); melanjutkan sendiri setelah restart |
 

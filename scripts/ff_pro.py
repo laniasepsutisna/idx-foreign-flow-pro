@@ -44,6 +44,13 @@ def _status(d: dt.date, ok: bool, err: str | None) -> None:
     STATUS.update(ts=time.time(), date=d.isoformat(), ok=ok, err=err)
 
 
+def proxies() -> dict | None:
+    """FF_PRO_IDX_PROXY: ambil data IDX lewat IP lain. IP pusat data (Fly/Railway) sering kena
+    tantangan Cloudflare idx.co.id, sedangkan IP rumah/ISP Indonesia lolos."""
+    p = os.environ.get("FF_PRO_IDX_PROXY", "")
+    return {"http": p, "https": p} if p else None
+
+
 def write_json(f: Path, data) -> None:
     """Tulis atomik: restart terjadwal di tengah penulisan tidak meninggalkan arsip rusak.
     Nama sementara memuat PID agar server dan skrip backfill tidak saling menimpa."""
@@ -61,7 +68,7 @@ class Idx:
     def _session(self):
         if self.s is None:
             from curl_cffi import requests as cr
-            self.s = cr.Session(impersonate="chrome")
+            self.s = cr.Session(impersonate="chrome", proxies=proxies())
             self.s.get(IDX_PAGE, timeout=30)
         return self.s
 
