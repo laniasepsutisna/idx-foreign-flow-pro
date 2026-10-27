@@ -86,9 +86,9 @@ body.lvl-pro .only-awam{display:none}
 .rail .more{display:none}
 @media(max-width:760px){
 body{height:100dvh}
-.rail{position:fixed;left:12px;right:12px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px;gap:0;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;width:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));gap:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .rail .logo,.rail hr{display:none}.rail .ri.box,.rail>a[title="Dokumentasi Sistem"],.rail>a[title^="Screener"],.rail>a[title^="MM Detector"]{display:none}.rail .more{display:grid}.rail.mo .ri.box[title="Dark / Light"],.rail.mo>a[title="Dokumentasi Sistem"],.rail.mo>a[title^="Screener"],.rail.mo>a[title^="MM Detector"]{display:grid;position:absolute;bottom:calc(100% + 6px);right:8px;width:44px;height:44px;max-width:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}.rail.mo>a[title="Dokumentasi Sistem"]{right:60px}.rail.mo>a[title^="Screener"]{right:112px}.rail.mo>a[title^="MM Detector"]{right:112px}.rail.mo>a.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}.rail:has(>a[title^="Screener"].on,>a.on[title="Dokumentasi Sistem"],>a.on[title^="MM Detector"]) .more{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))!important}.rail.mo .more{color:var(--txt)}h1 .pro{white-space:nowrap}.rail .ri{flex:1;max-width:56px;height:46px;border:0}.rail .ri svg{width:23px;height:23px}.rail>[style*="margin-top"]{margin-top:0!important}
-main{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
+main{padding:12px 12px calc(64px + env(safe-area-inset-bottom,0px))}
 .srch{margin-left:0;width:100%}#q{width:100%;flex:1 1 180px}.title{font-size:22px}.card{padding:12px}
 .g4{grid-template-columns:1fr}#doc table{display:block;overflow-x:auto}
 }
@@ -149,7 +149,7 @@ Bayangkan pasar seperti pasar ikan. Pembeli grosir (asing/institusi) membeli dal
 <ul>
   <li><b>Android / Chrome / Edge desktop:</b> buka situs (via HTTPS) → menu browser → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>. Tekan lama ikon untuk pintasan Watchlist, Explorer, MM Detector.</li>
   <li><b>iPhone / iPad (Safari):</b> tombol Bagikan → <b>Tambah ke Layar Utama</b>.</li>
-  <li><b>Layar penuh:</b> aplikasi terpasang berjalan <b>fullscreen</b> — bilah status &amp; tombol navigasi HP disembunyikan (geser dari tepi atas/bawah untuk memunculkannya sebentar), jadi menu bawah aplikasi tidak lagi bertumpuk dengan navigasi HP. Area kamera/notch diisi warna latar; di mode terpasang hanya <code>padding-top</code> / <code>padding-right</code> dari <code>safe-area-inset</code> yang ditambahkan agar tidak menimpa offset rail atau menu bawah halaman. iPhone tidak mendukung fullscreen: tampil standalone dengan status bar transparan + jarak aman yang sama. Bila aplikasi sudah terpasang sebelumnya, hapus lalu pasang ulang agar mode layar penuh aktif.</li>
+  <li><b>Mode terpasang:</b> aplikasi berjalan <b>standalone</b> — bilah status dan <b>tombol navigasi asli HP tetap tampil</b> (bukan layar penuh). Menu aplikasi menempel di tepi bawah layar, di atas navigasi sistem Android/iOS, dengan jarak aman <code>env(safe-area-inset-bottom)</code> agar tidak menimpa tombol Back/Home/gesture. Area kamera/notch diisi warna latar lewat <code>padding-top</code> / <code>padding-right</code>. Bila aplikasi sudah terpasang dengan mode layar penuh lama, hapus lalu pasang ulang agar navigasi HP muncul lagi.</li>
   <li><b>Offline:</b> setiap halaman &amp; data API diambil dari jaringan lebih dulu lalu disimpan di perangkat. Bila jaringan gagal atau error server (≥500), atau belum menjawab dalam <b>6 detik</b> padahal salinan ada, yang tampil adalah <b>salinan terakhir</b>. Halaman utama (Pre-Market, Live, Explorer, Explorer Bandarmologi, Konglo, BEI 1 Persen, Docs) disimpan otomatis saat aplikasi pertama dipasang; halaman saham (Chart/MM Detector) tersimpan setelah dibuka sekali. Saat offline muncul label oranye <b>Offline · data cache</b> di pojok kanan bawah — angka di layar adalah data terakhir, bukan real-time.</li>
   <li><b>Navigasi tanpa reload (SPA):</b> klik ikon rail, ticker, atau tombol Back/Forward hanya mengambil konten halaman tujuan di latar lalu menukarnya (garis biru tipis di atas layar = sedang memuat). Rail, tema, dan sesi tidak dimuat ulang. Proses latar halaman lama (polling Live, cek antrean broker, auto-refresh) otomatis dihentikan saat pindah halaman. Bila pengambilan gagal (offline tanpa salinan, sesi habis, error server), aplikasi otomatis memuat halaman dengan cara biasa. Ctrl/⌘ + klik atau klik tengah tetap membuka tab baru. Link ticker / Chart / MMD yang di desktop membuka tab baru, di <b>aplikasi terpasang (PWA) dan HP</b> (layar ≤ 760px atau layar sentuh) dibuka di layar yang sama — tombol Back untuk kembali.</li>
   <li><b>Tidak disimpan:</b> login/logout, status antrean broker, dan proses scan Explorer Bandarmologi (selalu butuh koneksi). <b>Logout menghapus semua salinan</b> di perangkat.</li>
@@ -162,7 +162,7 @@ Semua sinyal di sini adalah <b>alat bantu</b>, bukan rekomendasi beli/jual. Rumu
 <!-- ======================================================= -->
 <section class="card" id="peta" data-t="Peta Menu">
 <h2>2. Peta Menu Aplikasi <span class="badge sm bL">AWAM</span></h2><div class="uline"></div>
-<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi tiga kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham), <b>Bedah Saham</b> (analisis per ticker), lalu <b>Portofolio</b> (posisi milik Anda), diikuti tombol utilitas. Di HP (layar ≤ 760px) rail tampil sebagai bilah ikon di bawah layar dengan urutan yang sama dari kiri, berisi 8 ikon halaman utama + tombol <b>Lainnya</b> (tiga titik) yang membuka Tema dan Dokumentasi di atas bilah; tombol Lainnya ikut tersorot biru lembut bila halaman aktif ada di dalamnya (logo, garis pemisah, dan tombol muat ulang data disembunyikan agar ringkas). Urutan dari atas:</p>
+<p>Rail kiri (bilah ikon vertikal) ada di setiap halaman, dibagi garis pemisah menjadi tiga kelompok sesuai alur kerja: <b>Cari Ide</b> (screener lintas saham), <b>Bedah Saham</b> (analisis per ticker), lalu <b>Portofolio</b> (posisi milik Anda), diikuti tombol utilitas. Di HP (layar ≤ 760px) rail tampil sebagai bilah ikon <b>menempel di tepi bawah</b> (bukan kapsul melayang), di atas navigasi sistem HP, dengan urutan yang sama dari kiri, berisi 8 ikon halaman utama + tombol <b>Lainnya</b> (tiga titik) yang membuka Tema dan Dokumentasi di atas bilah; tombol Lainnya ikut tersorot biru lembut bila halaman aktif ada di dalamnya (logo, garis pemisah, dan tombol muat ulang data disembunyikan agar ringkas). Urutan dari atas:</p>
 <h3>Kelompok 1 — Cari Ide</h3>
 <div class="g4">
   <div class="kpi"><a href="/"><i class="ic" data-i="ihsg"></i>IHSG Flow</a><span class="sub">Halaman utama <code>/</code> · ikon pertama</span><p>Kondisi pasar: candle IHSG + Foreign Flow &amp; Korban/XL/Semi Ritel agregat seluruh pasar, vonis aman/belum, dan Highlight Hari Ini.</p></div>
@@ -1096,6 +1096,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <tr><td>2026-10-26</td><td>Navigasi mobile (≤760px): ikon <b>MM Detector</b> dipindah dari bar bawah ke menu <b>Lainnya (⋯)</b> agar bar bawah tidak penuh; tombol ⋯ menyala saat berada di halaman MM Detector. Rail desktop tidak berubah.</td></tr>
 <tr><td>2026-10-26</td><td>Navigasi mobile (≤760px): tombol &amp; ikon bar bawah diperbesar (tinggi 46px, lebar maks 56px, ikon 23px) agar mudah ditekan. Rail desktop tidak berubah.</td></tr>
 <tr><td>2026-10-27</td><td>Watchlist · Monitor: peringatan "Belum ada data hari bursa baru" digabung ke dalam satu baris peringatan mode pasar (KOREKSI/intraday), tampil di atas kartu seperti di tab Intraday Flow. Peringatan mode pasar di Checklist Pagi ikut dipindah ke atas kartu.</td></tr>
+<tr><td>2026-10-27</td><td>Navigasi HP: bar bawah <b>menempel</b> di tepi layar (bukan kapsul melayang). PWA terpasang memakai <code>display: standalone</code> supaya tombol navigasi asli Android tetap tampil; bar aplikasi duduk di atasnya lewat <code>safe-area-inset-bottom</code>. Aplikasi lama (mode layar penuh) perlu dihapus lalu dipasang ulang.</td></tr>
 </table>
 </section>
 
@@ -1107,7 +1108,7 @@ python ff_pro.py premarket --top 15 --min-value 20 --min-fp 20 [--date YYYY-MM-D
 <script>
 const D = /*__DATA__*/null;
 const $ = id=>document.getElementById(id);
-const DOC_VERSION = '2026-10-27.1';
+const DOC_VERSION = '2026-10-27.2';
 const IC = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/>',
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
