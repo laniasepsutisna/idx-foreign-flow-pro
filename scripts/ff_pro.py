@@ -22,6 +22,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
+import thresholds as TH
+
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,9 +36,19 @@ COLS = ["StockCode", "OpenPrice", "Previous", "Close", "High", "Low", "Volume", 
 
 
 # ---------- data IDX ----------
+def write_json(f: Path, data) -> None:
+    """Tulis atomik: restart terjadwal di tengah penulisan tidak meninggalkan arsip rusak.
+    Nama sementara memuat PID agar server dan skrip backfill tidak saling menimpa."""
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data))
+    os.replace(tmp, f)
+
+
 class Idx:
     def __init__(self):
         self.s = None
+        self.rechecks = 0
 
     def _session(self):
         if self.s is None:
@@ -45,32 +57,61 @@ class Idx:
             self.s.get(IDX_PAGE, timeout=30)
         return self.s
 
+    def _cached(self, f: Path, d: dt.date) -> tuple[bool, list[dict] | None]:
+        """(pakai cache, baris). Arsip kosong = libur, kecuali masih baru — bisa ditulis sebelum IDX publish.
+        Arsip rusak (mis. restart saat menulis) dianggap belum ada. Pengambilan ulang dibatasi agar startup tetap cepat."""
+        try:
+            rows = json.loads(f.read_text()) or None
+        except ValueError:
+            print(f"[idx] {d} arsip rusak", flush=True)
+            rows = None
+        else:
+            if rows or d < dt.date.today() - dt.timedelta(days=TH.IDX_EMPTY_RECHECK_D):
+                return True, rows
+        if self.rechecks >= TH.IDX_EMPTY_RECHECK_MAX:
+            return True, None  # jatah habis; hari ini dilewati dulu, dicoba lagi pada pemuatan berikutnya
+        self.rechecks += 1
+        return False, None
+
     def day(self, d: dt.date) -> list[dict] | None:
         f = CACHE / f"idx_{d:%Y%m%d}.json"
-        if f.exists():
-            return json.loads(f.read_text()) or None
         today = d >= dt.date.today()
-        for attempt in range(1 if today else 4):
+        quick = today  # sekali coba, timeout pendek: jangan menahan startup server
+        if f.exists():
+            use, rows = self._cached(f, d)
+            if use:
+                return rows
+            quick = True  # arsip kosong/rusak → ambil ulang, tetapi tetap sekali coba
+        resp = None
+        for attempt in range(1 if quick else 4):
             try:
-                rows = self._session().get(IDX_API, params={"length": 9999, "start": 0, "date": f"{d:%Y%m%d}"},
-                                           timeout=15 if today else 30).json().get("data", [])
+                resp = self._session().get(IDX_API, params={"length": 9999, "start": 0, "date": f"{d:%Y%m%d}"},
+                                           timeout=15 if quick else 30)
+                rows = resp.json().get("data", [])
                 break
             except ValueError:
+                # IDX balas HTML, bukan JSON: hampir selalu tantangan/blokir Cloudflare di IP server
+                code = getattr(resp, "status_code", "?")
+                print(f"[idx] {d} bukan JSON (HTTP {code}) — kemungkinan diblokir Cloudflare", flush=True)
                 self.s = None
+                if quick:
+                    return None
                 time.sleep(3 * (attempt + 1))
             except Exception as e:  # noqa: BLE001
                 # IDX down/lambat: jangan gagalkan startup, pakai cache yang ada
                 print(f"[idx] {d} gagal: {e}", flush=True)
                 self.s = None
-                if today:
+                if quick:
                     return None
                 time.sleep(3 * (attempt + 1))
         else:
             return None
         rows = [{k: r.get(k) for k in COLS} for r in rows if (r.get("Volume") or 0) > 0]
-        if d < dt.date.today() or dt.datetime.now().hour >= 17:
-            CACHE.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps(rows))
+        # Hari ini hanya disimpan bila sudah ada isi; menyimpan hasil kosong membuat hari bursa itu dianggap libur.
+        if not today or (rows and dt.datetime.now().hour >= 17):
+            write_json(f, rows)
+        if rows and today:
+            print(f"[idx] {d} terambil ({len(rows)} saham)", flush=True)
         return rows or None
 
 
