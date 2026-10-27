@@ -177,8 +177,10 @@ const LV=['Undetected','Small','Normal','Big','Massive'];
 const ACT={BATAL:['dn','BATAL — tembus stop'],TARGET:['up','TARGET KENA — amankan profit'],KEJAR:['','JANGAN KEJAR — tunggu pullback'],
   ENTRY:['up','ENTRY — di zona'],ENTRY_B:['up','ENTRY bertahap — di bawah zona'],ANTRE:['','ANTRE di zona'],WAIT:['','WAIT & SEE — IHSG koreksi, tanpa entry baru'],NA:['mut','tanpa rencana']};
 const korMsg=m=>`IHSG terkoreksi <b>${sg(m.mkt20,1,'%')}</b> dalam 20 hari (≤ ${sg(m.corr,0,'%')}) — mode <b>KOREKSI</b>: tidak ada entry baru, prioritas <i>capital preservation</i>. Tunggu tren IHSG 20H pulih di atas ${sg(m.corr,0,'%')}.`;
-const monWarn=(e,p)=>{const k=e&&e.mode==='KOREKSI',r=p&&p.mode!=='RISK-ON';if(!k&&!r)return'';
-  return `<div class="warn" style="margin-top:8px">${k?`<b>KOREKSI</b> · IHSG ${sg(e.mkt20,1,'%')} 20H (ambang ${sg(e.corr,0,'%')})${r?` · intraday ${p.mode}`:''} — tanpa entry baru, pantau stop/target saja.`:`Intraday <b>${p.mode}</b> · lot ${p.size}% · utamakan grade A.`}</div>`};
+const monWarn=(e,p,n)=>{const k=e&&e.mode==='KOREKSI',r=p&&p.mode!=='RISK-ON';if(!k&&!r)return'';
+  return `<div class="warn">${k?`<b>KOREKSI</b> · IHSG ${sg(e.mkt20,1,'%')} 20H (ambang ${sg(e.corr,0,'%')})${r?` · intraday ${p.mode}`:''} — tanpa entry baru, pantau stop/target saja.`:`Intraday <b>${p.mode}</b> · lot ${p.size}% · utamakan grade A.`}${n?` <span style="opacity:.85">· ${n}</span>`:''}</div>`};
+const pagiWarn=m=>m.mode==='KOREKSI'?`<div class="warn">${korMsg(m)}</div>`:m.mode!=='RISK-ON'?`<div class="warn">Mode pasar <b>${m.mode}</b> — lot sudah dikecilkan ke ${m.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:'';
+const lvWarn=()=>{const w=tab==='mon'&&M&&M.rows.length?monWarn(M.eod_market,P&&P.mode,wStale):'';return !w?wLv:wStale||!wLv?w:wLv+w};
 const RULES={zone:'Harga masuk zona entry',stop:'Harga tembus stop',tgt:'Target tercapai',spike:'Lonjakan volume 5m ≥ 3×',flip:'Foreign&Co balik arah'};
 const TABS=['wl','pagi','mon','flow','alert','gate'],LT=['mon','flow','alert'];
 const FOOT={pl:'Rencana dari data EOD IDX (±17:00 WIB) — susun malam hari, validasi pagi 08:45–09:00 dengan IEP (harga pre-opening). Broker dari cache Stockbit 10 hari terakhir (minimal 5 hari). Bukan rekomendasi beli/jual.',
@@ -196,7 +198,7 @@ const from=new URLSearchParams(location.search).get('from');
 let tab=location.hash.slice(1)||(from==='live'?'mon':from==='pm'?'wl':savedTab())||PH_TAB[phase().ph];
 if(from)history.replaceState(null,'','/watchlist'+location.hash);
 let curPh=phase().ph;
-let R=null,P=null,M=null,F=null,ver=localStorage.pmVer||'all',open=new Set(),wPm='',wLv='';
+let R=null,P=null,M=null,F=null,ver=localStorage.pmVer||'all',open=new Set(),wPm='',wLv='',wStale='';
 const S={minv:+(localStorage.pmMinv||20),minf:+(localStorage.pmMinf||20),modal:+(localStorage.pmModal||100000000),risk:+(localStorage.pmRisk||1)};
 const AO=Object.assign({zone:1,stop:1,tgt:1,spike:1,flip:1,sound:1},JSON.parse(localStorage.liveAlert||'{}'));
 const rows=()=>R.rows.filter(r=>ver==='all'||r.broker);
@@ -254,7 +256,6 @@ function updIep(r,iep){const a=atIep(r,iep);$('a_'+r.code).innerHTML=action(r,ie
 function vPagi(){if(!R)return'';const rs=rows().filter(r=>r.grade!=='C'),key='pmIEP:'+R.date,iep=JSON.parse(localStorage[key]||'{}');
   if(!rs.length)return '<div class="card empty">Tidak ada kandidat grade A/B.</div>';
   return `<div class="card"><h3>Checklist Pagi — 08:45–09:00 WIB <small>(isi IEP = harga pre-opening dari aplikasi sekuritas; tersimpan di browser per tanggal · setelah 09:00 lanjut ke tab Monitor)</small></h3>
-  ${R.market.mode==='KOREKSI'?`<div class="warn" style="margin-top:8px">${korMsg(R.market)}</div>`:R.market.mode!=='RISK-ON'?`<div class="warn" style="margin-top:8px">Mode pasar <b>${R.market.mode}</b> — lot sudah dikecilkan ke ${R.market.size}%. Prioritaskan grade A; cek arah IHSG/rupiah pagi sebelum antre.</div>`:''}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Skor</th><th>Close</th><th>Zona Entry</th><th title="Close +3%: di atas ini jangan kejar">Gap Maks</th><th>Stop</th><th>Target</th><th class="c">IEP</th><th title="(IEP − Close) / Close">Gap %</th><th title="Sebelum IEP diisi = R/R rencana (dari batas atas zona); sesudahnya = (Target − IEP) / (IEP − Stop)">R/R</th><th title="Sebelum IEP diisi = lot rencana; sesudahnya dihitung ulang dari jarak IEP ke stop">Lot</th><th title="Lot × 100 × harga (IEP, atau batas atas zona bila IEP kosong)">Nilai</th><th class="l">Aksi</th></tr></thead><tbody>
   ${rs.map(r=>{const p=r.plan,v=iep[r.code],[a]=action(r,v),x=atIep(r,v);
     return `<tr><td class="l">${tk(r.code)}${tags(r)}</td><td class="c"><span class="badge ${GB[r.grade]}">${r.grade}</span></td><td class="b">${nf(r.score,1)}</td><td>${nf(r.close)}</td><td>${nf(p.e_lo)}–${nf(p.e_hi)}</td>
@@ -284,7 +285,6 @@ function vMon(){if(!M)return'';const rs=M.rows;
   if(!rs.length)return '<div class="card empty">Watchlist kosong — Rencana belum punya grade A/B. Pin saham lewat kotak di kanan atas.</div>';
   return `<div class="card"><h3>Monitor — ${rs.length}/${M.max} saham <small>(rencana dari EOD ${esc(M.eod)} · aksi dihitung ulang dari harga last · lot ikut mode intraday ${P?P.mode.size:100}%)</small></h3>
   ${R&&R.date!==M.eod?`<div class="warn" style="margin-top:8px">Tab Rencana sedang menampilkan EOD <b>${esc(R.date)}</b>; Monitor selalu memakai rencana EOD terbaru <b>${esc(M.eod)}</b>.</div>`:''}
-  ${monWarn(M.eod_market,P&&P.mode)}
   <div class="tw" style="margin-top:8px"><table><thead><tr><th class="l">Kode</th><th class="c">Grade</th><th>Close</th><th>Last</th><th>Δ%</th><th class="l">Posisi (stop → target)</th><th>Zona</th><th>Stop</th><th>Target</th><th>Lot</th><th>Vol×</th><th>Pace</th><th class="l">Flow hari ini</th><th class="l">Aksi</th></tr></thead><tbody>
   ${rs.map(r=>{const p=r.plan,[c,t]=ACT[r.act]||ACT.NA;
     return `<tr><td class="l">${pinBtn(r.code,r.pin)}${tk(r.code)} <a class="lnk" href="/mmd/${r.code}" target="_blank" title="MM Detector">MMD</a></td><td class="c">${r.grade?`<span class="badge ${GB[r.grade]||''}">${r.grade}</span>`:'<span class="chip">pin</span>'}</td>
@@ -340,7 +340,7 @@ function render(){const lv=LT.includes(tab);
   document.querySelectorAll('#ver button').forEach(b=>b.classList.toggle('on',b.dataset.v===ver));
   $('srch').classList.toggle('lv',lv);$('srch').classList.toggle('pl',!lv);
   $('meta').innerHTML=meta();$('foot').textContent=FOOT[lv?'lv':'pl'];
-  $('warn').innerHTML=lv?wLv:wPm;
+  $('warn').innerHTML=lv?lvWarn():wPm+(tab==='pagi'&&R&&rows().some(r=>r.grade!=='C')?pagiWarn(R.market):'');
   if(tab==='wl'&&R)cards();else $('cards').innerHTML='';
   $('view').innerHTML={wl:vWl,pagi:vPagi,gate:vGate,mon:vMon,flow:vFlow,alert:vAlert}[tab]()||'<div class="card empty"><div class="prog"><i></i></div>Memuat…</div>';
 }
@@ -357,14 +357,14 @@ async function loadPm(){
 let busy=false;
 async function loadLive(){if(busy||document.hidden)return;busy=true;
   try{const g=op=>fetch('/liveapi?op='+op,{cache:'no-store',signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw new Error('server sedang memuat/sibuk (HTTP '+r.status+')');return r.json()});[P,M,F]=await Promise.all([g('pulse'),g('monitor'),g('flow')]);
-    const m=P||M;wLv=m&&!m.live?`<div class="warn">Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.</div>`:'';
-    checkAlerts();tab==='pagi'?$('meta').innerHTML=meta():render()}catch(e){wLv='<div class="warn">Gagal memuat data live: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>';if(LT.includes(tab))render()}finally{busy=false}}
+    const m=P||M;wStale=m&&!m.live?`Belum ada data hari bursa baru (snapshot ${esc(m.date||'—')}). Poller aktif 08:45–16:15 WIB; harga Yahoo muncul ±10–15 menit setelah pembukaan 09:00.`:'';wLv=wStale?`<div class="warn">${wStale}</div>`:'';
+    checkAlerts();tab==='pagi'?$('meta').innerHTML=meta():render()}catch(e){wStale='';wLv='<div class="warn">Gagal memuat data live: '+esc(e.name==='TimeoutError'?'server tidak merespons 60 detik':e.message||e)+' — mencoba lagi otomatis tiap 30 detik.</div>';if(LT.includes(tab))render()}finally{busy=false}}
 function autoTab(){const ph=phase().ph;if(ph===curPh)return;curPh=ph;
   if(!savedTab()&&PH_TAB[ph]!==tab){tab=PH_TAB[ph];history.replaceState(null,'','#'+tab);render()}}
 const pollLive=()=>{autoTab();if(LT.includes(tab)||(M&&M.active))loadLive()};
 
 async function pin(c){c=(c||'').trim().toUpperCase();if(!c)return;
-  const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){wLv=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;render();return}
+  const r=await fetch('/liveapi?op=pin&sym='+encodeURIComponent(c),{cache:'no-store'});if(!r.ok){wStale='';wLv=`<div class="warn">Kode ${esc(c)} tidak dikenal.</div>`;render();return}
   $('pinIn').value='';busy=false;loadLive()}
 
 $('tkl').innerHTML=D.tickers.map(t=>`<option value="${t}">`).join('');
