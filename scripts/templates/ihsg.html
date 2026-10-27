@@ -121,16 +121,22 @@ table.mini td{padding:5px 4px;font-size:12px}table.mini tr.sep td{padding:0;bord
 .ntool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.ntool .nc{margin:0}.nopt{display:flex;gap:8px;align-items:center}
 .nsr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--in);border-radius:8px;padding:6px 10px;margin:10px 0 4px}.nsr svg{width:15px;height:15px;color:var(--mut);flex:none}.nsr input{flex:1;border:0;background:none;color:var(--txt);font:inherit;outline:none}
 .day{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:14px 0 2px;display:flex;gap:6px;align-items:center}.day span{background:var(--line);border-radius:8px;padding:0 6px;letter-spacing:0}
-.flow{list-style:none;margin:0;padding:0}.flow li{display:grid;grid-template-columns:38px auto 1fr;gap:0 4px;align-items:start;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.flow{list-style:none;margin:0;padding:0}.flow li{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.rel .flow li{grid-template-columns:auto auto 1fr;gap:0 6px}
 .flow li:hover{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 6%)}.flow li.sel{background:color-mix(in srgb,var(--blue) 16%,transparent)}
 .flow .tm{color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums;padding-top:1px}.flow .dot{margin-top:5px}.flow b{font-weight:600;font-size:13px;line-height:1.4;display:block}.flow small{color:var(--mut);font-size:11px;display:block;margin-top:3px}
 .thm{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}.thm:hover,.thm.on{border-color:var(--blue)}.thm.on{background:color-mix(in srgb,var(--blue) 10%,transparent)}
 .thm .th{display:flex;align-items:center;gap:8px;font-size:12px}.thm .th .mut{font-size:11px}.thm .sc{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}.thm .bar3{height:4px;margin:7px 0}
 .thm .tl{display:block;font-size:11.5px;color:var(--mut);text-decoration:none;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.thm .tl:hover{color:var(--blue)}
 .ics{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.ic{font-size:10px;padding:0 6px;border-radius:8px;border:1px solid currentColor;text-decoration:none;line-height:16px;white-space:nowrap}.ic.up{color:var(--up)}.ic.dn{color:var(--dn)}.ic.neu{color:var(--mut)}.ic.tk{font-weight:700}a.ic:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
-.irow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}.irow:last-child{border-bottom:0}.irow:hover b{color:var(--blue)}.irow .sc{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}.irow .sc.neu{color:var(--mut)}
-.itk{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px}.itk a{font-size:10.5px;color:var(--mut);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:0 6px}.itk a:hover{color:var(--blue);border-color:var(--blue)}
-.isub{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}.iwhy{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;display:grid;gap:6px}
+.imap{border:1px solid var(--line);border-left:3px solid var(--mut);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;background:var(--panel2)}
+.imap.t-up{border-left-color:var(--up)}.imap.t-dn{border-left-color:var(--dn)}.imap.t-neu{border-left-color:#f59e0b}
+.imap:hover{border-top-color:var(--blue);border-right-color:var(--blue);border-bottom-color:var(--blue)}.imap .imh{display:flex;align-items:baseline;gap:8px}
+.imap .imh b{flex:1;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.imap .imh a{color:inherit;text-decoration:none}.imap:hover .imh a{color:var(--blue)}
+.imap .sc{flex:none;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.imap .sc.neu{color:var(--mut)}
+.itk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.itk a{font-size:10.5px;color:var(--mut);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:0 6px;line-height:18px}.itk a:hover{color:var(--blue);border-color:var(--blue)}
+.itk .n{margin-left:auto;font-size:10.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.isub{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 6px}.iwhy{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;display:grid;gap:6px}
 .srcs{display:flex;flex-wrap:wrap;gap:5px}.srcs span{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:2px 8px;color:var(--mut)}.srcs b{color:var(--txt)}
 .drw{position:fixed;inset:0;z-index:60;pointer-events:none}.drw .dbk{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
 .drw .dpn{position:absolute;top:0;right:0;bottom:0;width:min(780px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.4);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
@@ -395,15 +401,16 @@ function vMacro(){if(!X)return ctxLoading('makro');const E=X.err||{};
     <div class="note">Titik hijau/merah = arah gerak hari terakhir positif/negatif untuk IHSG (Rupiah/DXY/yield naik = negatif; EIDO/S&amp;P/HSI naik = positif).</div></div>`}
 const nItem=n=>`<li class="${n.id===nsel?'sel':''}"><i class="dot ${n.s>0?'up':n.s<0?'dn':'neu'}"></i><a href="#news" data-nid="${esc(n.id)}">${esc(n.t)}</a><small>${esc(n.cat)}${n.hi?' · <b class="hi">Dampak tinggi</b>':''} · ${esc(n.src)}${n.ts?' · '+ago(n.ts):''}</small></li>`;
 let nsel=null;const ART={};
-const imin=()=>X&&X.imp?X.imp.min:.15,ID=d=>d>=imin()?'up':d<=-imin()?'dn':'neu',impT=d=>d>=imin()?'Potensi naik':d<=-imin()?'Potensi turun':'Netral';
+const imin=()=>X&&X.imp?X.imp.min:.15,ID=d=>d>=imin()?'up':d<=-imin()?'dn':'neu',impT=d=>d>=imin()?'Potensi naik':d<=-imin()?'Potensi turun':'Netral',impS=d=>d>=imin()?'Naik':d<=-imin()?'Turun':'Netral';
 const ichip=i=>i.g?`<span class="ic ${ID(i.d)}" title="${esc(impT(i.d)+' · '+i.why+' · '+i.tk.join(', '))}">${esc(i.k)}</span>`
   :`<a class="ic tk ${ID(i.d)}" href="/mmd/${esc(i.k)}" title="${esc(impT(i.d)+' · '+i.why)} · klik: MM Detector">${esc(i.k)}</a>`;
 const ichips=n=>n.imp&&n.imp.length?`<span class="ics">${n.imp.slice(0,5).map(ichip).join('')}</span>`:'';
 function vImp(){const I=X.imp,hd=`<div class="card"><h3>Dampak ke Saham/Sektor <small>· ${I?I.win:48} jam</small></h3><div class="uline"></div>`;
   if(!I||!I.grp.length&&!I.stk.length)return hd+`<div class="mut">Belum ada berita yang terpetakan ke saham/sektor.</div></div>`;
-  const row=(a,g)=>`<div class="irow" data-nid="${esc(a.ids[0])}"><b>${g?esc(a.k):`<a class="ic tk ${ID(a.avg)}" href="/mmd/${esc(a.k)}" title="MM Detector">${esc(a.k)}</a>`}</b><span class="mut">${a.n} berita · <span class="up">${a.pos}</span>/<span class="dn">${a.neg}</span></span><span class="sc ${ID(a.avg)}">${impT(a.avg)} ${sg(a.avg,2)}</span>${g?`<div class="itk">${a.tk.map(t=>`<a href="/mmd/${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
-  return hd+(I.grp.length?`<div class="isub">Sektor / kelompok</div>${I.grp.map(a=>row(a,1)).join('')}`:'')+(I.stk.length?`<div class="isub">Saham disebut langsung</div>${I.stk.map(a=>row(a,0)).join('')}`:'')
-    +`<div class="note">Potensi dampak berbasis aturan judul, bukan kepastian. Arah = arah tema × sensitivitas kelompok (mis. rupiah melemah → eksportir naik), atau sentimen judul untuk saham yang disebut langsung; rata-rata berbobot (dampak tinggi 2×), |arah| ≥ ${sg(I.min,2).replace('+','')} = potensi naik/turun. Angka hijau/merah = jumlah berita potensi naik/turun. Klik baris → berita, klik kode → MM Detector untuk konfirmasi flow.</div></div>`}
+  const row=(a,g)=>{const d=ID(a.avg),tip=`${impT(a.avg)} ${sg(a.avg,2)} · ${a.n} berita · naik ${a.pos} / turun ${a.neg}`;
+    return `<div class="imap t-${d}" data-nid="${esc(a.ids[0])}" title="${esc(tip)}"><div class="imh"><b title="${esc(a.k)}">${g?esc(a.k):`<a href="/mmd/${esc(a.k)}">${esc(a.k)}</a>`}</b><span class="sc ${d}">${impS(a.avg)} ${sg(a.avg,2)}</span></div>${g?`<div class="itk">${a.tk.map(t=>`<a href="/mmd/${esc(t)}">${esc(t)}</a>`).join('')}<span class="n">${a.n}</span></div>`:''}</div>`};
+  return hd+(I.grp.length?`<div class="isub">Sektor</div>${I.grp.map(a=>row(a,1)).join('')}`:'')+(I.stk.length?`<div class="isub">Saham</div>${I.stk.map(a=>row(a,0)).join('')}`:'')
+    +`<div class="note">Aturan judul, bukan sinyal. Ketuk baris → berita · kode → MM Detector.</div></div>`}
 function vReader(){const n=X&&X.news.find(x=>x.id===nsel);
   if(!n)return '<div class="empty">Pilih berita di daftar untuk dibaca di sini.</div>';
   const a=ART[nsel],sb=n.s>0?['up','positif']:n.s<0?['dn','negatif']:['neu','netral'];
@@ -423,7 +430,7 @@ const bar3=(p,z,g)=>{const t=p+z+g||1;return `<div class="bar3"><i style="width:
 function themes(){const N=X.news,cats=X.cats||{};return NC.filter(c=>c!=='Semua'&&cats[c]).map(c=>{const L=N.filter(n=>n.cat===c),p=L.filter(n=>n.s>0).length,g=L.filter(n=>n.s<0).length;
   return {c,L,p,g,z:L.length-p-g,av:L.reduce((a,n)=>a+n.s,0)/L.length,w:L.reduce((a,n)=>a+(n.w||0),0),hi:L.filter(n=>n.hi).length}}).sort((a,b)=>b.w-a.w)}
 function vNList(){const L=nFilt();if(!L.length)return '<div class="empty">Tidak ada berita yang cocok dengan filter.</div>';
-  const row=(n,i)=>`<li class="${n.id===nsel?'sel':''}" data-nid="${esc(n.id)}"><span class="tm">${nsort==='t'?hm(n.ts):i+1}</span><i class="dot ${sd(n)}"></i><div><b>${esc(n.t)}</b><small><span class="ct">${esc(n.cat)}</span>${n.hi?'<span class="hi">Dampak tinggi</span>':''}${esc(n.src)}${n.ts?' · '+ago(n.ts)+' lalu':''}</small>${ichips(n)}</div></li>`;
+  const row=n=>`<li class="${n.id===nsel?'sel':''}" data-nid="${esc(n.id)}"><i class="dot ${sd(n)}"></i><div><b>${esc(n.t)}</b><small><span class="ct">${esc(n.cat)}</span>${n.hi?'<span class="hi">Dampak tinggi</span>':''}${esc(n.src)}${n.ts?' · '+ago(n.ts)+' lalu':''}</small>${ichips(n)}</div></li>`;
   if(nsort!=='t')return `<ul class="flow">${L.map(row).join('')}</ul>`;
   const G=[];L.forEach(n=>{const k=dayL(n.ts);(G.at(-1)&&G.at(-1).k===k?G.at(-1).L:(G.push({k,L:[]}),G.at(-1).L)).push(n)});
   return G.map(g=>`<div class="day">${esc(g.k)} <span>${g.L.length}</span></div><ul class="flow">${g.L.map(row).join('')}</ul>`).join('')}
@@ -482,7 +489,7 @@ function vNews(){if(!X)return ctxLoading('berita');const s=X.sent,E=X.err||{};
     ${s.n?`<div class="kv" style="margin-top:8px"><span>${s.n} berita 48 jam · ${s.hi||0} dampak tinggi</span><span><b class="up">${s.pos}</b> positif · <b class="dn">${s.neg}</b> negatif · skor <b>${sg(s.avg,2)}</b></span></div>`:''}
     <div class="note" title="Portal kredibel: Kontan, Bisnis, CNBC Indonesia, Kompas, Katadata, Bloomberg Technoz, Investor.id, IDX Channel, Antara, Reuters, dll. Hanya judul berdampak ke saham, moneter, kebijakan, politik, MSCI, ekonomi, atau global→Indonesia. Sentimen = skor kata kunci judul −1…+1, dampak tinggi bobot 2×.">Google News portal kredibel · urut dampak × kebaruan · sentimen = skor judul (−1…+1) · update ${X.ttl>=1800?'30':'10'} mnt.</div></div>`}
 let nc=localStorage.ihNc||'Semua';const NC=['Semua','Pasar Saham','MSCI','Moneter','Kebijakan','Politik','Ekonomi','Global'];
-document.addEventListener('click',e=>{if(e.target.closest('a.ic,.itk a'))return;const ni=e.target.closest('[data-nid]');if(ni){e.preventDefault();openNews(ni.dataset.nid);return}
+document.addEventListener('click',e=>{if(e.target.closest('a.ic,.itk a,.imh a'))return;const ni=e.target.closest('[data-nid]');if(ni){e.preventDefault();openNews(ni.dataset.nid);return}
   if(e.target.closest('[data-dclose]')){closeNews();return}
   const dn=e.target.closest('[data-dnav]');if(dn){const L=nFilt(),i=L.findIndex(n=>n.id===nsel)+ +dn.dataset.dnav;if(L[i])openNews(L[i].id);return}
   const b=e.target.closest('[data-nc]');if(b){nc=localStorage.ihNc=b.dataset.nc===nc&&tab==='news'&&b.classList.contains('thm')?'Semua':b.dataset.nc;if(tab==='news')updNews();else if($('cNews'))$('cNews').innerHTML=vNews();return}
