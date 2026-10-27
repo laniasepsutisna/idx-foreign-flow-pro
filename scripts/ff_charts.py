@@ -1441,6 +1441,16 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                          "eta": round(ahead, 1) if j["state"] != "done" else 0})
         return {"rows": rows, "rate": 3}
 
+    def health() -> dict:
+        """Kondisi server tanpa perlu login: rentang data IDX yang dimuat + hasil percobaan terakhir ke IDX.
+        Dipakai health check Fly/Railway dan untuk memastikan data hari ini benar-benar masuk."""
+        import ff_pro
+        st = ff_pro.STATUS
+        return {"ok": True, "now": dt.datetime.now().isoformat(timespec="seconds"),
+                "idx": {"from": dates[0], "to": dates[-1], "days": len(dates), "stocks": len(tickers)},
+                "fetch": {"date": st["date"], "ok": st["ok"], "err": st["err"],
+                          "age_s": round(time.time() - st["ts"]) if st["ts"] else None}}
+
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -1479,7 +1489,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
         def _get(self):
             path = self.path.split("?")[0].strip("/")
             if path == "healthz":
-                return self.send(200, "ok", "text/plain")
+                return self.send(200, json.dumps(health()), "application/json")
             if serve_pwa(self, path) or gate(self):
                 return None
             if path in ("stock-explorer", "explorer"):

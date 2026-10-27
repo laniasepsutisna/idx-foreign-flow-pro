@@ -508,7 +508,7 @@ Daftar kode broker per kelompok ada di `brokers.json`. Daftar ini heuristik; ses
 | Garis broker tidak muncul di chart | Tidak ada token, atau `idx-bandarmologi` tidak ada di folder sejajar |
 | Banyak hari ⚠ di Highlight | Stockbit throttle; refresh setelah ±10 menit |
 | Port 8765 sudah dipakai | Matikan proses `ff_pro.py serve` lama, atau pakai `--port` lain |
-| Data hari ini belum ada | Tunggu ±17:00 WIB lalu restart server (otomatis 17:30 dan 06:30 via `FF Pro Server`) |
+| Data hari ini belum ada | Tunggu ±17:00 WIB lalu restart server (otomatis 17:30 dan 06:30 via `FF Pro Server`). Cek `GET /healthz` (tanpa login): `idx.to` = tanggal data yang dipakai, `fetch.err` = alasan percobaan terakhir gagal |
 | Halaman tidak bisa dibuka tak lama setelah laptop dinyalakan | Server masih memuat data IDX (beberapa menit setelah login); tunggu lalu refresh |
 | Loading lama/stuck setelah idle lalu refresh | Memori server dipindah ke pagefile karena RAM penuh; pastikan task `ForeignFlow-KeepWarm` aktif, tutup aplikasi yang tidak dipakai |
 | Request pertama Pre-Market ±3–4 detik | Cache 5 menit kedaluwarsa atau valuasi masih diambil (cache dilewati selama `fund_pending` belum kosong) |

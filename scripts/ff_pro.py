@@ -36,6 +36,14 @@ COLS = ["StockCode", "OpenPrice", "Previous", "Close", "High", "Low", "Volume", 
 
 
 # ---------- data IDX ----------
+# Hasil percobaan terakhir ke IDX; dibaca /healthz supaya kondisi server bisa dicek tanpa login.
+STATUS: dict = {"ts": 0.0, "date": None, "ok": False, "err": None}
+
+
+def _status(d: dt.date, ok: bool, err: str | None) -> None:
+    STATUS.update(ts=time.time(), date=d.isoformat(), ok=ok, err=err)
+
+
 def write_json(f: Path, data) -> None:
     """Tulis atomik: restart terjadwal di tengah penulisan tidak meninggalkan arsip rusak.
     Nama sementara memuat PID agar server dan skrip backfill tidak saling menimpa."""
@@ -93,6 +101,7 @@ class Idx:
                 # IDX balas HTML, bukan JSON: hampir selalu tantangan/blokir Cloudflare di IP server
                 code = getattr(resp, "status_code", "?")
                 print(f"[idx] {d} bukan JSON (HTTP {code}) — kemungkinan diblokir Cloudflare", flush=True)
+                _status(d, False, f"HTTP {code} bukan JSON — kemungkinan diblokir Cloudflare")
                 self.s = None
                 if quick:
                     return None
@@ -100,6 +109,7 @@ class Idx:
             except Exception as e:  # noqa: BLE001
                 # IDX down/lambat: jangan gagalkan startup, pakai cache yang ada
                 print(f"[idx] {d} gagal: {e}", flush=True)
+                _status(d, False, f"{type(e).__name__}: {e}"[:160])
                 self.s = None
                 if quick:
                     return None
@@ -107,6 +117,7 @@ class Idx:
         else:
             return None
         rows = [{k: r.get(k) for k in COLS} for r in rows if (r.get("Volume") or 0) > 0]
+        _status(d, bool(rows), None if rows else "IDX membalas tanpa data (belum publish / hari libur)")
         # Hari ini hanya disimpan bila sudah ada isi; menyimpan hasil kosong membuat hari bursa itu dianggap libur.
         if not today or (rows and dt.datetime.now().hour >= 17):
             write_json(f, rows)

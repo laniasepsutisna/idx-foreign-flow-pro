@@ -59,6 +59,19 @@ def test_today_blocked_logs_cloudflare(tmp_path, monkeypatch, capsys):
     assert "diblokir Cloudflare" in capsys.readouterr().out
 
 
+def test_status_recorded(tmp_path, monkeypatch):
+    """Hasil percobaan terakhir ke IDX dicatat untuk /healthz: blokir lalu pengambilan sukses."""
+    today = dt.date.today()
+    o, _ = idx(tmp_path, monkeypatch, None, [ROW])
+    o.day(today)
+    assert ff_pro.STATUS["date"] == today.isoformat()
+    assert ff_pro.STATUS["ok"] is False
+    assert "Cloudflare" in ff_pro.STATUS["err"]
+    o.day(today)
+    assert ff_pro.STATUS["ok"] is True
+    assert ff_pro.STATUS["err"] is None
+
+
 def test_recent_empty_archive_refetched(tmp_path, monkeypatch):
     """Arsip kosong yang masih baru (mis. ditulis sebelum IDX publish) diambil ulang dan ditimpa."""
     d = dt.date.today() - dt.timedelta(days=1)
