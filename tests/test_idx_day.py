@@ -2,7 +2,7 @@
 import datetime as dt
 import json
 
-from test_vsa import fc  # noqa: F401  (sys.path → scripts)
+from test_vsa import fc  # (sys.path → scripts)
 
 import ff_pro  # noqa: E402
 import thresholds as TH  # noqa: E402
@@ -59,6 +59,19 @@ def test_today_blocked_logs_cloudflare(tmp_path, monkeypatch, capsys):
     assert "diblokir Cloudflare" in capsys.readouterr().out
 
 
+def test_status_recorded(tmp_path, monkeypatch):
+    """Hasil percobaan terakhir ke IDX dicatat untuk /healthz: blokir lalu pengambilan sukses."""
+    today = dt.date.today()
+    o, _ = idx(tmp_path, monkeypatch, None, [ROW])
+    o.day(today)
+    assert fc.IDX_STATUS["date"] == today.isoformat()
+    assert fc.IDX_STATUS["ok"] is False
+    assert "Cloudflare" in fc.IDX_STATUS["err"]
+    o.day(today)
+    assert fc.IDX_STATUS["ok"] is True
+    assert fc.IDX_STATUS["err"] is None
+
+
 def test_recent_empty_archive_refetched(tmp_path, monkeypatch):
     """Arsip kosong yang masih baru (mis. ditulis sebelum IDX publish) diambil ulang dan ditimpa."""
     d = dt.date.today() - dt.timedelta(days=1)
@@ -89,6 +102,13 @@ def test_corrupt_archive_refetched(tmp_path, monkeypatch):
     assert o.day(d) == [{k: ROW.get(k) for k in ff_pro.COLS}]
     assert s.calls == 1
     assert json.loads(f.read_text())[0]["StockCode"] == "MAPA"
+
+
+def test_proxies_from_env(monkeypatch):
+    monkeypatch.delenv("FF_PRO_IDX_PROXY", raising=False)
+    assert ff_pro.proxies() is None
+    monkeypatch.setenv("FF_PRO_IDX_PROXY", "http://1.2.3.4:8080")
+    assert ff_pro.proxies() == {"http": "http://1.2.3.4:8080", "https": "http://1.2.3.4:8080"}
 
 
 def test_write_json_atomic(tmp_path):
