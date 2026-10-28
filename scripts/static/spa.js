@@ -35,20 +35,10 @@
       return r;
     }));
   };
-  const oPush = history.pushState.bind(history), oRep = history.replaceState.bind(history);
-  const depth = () => (history.state && history.state.ff) || 0;
-  history.replaceState = (state, title, url) => {
-    const cur = (history.state && typeof history.state === 'object') ? history.state : {};
-    const s = Object.assign({}, cur, state || {});
-    if (s.ff == null) s.ff = 0;
-    oRep(s, title, url);
-    at = location.pathname + location.search;
-  };
-  history.pushState = (state, title, url) => {
-    oPush(Object.assign({}, state || {}, {ff: depth() + 1}), title, url);
-    at = location.pathname + location.search;
-  };
-  if (!history.state || history.state.ff == null) oRep({ff: 0}, '', location.href);
+  for (const m of ['pushState', 'replaceState']) {
+    const o = history[m].bind(history);
+    history[m] = (...a) => { o(...a); at = location.pathname + location.search; };
+  }
 
   function leave() {
     const s = res;
@@ -65,37 +55,7 @@
   off.title = 'Tidak ada koneksi: data yang tampil adalah salinan terakhir yang tersimpan di perangkat';
   off.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.46"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/></svg>Offline · data cache';
   const online = () => { off.style.display = navigator.onLine ? 'none' : 'flex'; };
-  const inAppNav = () => W.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (max-width: 760px)').matches;
-  const backBtn = D.createElement('button');
-  backBtn.id = 'spaBack';
-  backBtn.className = 'ri';
-  backBtn.type = 'button';
-  backBtn.title = 'Kembali';
-  backBtn.setAttribute('aria-label', 'Kembali');
-  backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>';
-  backBtn.onclick = () => { if (depth() > 0) history.back(); else go('/'); };
-  const placeBack = () => {
-    const mobile = W.matchMedia('(max-width: 760px)').matches;
-    if (mobile) {
-      const host = D.querySelector('.top, #lhd, header');
-      if (host) { host.insertBefore(backBtn, host.firstChild); return; }
-      const h1 = D.querySelector('main > h1');
-      if (h1) {
-        const row = D.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:8px';
-        h1.before(row);
-        row.append(backBtn, h1);
-        return;
-      }
-    }
-    const rail = D.querySelector('.rail');
-    const logo = rail && rail.querySelector('.logo');
-    if (logo) logo.after(backBtn);
-    else if (rail) rail.insertBefore(backBtn, rail.firstChild);
-    else D.body.append(backBtn);
-  };
-  const syncBack = () => { backBtn.hidden = !(inAppNav() && depth() > 0); };
-  const mount = () => { placeBack(); syncBack(); D.body.append(bar, off); online(); };
+  const mount = () => { D.body.append(bar, off); online(); };
   let barT;
   const progress = p => {
     oCT(barT);
@@ -147,8 +107,6 @@
       e.remove();
     }
     if (u.hash) D.getElementById(decodeURIComponent(u.hash.slice(1)))?.scrollIntoView();
-    placeBack();
-    syncBack();
     progress(100);
   }
   W.spaGo = href => go(href);
@@ -170,5 +128,5 @@
   oAdd.call(W, 'online', online);
   oAdd.call(W, 'offline', online);
   oAdd.call(D, 'DOMContentLoaded', mount);
-  if ('serviceWorker' in navigator) oAdd.call(W, 'load', () => navigator.serviceWorker.register('/sw.js').catch(() => 0));
+  if ('serviceWorker' in navigator) oAdd.call(W, 'load', () => navigator.serviceWorker.register('/sw.js?v=15').catch(() => 0));
 })();

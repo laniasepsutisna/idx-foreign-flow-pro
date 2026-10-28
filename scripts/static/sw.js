@@ -1,7 +1,7 @@
-const VER = 'ffpro-v11';
+const VER = 'ffpro-v15';
 const PAGES = ['/', '/watchlist', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
 const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/spa.js', '/palette.js'];
-const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx|portfolio|pfapi)/;
+const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx|portfolio|pfapi|fundaapi|cicil)/;
 const SLOW_MS = 6000;
 
 const OFFLINE = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,6 +36,8 @@ async function warm() {
 }
 
 function store(c, req, res) {
+  const ct = (res.headers.get('content-type') || '');
+  if (ct.includes('text/html')) return; // HTML no-store: jangan pakai salinan lama (tab/fitur baru hilang)
   if ((res.ok && !res.redirected) || res.type === 'opaque') return c.put(req, res.clone());
 }
 
@@ -44,9 +46,21 @@ async function networkFirst(e, req) {
   const net = fetch(req).then(res => { store(c, req, res); return res; });
   e.waitUntil(net.catch(() => 0));
   const cached = c.match(req);
-  const slow = new Promise(r => setTimeout(() => cached.then(m => m && r(m)), SLOW_MS));
+  const html = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (!html) {
+    const slow = new Promise(r => setTimeout(() => cached.then(m => m && r(m)), SLOW_MS));
+    try {
+      const r = await Promise.race([net, slow]);
+      if (r.status >= 500) return (await cached) || r;
+      return r;
+    } catch (_) {
+      const m = await cached;
+      if (m) return m;
+      return new Response(JSON.stringify({error: 'offline'}), {status: 503, headers: {'Content-Type': 'application/json'}});
+    }
+  }
   try {
-    const r = await Promise.race([net, slow]);
+    const r = await net;
     if (r.status >= 500) return (await cached) || r;
     return r;
   } catch (_) {
