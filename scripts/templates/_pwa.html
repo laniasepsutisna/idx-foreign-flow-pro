@@ -10,8 +10,9 @@
 @media (display-mode:standalone),(display-mode:fullscreen){body:has(>.rail){padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}}
 #spaBar{position:fixed;top:0;left:0;height:2px;width:0;background:#2563eb;z-index:10001;opacity:0;pointer-events:none;transition:width .25s ease,opacity .3s}
 #spaBack{display:none;flex-shrink:0;pointer-events:auto}
-@media (display-mode:standalone),(display-mode:fullscreen){#spaBack{display:grid}}
-@media (max-width:760px){#spaBack{display:grid}.rail #spaBack{display:none!important}}</style>
+@media (display-mode:standalone),(display-mode:fullscreen){#spaBack:not([hidden]){display:grid}}
+@media (max-width:760px){#spaBack:not([hidden]){display:grid}.rail #spaBack{display:none!important}}
+#spaBack[hidden]{display:none!important}</style>
 <script data-shell>window.spaGo=u=>{location.href=u}</script>
 <script src="/palette.js" data-shell></script>
 <script src="/spa.js" data-shell></script>
