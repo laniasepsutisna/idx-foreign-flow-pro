@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import sys
 import threading
@@ -26,6 +27,21 @@ BROKSUM = Path(os.environ.get("FF_PRO_BROKSUM") or ROOT.parent / "idx-bandarmolo
 HOST = os.environ.get("FF_PRO_HOST", "127.0.0.1")
 AUTH = os.environ.get("FF_PRO_AUTH", "")
 USERS = os.environ.get("FF_PRO_USERS", "")
+
+
+def json_dump(obj) -> str:
+    """JSON untuk browser: NaN/Inf → null (json.dumps bawaan menulis NaN yang ditolak JSON.parse)."""
+    def clean(o):
+        if isinstance(o, float):
+            return o if math.isfinite(o) else None
+        if isinstance(o, dict):
+            return {k: clean(v) for k, v in o.items()}
+        if isinstance(o, (list, tuple)):
+            return [clean(v) for v in o]
+        if isinstance(o, np.generic):
+            return clean(o.item())
+        return o
+    return json.dumps(clean(obj), default=float, allow_nan=False)
 
 
 SESSION_DAYS = 7
@@ -486,7 +502,7 @@ def fund_data(sym: str, fetch: bool = True) -> dict | None:
             "ma50": round(float(h.tail(50).mean())), "ma200": round(float(h.tail(200).mean())),
         }
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(out), encoding="utf-8")
+        f.write_text(json_dump(out), encoding="utf-8")
         return out
     except Exception as e:  # noqa: BLE001
         print(f"[fund] {sym} gagal: {e}")
@@ -709,7 +725,8 @@ def funda_data(ex_rows: list[dict], get_fund, syariah: set | None = None) -> dic
     sy = set(syariah or [])
     rows, pending = [], []
     for r in ex_rows:
-        if r["avg10"] < TH.FUNDA_VALUE_MIN:
+        avg = r.get("avg10")
+        if not isinstance(avg, (int, float)) or isinstance(avg, bool) or not math.isfinite(avg) or avg < TH.FUNDA_VALUE_MIN:
             continue
         fund = get_fund(r["code"])
         if not fund:
@@ -1168,7 +1185,7 @@ def html_of(template: str, data: dict) -> str:
     if "<!--__QUEUE__-->" in html:
         html = html.replace("<!--__QUEUE__-->", (HERE / "templates" / "_queue.html").read_text(encoding="utf-8"))
     html = html.replace("</head>", (HERE / "templates" / "_pwa.html").read_text(encoding="utf-8") + "</head>", 1)
-    return html.replace("/*__DATA__*/null", json.dumps(data, default=float).replace("<", "\\u003c"))
+    return html.replace("/*__DATA__*/null", json_dump(data).replace("<", "\\u003c"))
 
 
 PWA_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "text/javascript; charset=utf-8",
@@ -1557,7 +1574,7 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             if path == "cicil":
                 return self.send(200, json.dumps(cicil_scan or {"state": "loading"}), "application/json")
             if path == "fundaapi":
-                return self.send(200, json.dumps(funda_api()), "application/json")
+                return self.send(200, json_dump(funda_api()), "application/json")
             if path.startswith("status/"):
                 sym = path[7:].upper()
                 j = dict(jobs.get(sym) or {"state": "none"})

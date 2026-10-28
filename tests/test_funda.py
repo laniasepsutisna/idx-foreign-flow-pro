@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 
 from test_narasi import FUND_INDF
@@ -58,6 +60,28 @@ def test_funda_data_mapa_indf(monkeypatch):
     assert by["INDF"]["zone"] == fc.fund_read(FUND_INDF, by["INDF"]["close"], "acc")["zone"]
     assert r["th"]["dy"] == TH.DY_HIGH and r["th"]["val"] == 0.0
     assert r["pending"] == []
+
+
+def test_json_dump_strips_nan_for_browser():
+    d = json.loads(fc.json_dump({"per": float("nan"), "roe": 12.1, "hi": float("inf")}))
+    assert d["per"] is None and d["hi"] is None and d["roe"] == 12.1
+
+
+def test_funda_data_json_safe_when_yahoo_nan(monkeypatch):
+    monkeypatch.setattr(TH, "FUNDA_VALUE_MIN", 0.0)
+    df = pd.concat([load("MAPA")])
+    ex = fc.explorer_data(df)
+    r = fc.funda_data(ex["rows"], lambda s: {**FUND_MAPA, "per_now": float("nan")} if s == "MAPA" else None, set())
+    body = json.loads(fc.json_dump(r))
+    by = {x["code"]: x for x in body["rows"]}
+    assert by["MAPA"]["per"] is None and by["MAPA"]["ok"] is True
+
+
+def test_funda_skips_nonfinite_avg10(monkeypatch):
+    monkeypatch.setattr(TH, "FUNDA_VALUE_MIN", 0.0)
+    r = fc.funda_data([{"code": "MAPA", "close": 585, "avg10": float("nan"), "nf20": 0, "fp": 30, "power": "MFP"}],
+                      lambda s: FUND_MAPA, set())
+    assert r["rows"] == [] and r["pending"] == []
 
 
 def test_funda_data_pending_without_cache(monkeypatch):

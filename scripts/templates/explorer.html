@@ -107,9 +107,11 @@ td.tk{white-space:nowrap}
     <div class="f"><span>Status BoW</span><select id="c_cicil" style="grid-column:span 2"><option value="">Semua</option><option value="siap">Buy on Weakness</option><option value="acc">Buy on Weakness + Wait &amp; See</option></select></div>
     <button class="btn" id="apply">Terapkan</button>
   </div>
-  <h3>Jangka panjang · Dividen</h3>
-  <div id="fundaPresets"></div>
-  <div class="sub" id="fundaHint">Syarat perusahaan bagus &amp; dividen = objek Why &amp; How. Klik ticker → chart.</div>
+  <div id="funda" style="display:none">
+    <h3>Jangka panjang · Dividen</h3>
+    <div id="fundaPresets"></div>
+    <div class="sub" id="fundaHint">Syarat perusahaan bagus &amp; dividen = objek Why &amp; How. Klik ticker → chart.</div>
+  </div>
   <h3>Detail chart</h3>
   <div class="sub">Klik ticker untuk menyalin command chart:</div>
   <div class="cmd" id="cmd">—</div>
@@ -258,8 +260,9 @@ function setTab(t){
   tab=t; if(t==='funda') history.replaceState(null,'','#funda');
   else if(location.hash==='#funda') history.replaceState(null,'',location.pathname);
   document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
-  $('basic').style.display=t==='custom'?'none':'';
+  $('basic').style.display=t==='basic'?'':'none';
   $('custom').style.display=t==='custom'?'':'none';
+  $('funda').style.display=t==='funda'?'':'none';
   $('lg').style.display=t==='funda'?'none':'';
   sortKey=null; if(t==='funda'){loadFunda(); drawFunda()} else draw();
 }
