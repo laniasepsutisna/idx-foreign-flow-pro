@@ -58,8 +58,9 @@ body.light .warn{background:#fffbeb;color:#92400e}
 @keyframes pg{0%{margin-left:-40%}100%{margin-left:100%}}
 /* ihsg */
 .vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.vd{--t:#94a3b8;display:inline-flex;align-items:center;gap:4px 8px;padding:5px 10px;border:1px solid color-mix(in srgb,var(--t) 35%,var(--line));border-left:3px solid var(--t);border-radius:6px;background:color-mix(in srgb,var(--t) 12%,var(--panel2));color:var(--mut);flex-wrap:wrap;max-width:100%;font-size:11.5px}
-.vd svg{width:14px;height:14px;flex:none;color:var(--t)}.vd b{font-size:11.5px;letter-spacing:.02em;color:var(--t)}.vd span{font-size:11.5px}
+.vd{--t:#94a3b8;display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--t) 35%,var(--line));border-left:3px solid var(--t);border-radius:8px;background:color-mix(in srgb,var(--t) 12%,var(--panel2));color:var(--mut);max-width:100%;font-size:11.5px}
+.vd svg{width:16px;height:16px;flex:none;color:var(--t);margin-top:1px}.vdm{flex:1;min-width:0}.vdh{display:flex;align-items:center;gap:8px}
+.vdh b{flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:0;color:var(--t)}.vdm>span{display:block;margin-top:2px;font-size:12px;line-height:1.4}
 .vd.acc{--t:#22c55e}.vd.dist{--t:#ef4444}.vd.neu{--t:#94a3b8}
 .lay{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:12px;align-items:start}
 .tog{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:5px;border:1px solid var(--line)}
@@ -108,7 +109,7 @@ table.mini td{padding:5px 4px;font-size:12px}table.mini tr.sep td{padding:0;bord
 .nfd{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px 18px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.nfd h4{margin:0 0 4px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .dnote{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:5px 10px;border:1px solid var(--line);border-left:3px solid #f59e0b;border-radius:6px;background:var(--panel2);color:var(--mut);font-size:11.5px}
 .dnote svg{width:14px;height:14px;color:#f59e0b;flex:none}.dnote span{cursor:help}.dnote b{color:var(--txt)}.dnote i{opacity:.5;font-style:normal}
-.vd .badge{background:none;border-color:color-mix(in srgb,var(--t) 50%,var(--line));color:var(--t);margin-left:4px;font-size:10.5px;padding:1px 7px}
+.vd .badge{background:none;border-color:color-mix(in srgb,var(--t) 50%,var(--line));color:var(--t);margin:0;font-size:10.5px;padding:1px 7px;flex:none}
 .nw li.sel{background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:6px;margin:0 -6px;padding-left:6px;padding-right:6px}.nw li.sel a{color:var(--txt);font-weight:600}
 .brief{display:block}.brief .bh{display:flex;align-items:center;gap:8px}.brief .bh svg{width:16px;height:16px;color:var(--acc);flex:none}.brief p{margin:8px 0 0;font-size:13.5px;line-height:1.65}
 .gauge{position:relative;height:6px;border-radius:3px;margin:8px 0 6px;background:linear-gradient(90deg,var(--dn),var(--line) 50%,var(--up))}.gauge i{position:absolute;top:-3px;width:4px;height:12px;margin-left:-2px;background:var(--txt);border-radius:2px}
@@ -164,7 +165,7 @@ main{padding:12px 8px calc(64px + env(safe-area-inset-bottom,0px))}
 .srch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.srch::-webkit-scrollbar{display:none}.srch .seg{flex-wrap:nowrap;flex:none}.seg button{white-space:nowrap;padding:5px 9px}
 .nav{margin-bottom:10px}
 .warn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:11px;padding:6px 9px;margin-bottom:8px}.warn.x{white-space:normal}
-.vrow{margin-bottom:10px;gap:6px}.vd{gap:2px 6px;padding:5px 8px}.vd svg{width:13px;height:13px}.vd b{flex:1 1 0;min-width:0;font-size:11px}.vd span{flex-basis:100%;font-size:10.5px;line-height:1.35}.vd .badge{margin-left:0;flex:none;flex-basis:auto}
+.vrow{margin-bottom:10px;gap:6px}.vd{padding:7px 8px}.vd svg{width:14px;height:14px;margin-top:2px}.vdh b{font-size:12.5px}.vdm>span{font-size:11.5px}
 .dnote{display:flex;flex-wrap:nowrap;width:100%;padding:4px 8px;font-size:10.5px;gap:6px;cursor:pointer}.dnote svg{width:12px;height:12px}.dnote span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.dnote.x{flex-wrap:wrap}.dnote.x span{white-space:normal}
 .kpis.pulse{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:9px 11px}.kpi .l{font-size:9px}.kpi .s{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .s .bar3{white-space:normal}.mh{display:none}
 .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.tc[title^="Semua garis"]{display:none}
@@ -294,7 +295,8 @@ function vChart(S){const k=R.kpi,v=R.verdict,bOk=R.kpi.ret5!=null,L=R.live,lo=lv
   const hl=R.highlights,bb=lo&&L.breadth?L.breadth:R.breadth,bt=bb?(bb.up+bb.dn+bb.flat||1):1;
   const mk=R.mkt,mOn=mk&&mk.mode&&(mk.live||mk.active),five=cv==='5m'&&has5();
   const why=mOn?[mk.mode.ihsg?'IHSG ≤ −1%':'',mk.mode.breadth?'turun ≥ 1,5× naik':''].filter(Boolean).join(' · ')||'IHSG & breadth sehat':'';
-  return `<div class="vrow"><div class="vd ${v.tone}">${IC[v.tone]}<b>${esc(v.t)}</b><span>${esc(v.act)}</span>${mOn?`<span class="badge" title="Mode intraday (Live): RISK-OFF bila IHSG ≤ −1% DAN saham turun ≥ 1,5× naik; HATI-HATI bila salah satu; selain itu RISK-ON. ${esc(why)}">Intraday ${esc(mk.mode.mode)} · lot ${mk.mode.size}%</span>`:''}</div>
+  const bdg=mOn?`<span class="badge" title="Mode intraday (Live): RISK-OFF bila IHSG ≤ −1% DAN saham turun ≥ 1,5× naik; HATI-HATI bila salah satu; selain itu RISK-ON. ${esc(why)}">${esc(mk.mode.mode)} · ${mk.mode.size}%</span>`:'';
+  return `<div class="vrow"><div class="vd ${v.tone}">${IC[v.tone]}<div class="vdm"><div class="vdh"><b>${esc(v.t)}</b>${bdg}</div><span>${esc(v.act)}</span></div></div>
   ${WN.length?`<div class="dnote">${IC.info}${WN.map(x=>`<span title="${esc(x.d)}">${x.s}</span>`).join('<i>·</i>')}</div>`:''}</div>
   <div class="kpis pulse">
     <div class="kpi"><div class="l">${IC.idx}${R.src==='yahoo'?'IHSG':'Indeks proxy'}${lo?`<span class="lv ${L.active?'':'off'}">${L.active?'Live':'Tutup'}</span>`:''}</div><div class="v ${cl(lo?L.chg:k.chg)}">${nf(lo?L.level:k.close,2)}</div><div class="s">Δ 1H <b class="${cl(lo?L.chg:k.chg)}">${sg(lo?L.chg:k.chg,2,'%')}</b> · ${lo?`${esc(L.date)} ${esc(L.time||'')} WIB`:esc(R.date)}</div></div>
@@ -419,8 +421,9 @@ function vReader(){const n=X&&X.news.find(x=>x.id===nsel);
   if(!a||a==='loading')return `<div class="art">${head}<div class="prog"><i></i></div><div class="mut" style="text-align:center">Mengambil isi artikel…</div></div>`;
   const src=a.url?`<div class="note">Sumber: <b>${esc(a.site||a.host||n.src)}</b>${a.pub?' · terbit '+esc(a.pub.slice(0,16).replace('T',' ')):''} · <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">artikel asli</a></div>`:'';
   const rel=X.news.filter(x=>x.cat===n.cat&&x.id!==n.id).slice(0,5),more=rel.length?`<div class="rel"><h3>Berita terkait · ${esc(n.cat)}</h3><ul class="flow">${rel.map(x=>`<li data-nid="${esc(x.id)}"><span class="tm">${hm(x.ts)}</span><i class="dot ${sd(x)}"></i><div><b>${esc(x.t)}</b><small>${x.hi?'<span class="hi">Dampak tinggi</span>':''}${esc(x.src)}${x.ts?' · '+ago(x.ts)+' lalu':''}</small></div></li>`).join('')}</ul></div>`:'';
-  if(!a.ok){const why=/40[13]|forbidden|unauthor/i.test(a.err||'')?'Portal ini menolak akses otomatis (konten dilindungi).':/paywall|berbayar|javascript/i.test(a.err||'')?'Isi artikel berbayar atau dimuat lewat JavaScript.':'Isi artikel tidak bisa diambil saat ini.';
-    return `<div class="art">${head}<div class="nobody">${IC.info}<div><b>${why}</b><span>Judul, kategori, dan sentimen di atas tetap dihitung dalam analisis desk. Isi lengkap bisa dibaca langsung di portal:</span><a class="obtn" href="${esc(a.url||n.link)}" target="_blank" rel="noopener noreferrer">Buka di ${esc(a.site||a.host||n.src)}</a></div></div>${a.desc?`<p class="lead">${esc(a.desc)}</p>`:''}${more}</div>`}
+  if(!a.ok){const e=a.err||'';
+    const why=a.locked||/paywall|berbayar/i.test(e)?'Isi artikel berbayar (paywall) dan tidak ditampilkan di sini.':/judul terkait|related/i.test(e)?'Portal menampilkan daftar berita terkait, bukan isi artikel.':/40[13]|forbidden|unauthor/i.test(e)?'Portal ini menolak akses otomatis (konten dilindungi).':/javascript/i.test(e)?'Isi artikel dimuat lewat JavaScript dan tidak bisa diambil.':'Isi artikel tidak bisa diambil saat ini.';
+    return `<div class="art">${head}<div class="nobody">${IC.info}<div><b>${why}</b><span>Judul, kategori, dan sentimen di atas tetap dihitung dalam analisis desk. Isi lengkap dibaca di portal sumber — daftar di bawah adalah berita lain di desk, bukan kutipan artikel ini.</span><a class="obtn" href="${esc(a.url||n.link)}" target="_blank" rel="noopener noreferrer">Buka di ${esc(a.site||a.host||n.src)}</a></div></div>${a.desc?`<p class="lead">${esc(a.desc)}</p>`:''}${more}</div>`}
   return `<div class="art">${head}${a.img?`<img src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:''}${a.desc&&a.desc!==a.body[0]?`<p class="lead">${esc(a.desc)}</p>`:''}${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}${src}${more}</div>`}
 let nq='',nhi=false,nsort='w';
 const sd=n=>n.s>0?'up':n.s<0?'dn':'neu',hm=ts=>ts?new Date(ts*1e3).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';

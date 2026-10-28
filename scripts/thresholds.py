@@ -28,6 +28,8 @@ DER_LOW, DER_MOD = 0.45, 1.1       # x → neraca benteng, moderat, sisanya leve
 GOOD_ROE_LV = ("high", "solid")    # "perusahaan bagus" (preset Syariah Explorer): ROE ≥ ROE_SOLID
 GOOD_DER_LV = ("low", "mod")       # ... dan DER ≤ DER_MOD; tren EPS tidak "down"
 DY_HIGH = 5.0                # % dividend yield → "penahan downside kuat"
+FUNDA_VALUE_MIN = 10.0       # Rp miliar, avg value 10H minimum (tab Fundamental Explorer)
+FUNDA_CHEAP_ZONES = ("deep_acc", "deep", "under", "below_avg")  # bukan Premium (zona fund_read)
 SECTOR_MIN_PEERS = 5         # jumlah peer valid minimum (sektor Yahoo, emiten sendiri dikecualikan) agar median sektor ditampilkan
 SECTOR_PER_MAX = 100.0       # x; peer PER ≤ 0 atau > ini dibuang dari median (rugi / outlier)
 SECTOR_PBV_MAX = 20.0        # x; peer PBV ≤ 0 atau > ini dibuang dari median (ekuitas negatif / outlier)
@@ -43,6 +45,15 @@ NEWS_IMP_MIN = 0.15          # |arah dampak| ≥ ini → Potensi naik/turun; sel
 NEWS_IMP_WIN_H = 48          # jam; jendela agregat panel Dampak ke Saham/Sektor
 NEWS_IMP_DIR_WIN = 30        # karakter di kiri/kanan kata tema untuk mencari kata arah (naik/turun/tahan)
 NEWS_IMP_TOP = 8             # maks baris per daftar (sektor & saham) di panel
+
+# --- Pembaca artikel IHSG Flow (/ihsgnews, ihsg.article) ---
+ART_MIN_PARAS = 2            # paragraf isi minimum agar artikel dianggap terbaca
+ART_MIN_CHARS = 400          # total karakter isi (paragraf yang bukan judul) minimum
+ART_HEADLINE_MAX = 90        # karakter; paragraf tanpa titik akhir ≤ ini dianggap judul (bukan isi)
+ART_MAX_PARAS = 80           # potong isi di sini
+ART_TTL = 6 * 3600           # detik; cache pembaca artikel
+ART_CACHE = 200              # entri cache memori
+ART_MAX_PAGES = 6            # halaman tambahan pagination yang diikuti (selain page=all/single=1)
 
 # --- Heatmap Net Foreign per sektor IDX-IC & grup konglo (nfheat.py; intensitas = Σ NF ÷ Σ value × 100) ---
 NFH_INT_FULL = 15.0          # % |intensitas| di mana warna kotak mencapai saturasi penuh

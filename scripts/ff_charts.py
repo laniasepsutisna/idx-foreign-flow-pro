@@ -688,6 +688,43 @@ def fund_quality(sym: str, last_c: float, tone: str) -> dict:
             "eps": fq and fq["eps_tr"]}
 
 
+ZONE_LB = {"deep_acc": "Deep Value", "deep": "Deep Value", "under": "Undervalued",
+           "below_avg": "Di bawah avg 5Y", "premium": "Premium"}
+
+
+def fund_pick(fund: dict | None, last_c: float, tone: str = "acc") -> dict | None:
+    """Baris screener fundamental: level dari fund_read/fund_good (objek yang sama dengan Why & How)."""
+    fq = fund_read(fund, last_c, tone)
+    if not fq:
+        return None
+    f = fund.get
+    return {"ok": fund_good(fq), "dy_high": fq["dy_high"], "zone": fq["zone"], "zone_lb": ZONE_LB[fq["zone"]],
+            "roe": f("roe"), "der": f("der"), "dy": f("dy") or 0, "eps": fq["eps_tr"],
+            "per": f("per_now"), "pbv": f("pbv_now"), "name": f("name") or "", "sector": f("sector") or "",
+            "roe_lv": fq["roe_lv"], "der_lv": fq["der_lv"]}
+
+
+def funda_data(ex_rows: list[dict], get_fund, syariah: set | None = None) -> dict:
+    """Screener jangka panjang dari baris Explorer + cache fund_data (tanpa fetch)."""
+    sy = set(syariah or [])
+    rows, pending = [], []
+    for r in ex_rows:
+        if r["avg10"] < TH.FUNDA_VALUE_MIN:
+            continue
+        fund = get_fund(r["code"])
+        if not fund:
+            pending.append(r["code"])
+            continue
+        if not (p := fund_pick(fund, r["close"])):
+            pending.append(r["code"])
+            continue
+        rows.append({"code": r["code"], "close": r["close"], "avg10": r["avg10"], "nf20": r["nf20"],
+                     "fp": r["fp"], "power": r["power"], "sy": r["code"] in sy, **p})
+    return {"rows": rows, "pending": pending,
+            "th": {"roe": TH.ROE_SOLID, "der": TH.DER_MOD, "dy": TH.DY_HIGH, "val": TH.FUNDA_VALUE_MIN,
+                   "cheap": list(TH.FUNDA_CHEAP_ZONES)}}
+
+
 def sector_peers(sector: str) -> list[dict]:
     """Snapshot valuasi emiten satu sektor dari cache fund_data (tanpa fetch)."""
     out = []
@@ -1122,7 +1159,8 @@ def explorer_data(df: pd.DataFrame) -> dict:
         })
     return {"asof": df.Date.max().strftime("%Y-%m-%d"), "n": len(rows), "rows": rows,
             "cicil_th": {"dist": TH.CICIL_BID_DIST_MAX, "rr": TH.CICIL_RR_MIN, "val": TH.CICIL_VALUE_MIN},
-            "good_th": {"roe": TH.ROE_SOLID, "der": TH.DER_MOD}}
+            "good_th": {"roe": TH.ROE_SOLID, "der": TH.DER_MOD, "dy": TH.DY_HIGH, "val": TH.FUNDA_VALUE_MIN,
+                        "cheap": list(TH.FUNDA_CHEAP_ZONES)}}
 
 
 def html_of(template: str, data: dict) -> str:
@@ -1293,6 +1331,17 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 fq_set.discard(sym)
 
     threading.Thread(target=fund_worker, daemon=True).start()
+
+    def funda_api():
+        import syariah as sy
+        r = funda_data(explorer["rows"], lambda s: fund_data(s, fetch=False), set(sy.codes()))
+        for s in r["pending"]:
+            if s not in fq_set and time.time() - fund_tried.get(s, 0) > 600:
+                fund_tried[s] = time.time()
+                fq_set.add(s)
+                fq.put(s)
+        r["fund_queue"] = len(fq_set)
+        return r
 
     def konglo_api(p):
         if not kpv:
@@ -1507,6 +1556,8 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 return self.send(200, json.dumps(queue_status()), "application/json")
             if path == "cicil":
                 return self.send(200, json.dumps(cicil_scan or {"state": "loading"}), "application/json")
+            if path == "fundaapi":
+                return self.send(200, json.dumps(funda_api()), "application/json")
             if path.startswith("status/"):
                 sym = path[7:].upper()
                 j = dict(jobs.get(sym) or {"state": "none"})

@@ -1,4 +1,4 @@
-const VER = 'ffpro-v10';
+const VER = 'ffpro-v11';
 const PAGES = ['/', '/watchlist', '/stock-explorer', '/mmd-explorer', '/konglo', '/own', '/docs'];
 const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/spa.js', '/palette.js'];
 const NO_CACHE = /^\/(login|logout|healthz|sw\.js|queue|status\/|ownapi\/reload|mmdx|portfolio|pfapi)/;

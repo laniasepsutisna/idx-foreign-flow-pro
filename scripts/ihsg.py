@@ -295,20 +295,22 @@ def ihsg_data(pv: dict, u: str = "ihsg") -> dict:
             add("Divergensi negatif: indeks dekat high 20H, asing distribusi 5H", "dn", "FF")
 
     if ret5 is None:
-        v = ("ASING AKUMULASI 5H", "acc") if ff5 > 0 else ("ASING DISTRIBUSI 5H", "dist")
+        v = ("Akumulasi 5H", "acc") if ff5 > 0 else ("Distribusi 5H", "dist")
+        act = "Arah asing 5H. Data ritel belum lengkap."
     elif ff5b < 0 < ret5:
-        v = ("ASING KELUAR, RITEL MENAMPUNG — BELUM AMAN", "dist")
+        v = ("Belum aman", "dist")
+        act = "Asing keluar, ritel menampung. Tahan entry, tunggu FF 5H positif."
     elif ff5b > 0 > ret5:
-        v = ("ASING MASUK, RITEL MELEPAS — AKUMULASI", "acc")
+        v = ("Akumulasi", "acc")
+        act = "Asing masuk, ritel melepas. Entry bertahap di saham yang diakumulasi asing."
     elif ff5b > 0 and ret5 > 0:
-        v = ("RAMAI — ASING & RITEL SAMA-SAMA BELI", "neu")
+        v = ("Ramai", "neu")
+        act = "Asing dan ritel sama-sama beli. Ikuti tren, siapkan stop."
     else:
-        v = ("LIKUIDITAS KELUAR — ASING & RITEL SAMA-SAMA JUAL", "dist")
-    act = {"acc": "Kondisi mendukung entry bertahap, utamakan saham yang juga diakumulasi asing.",
-           "neu": "Ikuti tren dengan stop disiplin — ritel ikut membeli, rawan berbalik bila asing keluar.",
-           "dist": "Tahan entry baru / kecilkan lot. Tunggu Foreign Flow 5H kembali positif."}[v[1]]
+        v = ("Likuiditas keluar", "dist")
+        act = "Asing dan ritel sama-sama jual. Tahan entry baru."
     if easing and ff5 < 0:
-        act += " Kepanikan mereda, tapi arah belum berubah — mereda ≠ berbalik."
+        act += " Kepanikan mereda, arah belum berbalik."
 
     c1 = close.iloc[-1] / close.iloc[-2] - 1 if len(close) > 1 else np.nan
     pre = list(val.iloc[-20:].mean().sort_values(ascending=False).index[:PREFETCH_N])
@@ -636,11 +638,30 @@ def _news() -> list[dict]:
 # ---------- pembaca artikel internal (hanya berita di daftar terkurasi, hanya portal whitelist) ----------
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
       "Accept-Language": "id-ID,id;q=0.9,en;q=0.8"}
-ART_MAX, ART_TTL = 200, 6 * 3600
 BOILER = re.compile(r"^(?:baca juga|lihat juga|simak|advertisement|scroll to|follow|ikuti|saksikan|dapatkan|download"
-                    r"|copyright|©|editor\s*:|penulis\s*:|reporter\s*:|sumber\s*:|baca berita|tonton|klik|jangan lewatkan)"
+                    r"|copyright|©|editor\s*:|penulis\s*:|reporter\s*:|sumber\s*:|baca berita|tonton|klik|jangan lewatkan"
+                    r"|disclaimer\s*:)"
                     r"|google news|whatsapp channel|telegram channel|artikel ini telah tayang|untuk masuk dan daftar|subscribe"
-                    r"|berlangganan|catatan: artikel ini|tidak mencerminkan pandangan redaksi", re.I)
+                    r"|berlangganan|catatan: artikel ini|tidak mencerminkan pandangan redaksi"
+                    r"|ekspedisi kata|jagat literasi|donasi lewat|bayangkan seorang anak", re.I)
+# zona terkait/iklan/paywall — paragraf di dalamnya tidak dipakai sebagai isi
+SKIP_CLS = re.compile(
+    r"related|terkait|baca-juga|baca_juga|bacajuga|read__other|most__|rekom|\bsidebar\b|widget|comment|"
+    r"\bshare\b|\badvert|\biklan\b|paywall|kgmpwall|langganan|subscribe|trending|other-emiten|"
+    r"news-card|news-list|home-ads|popular|most-pop|pagination|tags-news|share-news|breadcumb|"
+    r"breadcrumb|\bsocial\b|\blatest\b|latest__", re.I)
+BODY_CLS = re.compile(
+    r"read__content|article-content|article-body|article__content|articleBody|detail__body|itp_body|"
+    r"bodyteks|detail_text|post-content|entry-content|txt-article|td-post-content|content-article|"
+    r"news-content|detail-in|#?detikdetailtext", re.I)
+PAYWALL_CLS = re.compile(r"kgmpwall|premium-wall|paywall-content|metered-paywall|kcmplus-wall", re.I)
+# rewrite query agar artikel berhalaman tampil utuh (bukan hanya halaman 1)
+NEWS_PAGE_ALL = (
+    ("kompas.com", "page", "all"), ("detik.com", "single", "1"), ("cnbcindonesia.com", "page", "all"),
+    ("cnnindonesia.com", "page", "all"), ("liputan6.com", "page", "all"), ("okezone.com", "page", "all"),
+    ("sindonews.com", "showpage", "all"), ("kontan.co.id", "page", "all"), ("bisnis.com", "readfull", "1"),
+    ("tempo.co", "full", "1"), ("republika.co.id", "page", "all"),
+)
 _art: dict[str, tuple[float, dict]] = {}
 
 
@@ -672,63 +693,232 @@ def _gn_resolve(link: str) -> str:
     return json.loads(data[0][2])[1]
 
 
+def _set_q(url: str, key: str, val: str) -> str:
+    u = urllib.parse.urlsplit(url)
+    q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+    if q.get(key) == val:
+        return url
+    q[key] = val
+    return urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, urllib.parse.urlencode(q), u.fragment))
+
+
+def _full_page(url: str) -> str:
+    """Tambah parameter satu-halaman (page=all / single=1 / …) sesuai portal."""
+    host = urllib.parse.urlsplit(url).netloc.lower()
+    for domain, key, val in NEWS_PAGE_ALL:
+        if host == domain or host.endswith("." + domain):
+            return _set_q(url, key, val)
+    return url
+
+
+def _page_urls(url: str, html: str) -> list[str]:
+    """Halaman lanjutan artikel yang sama (bukan galeri/indeks/terkait)."""
+    u = urllib.parse.urlsplit(url)
+    path = u.path.rstrip("/")
+    if any(x in path for x in ("/image/", "/foto/", "/indeks", "/index", "/tag/", "/topic/")):
+        return []
+    q0 = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+    if q0.get("page") == "all" or q0.get("single") == "1" or q0.get("showpage") == "all" or q0.get("readfull") == "1":
+        return []
+    seen, out = set(), []
+    for href in re.findall(r'''href=["']([^"'#]+)''', html, re.I):
+        absu = urllib.parse.urljoin(url, href)
+        v = urllib.parse.urlsplit(absu)
+        if (v.netloc or u.netloc).lower() != u.netloc.lower() or v.path.rstrip("/") != path:
+            continue
+        q = dict(urllib.parse.parse_qsl(v.query, keep_blank_values=True))
+        pg = q.get("page") or q.get("p")
+        if not (pg and str(pg).isdigit() and int(pg) >= 2):
+            continue
+        canon = urllib.parse.urlunsplit((v.scheme or u.scheme, v.netloc or u.netloc, v.path, v.query, ""))
+        if canon not in seen and canon != urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, u.query, "")):
+            seen.add(canon)
+            out.append((int(pg), canon))
+    out.sort()
+    return [x[1] for x in out][: TH.ART_MAX_PAGES]
+
+
+def _whitelist(host: str) -> bool:
+    return any(host == d or host.endswith("." + d) for d in NEWS_SRC)
+
+
 class _Reader(HTMLParser):
-    SKIP = {"script", "style", "noscript", "nav", "footer", "aside", "form", "figcaption", "button", "select", "iframe"}
+    SKIP = {"script", "style", "noscript", "nav", "footer", "aside", "form", "figcaption",
+            "button", "select", "iframe", "header", "template"}
+    BLOCK = {"div", "section", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "blockquote", "article"}
+    VOID = {"br", "img", "input", "meta", "hr", "link", "source", "area", "col", "embed", "wbr"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.meta: dict[str, str] = {}
-        self.ps: list[tuple[bool, str]] = []
-        self.skip = self.art = 0
+        self.ps: list[tuple[str, str]] = []  # (zona body|other, teks)
+        self.ld: list[str] = []
+        self.paywall = False
+        self.skip = 0
         self.buf: list[str] | None = None
+        self._ld = False
+        self._ldbuf: list[str] = []
+        self.zone: list[str] = ["other"]  # inherit: inner div di dalam artikel tetap "body"
+
+    def _z(self) -> str:
+        return self.zone[-1] if self.zone else "other"
+
+    def flush(self):
+        if self.buf is None:
+            return
+        t = re.sub(r"\s+", " ", "".join(self.buf)).strip()
+        z = self._z()
+        if t and not self.skip and z != "skip":
+            self.ps.append(("body" if z == "body" else "other", t))
+        self.buf = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        blob = f"{a.get('class', '')} {a.get('id', '')} {a.get('itemprop', '')}"
         if tag == "meta":
             k = (a.get("property") or a.get("name") or "").lower()
             if k in ("og:title", "og:image", "og:description", "og:site_name", "article:published_time", "description") \
                     and a.get("content") and k not in self.meta:
                 self.meta[k] = a["content"].strip()
-        elif tag in self.SKIP:
+            return
+        if tag == "script" and "ld+json" in (a.get("type") or "").lower():
+            self._ld, self._ldbuf = True, []
+            return
+        if tag == "p" or tag in self.BLOCK:
+            self.flush()
+        if tag in self.SKIP:
             self.skip += 1
-        elif tag == "article":
-            self.art += 1
-        elif tag == "p" and not self.skip:
+            if tag not in self.VOID:
+                self.zone.append("skip")
+            return
+        if tag in self.VOID:
+            if tag == "br" and self.buf is not None:
+                self.buf.append(" ")
+            return
+        parent = self._z()
+        if parent == "skip" or SKIP_CLS.search(blob):
+            z = "skip"
+        elif tag == "article" or BODY_CLS.search(blob) or (a.get("itemprop") or "").lower() == "articlebody":
+            z = "body"
+        else:
+            z = parent
+        self.zone.append(z)
+        if z != "skip" and PAYWALL_CLS.search(blob):
+            self.paywall = True
+        if tag == "p" and z != "skip":
             self.buf = []
-        elif tag == "br" and self.buf is not None:
-            self.buf.append(" ")
 
     def handle_endtag(self, tag):
+        if tag == "script" and self._ld:
+            self.ld.append("".join(self._ldbuf))
+            self._ld = False
+            return
+        if tag in self.VOID:
+            return
         if tag in self.SKIP and self.skip:
             self.skip -= 1
-        elif tag == "article" and self.art:
-            self.art -= 1
-        elif tag == "p" and self.buf is not None:
-            t = re.sub(r"\s+", " ", "".join(self.buf)).strip()
-            if t:
-                self.ps.append((self.art > 0, t))
-            self.buf = None
+            if self.zone:
+                self.zone.pop()
+            return
+        if tag in ("p",) or tag in self.BLOCK:
+            self.flush()
+        if self.zone:
+            self.zone.pop()
 
     def handle_data(self, data):
-        if self.buf is not None and not self.skip:
+        if self._ld:
+            self._ldbuf.append(data)
+        elif self.buf is not None and not self.skip and self._z() != "skip":
             self.buf.append(data)
+
+
+def _ld_parse(chunks: list[str]) -> tuple[str, bool | None]:
+    """articleBody terpanjang + isAccessibleForFree (None bila tidak disebut)."""
+    bodies, flags = [], []
+
+    def walk(obj):
+        if isinstance(obj, list):
+            for x in obj:
+                walk(x)
+            return
+        if not isinstance(obj, dict):
+            return
+        if obj.get("articleBody"):
+            bodies.append(str(obj["articleBody"]))
+        if "isAccessibleForFree" in obj:
+            v = obj["isAccessibleForFree"]
+            if v is False or (isinstance(v, str) and v.lower() == "false"):
+                flags.append(False)
+            elif v is True or (isinstance(v, str) and v.lower() == "true"):
+                flags.append(True)
+        for k in ("@graph", "hasPart", "mainEntity"):
+            if k in obj:
+                walk(obj[k])
+
+    for raw in chunks:
+        try:
+            walk(json.loads(raw))
+        except ValueError:
+            continue
+    body = max(bodies, key=len) if bodies else ""
+    free = False if False in flags else (True if True in flags else None)
+    return body, free
+
+
+def _headline(t: str) -> bool:
+    """Paragraf mirip judul berita (pendek, tanpa titik akhir) — bukan isi artikel."""
+    if t.endswith((".", "?", "!", "…", '"', "”")):
+        return False
+    if re.search(r":\s*Rp?\s*\d", t):  # baris daftar "BBCA: Rp491 miliar"
+        return False
+    return len(t) <= TH.ART_HEADLINE_MAX
+
+
+def _clean_paras(src: list[str], title: str) -> list[str]:
+    seen, body = {title.strip()}, []
+    for t in src:
+        if (len(t) < 40 and not t.endswith((".", "?", "!", '"', "”"))) or BOILER.search(t) or t in seen:
+            continue
+        seen.add(t)
+        body.append(t)
+    return body
 
 
 def _extract(html: str, title: str = "") -> dict:
     p = _Reader()
     p.feed(html)
-    inart = [t for a, t in p.ps if a]
-    src = inart if sum(len(t) for t in inart) >= 400 else [t for _, t in p.ps]
-    seen, body = {title.strip(), (p.meta.get("og:title") or "").strip()}, []
-    for t in src:
-        if (len(t) < 40 and not t.endswith((".", "?", "!", '"'))) or BOILER.search(t) or t in seen:
-            continue
-        seen.add(t)
-        body.append(t)
+    p.flush()
+    ld_body, ld_free = _ld_parse(p.ld)
+    locked = p.paywall or (ld_free is False)
+    body_ps = [t for z, t in p.ps if z == "body"]
+    other_ps = [t for z, t in p.ps if z == "other"]
+    src = body_ps or other_ps  # jangan campur judul terkait di luar zona isi
+    if title:
+        seen_title = {(p.meta.get("og:title") or "").strip(), title.strip()}
+        src = [t for t in src if t not in seen_title]
+    body = _clean_paras(src, title)
+    real_n = sum(len(t) for t in body if not _headline(t))
+    if real_n < TH.ART_MIN_CHARS and ld_body:
+        text = re.sub(r"<[^>]+>", "\n", ld_body)
+        extra = _clean_paras([re.sub(r"\s+", " ", x).strip() for x in re.split(r"\n+", text) if x.strip()], title)
+        if sum(len(t) for t in extra) > real_n:
+            body, real_n = extra, sum(len(t) for t in extra if not _headline(t))
     img = p.meta.get("og:image", "")
     return {"title": p.meta.get("og:title"), "desc": p.meta.get("og:description") or p.meta.get("description"),
             "img": img if img.startswith("https://") else None, "site": p.meta.get("og:site_name"),
-            "pub": p.meta.get("article:published_time"), "body": body[:80]}
+            "pub": p.meta.get("article:published_time"), "body": body[: TH.ART_MAX_PARAS], "locked": locked}
+
+
+def _ok_body(ex: dict) -> tuple[bool, str | None]:
+    if ex.get("locked"):
+        return False, "Isi artikel berbayar (paywall)."
+    body = ex.get("body") or []
+    real = [t for t in body if not _headline(t)]
+    if len(real) < TH.ART_MIN_PARAS or sum(len(t) for t in real) < TH.ART_MIN_CHARS:
+        if body and sum(1 for t in body if _headline(t)) >= max(2, len(body) * 0.5):
+            return False, "Isi yang terbaca adalah judul berita terkait, bukan artikel."
+        return False, "Isi artikel tidak terbaca (konten berbayar / dimuat JavaScript)."
+    return True, None
 
 
 def article(nid: str) -> dict | None:
@@ -737,27 +927,43 @@ def article(nid: str) -> dict | None:
     if it is None:
         return None
     hit = _art.get(nid)
-    if hit and time.time() - hit[0] < ART_TTL:
+    if hit and time.time() - hit[0] < TH.ART_TTL:
         return hit[1]
     base = {k: it[k] for k in ("id", "t", "src", "ts", "s", "cat", "hi")}
     try:
-        url = _gn_resolve(it["link"])
+        url = _full_page(_gn_resolve(it["link"]))
         host = urllib.parse.urlparse(url).netloc.lower()
-        if not url.startswith("https://") or not any(host == d or host.endswith("." + d) for d in NEWS_SRC):
+        if not url.startswith("https://") or not _whitelist(host):
             raise RuntimeError(f"sumber {host or '?'} di luar daftar portal")
-        if host.endswith("kompas.com") and "page=all" not in url:
-            url += ("&" if "?" in url else "?") + "page=all"
         final, html = _get(url)
         fh = urllib.parse.urlparse(final).netloc.lower()
-        if not any(fh == d or fh.endswith("." + d) for d in NEWS_SRC):
+        if not _whitelist(fh):
             raise RuntimeError(f"dialihkan ke {fh} di luar daftar portal")
         ex = _extract(html, it["t"])
-        ok = len(ex["body"]) >= 2
-        res = {**base, **ex, "ok": ok, "url": final, "host": fh,
-               "err": None if ok else "Isi artikel tidak terbaca (konten berbayar / dimuat JavaScript)."}
+        if not ex.get("locked"):
+            seen = set(ex["body"])
+            for u2 in _page_urls(final, html):
+                try:
+                    _, h2 = _get(u2)
+                except Exception:  # noqa: BLE001
+                    break
+                e2 = _extract(h2, it["t"])
+                if e2.get("locked"):
+                    break
+                for para in e2["body"]:
+                    if para not in seen:
+                        seen.add(para)
+                        ex["body"].append(para)
+                if len(ex["body"]) >= TH.ART_MAX_PARAS:
+                    break
+            ex["body"] = ex["body"][: TH.ART_MAX_PARAS]
+        ok, err = _ok_body(ex)
+        if not ok:
+            ex["body"] = []  # jangan tampilkan teaser paywall / judul terkait sebagai isi
+        res = {**base, **ex, "ok": ok, "url": final, "host": fh, "err": err}
     except Exception as e:  # noqa: BLE001
-        res = {**base, "ok": False, "url": None, "host": it.get("host"), "body": [], "err": str(e)[:200]}
-    if len(_art) >= ART_MAX:
+        res = {**base, "ok": False, "locked": False, "url": None, "host": it.get("host"), "body": [], "err": str(e)[:200]}
+    if len(_art) >= TH.ART_CACHE:
         _art.pop(min(_art, key=lambda k: _art[k][0]))
     _art[nid] = (time.time(), res)
     return res
