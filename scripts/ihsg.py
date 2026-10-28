@@ -759,6 +759,7 @@ class _Reader(HTMLParser):
         self._ld = False
         self._ldbuf: list[str] = []
         self.zone: list[str] = ["other"]  # inherit: inner div di dalam artikel tetap "body"
+        self.tags: list[str] = ["#doc"]
 
     def _z(self) -> str:
         return self.zone[-1] if self.zone else "other"
@@ -771,6 +772,14 @@ class _Reader(HTMLParser):
         if t and not self.skip and z != "skip":
             self.ps.append(("body" if z == "body" else "other", t))
         self.buf = None
+
+    def _close_p(self):
+        """HTML: <p> baru atau elemen blok menutup <p> sebelumnya (portal sering tanpa </p>)."""
+        self.flush()
+        if self.tags and self.tags[-1] == "p":
+            self.tags.pop()
+            if self.zone:
+                self.zone.pop()
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -785,11 +794,12 @@ class _Reader(HTMLParser):
             self._ld, self._ldbuf = True, []
             return
         if tag == "p" or tag in self.BLOCK:
-            self.flush()
+            self._close_p()
         if tag in self.SKIP:
             self.skip += 1
             if tag not in self.VOID:
                 self.zone.append("skip")
+                self.tags.append(tag)
             return
         if tag in self.VOID:
             if tag == "br" and self.buf is not None:
@@ -803,6 +813,7 @@ class _Reader(HTMLParser):
         else:
             z = parent
         self.zone.append(z)
+        self.tags.append(tag)
         if z != "skip" and PAYWALL_CLS.search(blob):
             self.paywall = True
         if tag == "p" and z != "skip":
@@ -815,15 +826,23 @@ class _Reader(HTMLParser):
             return
         if tag in self.VOID:
             return
+        if tag == "p":
+            self._close_p()
+            return
+        if tag in self.BLOCK:
+            self._close_p()
         if tag in self.SKIP and self.skip:
             self.skip -= 1
+        if tag not in self.tags:
+            return
+        while self.tags and self.tags[-1] != tag:
+            self.tags.pop()
             if self.zone:
                 self.zone.pop()
-            return
-        if tag in ("p",) or tag in self.BLOCK:
-            self.flush()
-        if self.zone:
-            self.zone.pop()
+        if self.tags:
+            self.tags.pop()
+            if self.zone:
+                self.zone.pop()
 
     def handle_data(self, data):
         if self._ld:
