@@ -183,6 +183,14 @@ def test_page_urls_same_article_not_gallery():
     assert allp == []
 
 
+def test_whitelist_ignores_port_and_www():
+    assert ih._whitelist("market.bisnis.com")
+    assert ih._whitelist("www.kontan.co.id:443")
+    assert ih._whitelist("MONEY.KOMPAS.COM")
+    assert not ih._whitelist("evil.com")
+    assert not ih._whitelist("")
+
+
 def test_ok_body_thresholds_match_config():
     long = "A" * (TH.ART_MIN_CHARS // 2) + " harga saham melemah pada sesi pertama perdagangan."
     ex = {"locked": False, "body": [long, long]}

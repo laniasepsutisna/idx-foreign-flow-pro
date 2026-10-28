@@ -636,8 +636,12 @@ def _news() -> list[dict]:
 
 
 # ---------- pembaca artikel internal (hanya berita di daftar terkurasi, hanya portal whitelist) ----------
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
-      "Accept-Language": "id-ID,id;q=0.9,en;q=0.8"}
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "id-ID,id;q=0.9,en;q=0.8",
+      "Upgrade-Insecure-Requests": "1",
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Mode": "navigate"}
 BOILER = re.compile(r"^(?:baca juga|lihat juga|simak|advertisement|scroll to|follow|ikuti|saksikan|dapatkan|download"
                     r"|copyright|©|editor\s*:|penulis\s*:|reporter\s*:|sumber\s*:|baca berita|tonton|klik|jangan lewatkan"
                     r"|disclaimer\s*:)"
@@ -666,7 +670,12 @@ _art: dict[str, tuple[float, dict]] = {}
 
 
 def _get(url: str, data: bytes | None = None, headers: dict | None = None) -> tuple[str, str]:
-    req = urllib.request.Request(url, data=data, headers={**UA, **(headers or {})})
+    h = {**UA, **(headers or {})}
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if "news.google.com" not in host:
+        h.setdefault("Referer", "https://www.google.com/")
+        h.setdefault("Sec-Fetch-Site", "cross-site")  # Bisnis.com 403 tanpa header navigasi Chrome
+    req = urllib.request.Request(url, data=data, headers=h)
     with urllib.request.urlopen(req, timeout=15) as r:
         raw = r.read(3_000_000)
         cs = r.headers.get_content_charset() or "utf-8"
@@ -739,7 +748,8 @@ def _page_urls(url: str, html: str) -> list[str]:
 
 
 def _whitelist(host: str) -> bool:
-    return any(host == d or host.endswith("." + d) for d in NEWS_SRC)
+    host = (host or "").split("@")[-1].split(":")[0].lower().strip(".")
+    return bool(host) and any(host == d or host.endswith("." + d) for d in NEWS_SRC)
 
 
 class _Reader(HTMLParser):
@@ -951,11 +961,11 @@ def article(nid: str) -> dict | None:
     base = {k: it[k] for k in ("id", "t", "src", "ts", "s", "cat", "hi")}
     try:
         url = _full_page(_gn_resolve(it["link"]))
-        host = urllib.parse.urlparse(url).netloc.lower()
+        host = urllib.parse.urlsplit(url).hostname or ""
         if not url.startswith("https://") or not _whitelist(host):
             raise RuntimeError(f"sumber {host or '?'} di luar daftar portal")
         final, html = _get(url)
-        fh = urllib.parse.urlparse(final).netloc.lower()
+        fh = urllib.parse.urlsplit(final).hostname or ""
         if not _whitelist(fh):
             raise RuntimeError(f"dialihkan ke {fh} di luar daftar portal")
         ex = _extract(html, it["t"])
