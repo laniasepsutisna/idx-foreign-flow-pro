@@ -5,20 +5,23 @@ set -e
 mkdir -p "$FF_PRO_DATA" "$LOCALAPPDATA/stockbit-agent"
 cp -rn /app/data/. "$FF_PRO_DATA"/ 2>/dev/null || true
 
-# Token Stockbit (base64 dari token.json lokal) hanya ditulis bila file di volume belum ada/rusak,
-# supaya token hasil auto-refresh tidak tertimpa token lama dari secret.
+# Token Stockbit dari secret: tulis bila volume kosong/rusak/access token sudah expired.
+# Jangan timpa token volume yang masih VALID (hasil auto-refresh lebih baru dari secret).
 python - <<'EOF'
-import base64, json, os, pathlib
+import base64, json, os, pathlib, time
 f = pathlib.Path(os.environ["LOCALAPPDATA"]) / "stockbit-agent" / "token.json"
 raw = os.environ.get("STOCKBIT_TOKEN_B64")
 try:
-    ok = bool(json.loads(f.read_text()).get("token"))
+    d = json.loads(f.read_text())
+    valid = bool(d.get("token")) and float(d.get("exp") or 0) > time.time()
 except Exception:
-    ok = False
-if raw and not ok:
+    valid = False
+if raw and not valid:
     f.write_text(base64.b64decode(raw).decode())
     f.chmod(0o600)
-    print("[deploy] token Stockbit ditulis dari secret", flush=True)
+    print("[deploy] token Stockbit ditulis dari secret (kosong/rusak/expired)", flush=True)
+elif valid:
+    print("[deploy] token Stockbit volume masih valid — secret tidak menimpa", flush=True)
 EOF
 
 # Backfill broker summary Stockbit di latar; resumable, jadi aman diulang tiap restart.

@@ -113,3 +113,45 @@ def test_past_day_cached(tmp_path, monkeypatch):
     assert o.day(d)
     assert s.calls == 1
     assert json.loads((tmp_path / f"idx_{d:%Y%m%d}.json").read_text())
+
+
+def test_idx_proxy_url_env(monkeypatch):
+    monkeypatch.delenv("IDX_HTTP_PROXY", raising=False)
+    monkeypatch.delenv("HTTPS_PROXY", raising=False)
+    assert ff_pro.idx_proxy_url() is None
+    monkeypatch.setenv("HTTPS_PROXY", "http://fallback:1")
+    assert ff_pro.idx_proxy_url() == "http://fallback:1"
+    monkeypatch.setenv("IDX_HTTP_PROXY", "http://user:pass@proxy:8080")
+    assert ff_pro.idx_proxy_url() == "http://user:pass@proxy:8080"
+
+
+def test_session_passes_proxies(monkeypatch, capsys):
+    """_session meneruskan IDX_HTTP_PROXY ke curl_cffi.Session (tanpa hit jaringan)."""
+    import sys
+    import types
+
+    monkeypatch.setenv("IDX_HTTP_PROXY", "http://u:p@proxy:8080")
+    monkeypatch.setattr(ff_pro, "_IDX_PROXY_LOGGED", False)
+    captured = {}
+
+    class FakeSession:
+        def __init__(self, **kw):
+            captured.update(kw)
+
+        def get(self, *a, **k):
+            return None
+
+    fake_cffi = types.ModuleType("curl_cffi")
+    fake_req = types.ModuleType("curl_cffi.requests")
+    fake_req.Session = FakeSession
+    fake_cffi.requests = fake_req
+    monkeypatch.setitem(sys.modules, "curl_cffi", fake_cffi)
+    monkeypatch.setitem(sys.modules, "curl_cffi.requests", fake_req)
+
+    o = ff_pro.Idx()
+    assert o._session() is not None
+    assert captured == {
+        "impersonate": "chrome",
+        "proxies": {"http": "http://u:p@proxy:8080", "https": "http://u:p@proxy:8080"},
+    }
+    assert "proxy=on" in capsys.readouterr().out

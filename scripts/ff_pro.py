@@ -45,15 +45,31 @@ def write_json(f: Path, data) -> None:
     os.replace(tmp, f)
 
 
+def idx_proxy_url() -> str | None:
+    """URL proxy untuk IDX (IDX_HTTP_PROXY, fallback HTTPS_PROXY). Kosong = langsung dari IP mesin."""
+    return (os.environ.get("IDX_HTTP_PROXY") or os.environ.get("HTTPS_PROXY") or "").strip() or None
+
+
+_IDX_PROXY_LOGGED = False
+
+
 class Idx:
     def __init__(self):
         self.s = None
         self.rechecks = 0
 
     def _session(self):
+        global _IDX_PROXY_LOGGED
         if self.s is None:
             from curl_cffi import requests as cr
-            self.s = cr.Session(impersonate="chrome")
+            proxy = idx_proxy_url()
+            kw = {"impersonate": "chrome"}
+            if proxy:
+                kw["proxies"] = {"http": proxy, "https": proxy}
+            if not _IDX_PROXY_LOGGED:
+                print(f"[idx] proxy={'on' if proxy else 'off'}", flush=True)
+                _IDX_PROXY_LOGGED = True
+            self.s = cr.Session(**kw)
             self.s.get(IDX_PAGE, timeout=30)
         return self.s
 

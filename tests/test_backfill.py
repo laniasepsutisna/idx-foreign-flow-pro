@@ -49,12 +49,44 @@ def test_run_resumable_counts(tmp_path, monkeypatch):
     days = bf.weekdays(dt.date.today() - dt.timedelta(days=1), 1)[:6]
     (tmp_path / f"idx_{days[0]:%Y%m%d}.json").write_text("[]")
     fake = FakeIdx(tmp_path, holiday={days[1]}, broken={days[2]})
-    r = bf.run(1, 0, 5, idx=fake, sleep=lambda s: None)
+    r = bf.run(1, 0, 5, idx=fake, sleep=lambda s: None, cache=tmp_path)
     assert days[0] not in fake.calls
     assert r == {"todo": 5, "data": 3, "libur": 1, "gagal": 1}
     fake.calls.clear()
-    bf.run(1, 0, 1, idx=fake, sleep=lambda s: None)
+    bf.run(1, 0, 1, idx=fake, sleep=lambda s: None, cache=tmp_path)
     assert fake.calls == [days[2]]
+
+
+def test_day_ready():
+    assert bf.day_ready(D, Path("/no/such")) is False
+
+
+def test_eod_once_wait_before_start(tmp_path):
+    # Senin 16:00 — sebelum IDX_EOD_START
+    now = dt.datetime(2026, 11, 2, 16, 0)  # Senin
+    r = bf.eod_once(now=now, cache=tmp_path, fail_streak=0, sleep=lambda s: None)
+    assert r["status"] == "wait"
+
+
+def test_eod_once_ok_when_today_ready(tmp_path):
+    today = dt.date(2026, 11, 3)  # Selasa
+    (tmp_path / f"idx_{today:%Y%m%d}.json").write_text('[{"StockCode":"MAPA"}]')
+    now = dt.datetime(2026, 11, 3, 17, 10)
+    r = bf.eod_once(now=now, cache=tmp_path, fail_streak=2, sleep=lambda s: None)
+    assert r == {"status": "ok", "fail_streak": 0, "today_ok": True, "bf": None}
+
+
+def test_eod_once_give_up_after_fail_max(tmp_path, monkeypatch):
+    monkeypatch.setattr(TH, "IDX_EOD_FAIL_MAX", 2)
+    monkeypatch.setattr(TH, "IDX_EOD_LIMIT", 0)  # skip past backfill calls noise
+    today = dt.date(2026, 11, 3)
+    now = dt.datetime(2026, 11, 3, 17, 10)
+    fake = FakeIdx(tmp_path, holiday=set(), broken={today})
+    # FakeIdx.day for today returns None and does not write — broken set
+    r1 = bf.eod_once(now=now, idx=fake, cache=tmp_path, fail_streak=0, sleep=lambda s: None)
+    assert r1["status"] == "retry" and r1["fail_streak"] == 1
+    r2 = bf.eod_once(now=now, idx=fake, cache=tmp_path, fail_streak=1, sleep=lambda s: None)
+    assert r2["status"] == "give_up" and r2["fail_streak"] == 2
 
 
 def test_day_totals_match_ihsg_flow_formula():

@@ -1319,6 +1319,40 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
     if at := os.environ.get("FF_PRO_RESTART_AT"):
         threading.Thread(target=restarter, args=(at.split(","),), daemon=True).start()
 
+    def idx_eod_loop():
+        """Isi IDX EOD (hari ini + gap terbaru) tanpa menunggu laptop; restart bila data hari ini masuk."""
+        import backfill_idx as bf
+        fail_streak, done_day = 0, None
+        while True:
+            now = dt.datetime.now()
+            today = now.date()
+            if done_day == today:
+                time.sleep(300)
+                continue
+            try:
+                r = bf.eod_once(now=now, fail_streak=fail_streak)
+            except Exception as e:  # noqa: BLE001
+                print(f"[idx-eod] gagal: {e}", flush=True)
+                fail_streak += 1
+                time.sleep(TH.IDX_EOD_RETRY_S)
+                continue
+            fail_streak = r["fail_streak"]
+            if r["status"] == "wait":
+                time.sleep(60)
+            elif r["status"] == "ok":
+                done_day = today
+                if dates[-1] < f"{today:%Y-%m-%d}":
+                    print("[idx-eod] data IDX hari ini tersedia — restart untuk memuat", flush=True)
+                    os._exit(3)
+                time.sleep(300)
+            elif r["status"] == "give_up":
+                done_day = today
+                time.sleep(300)
+            else:
+                time.sleep(TH.IDX_EOD_RETRY_S)
+
+    threading.Thread(target=idx_eod_loop, daemon=True).start()
+
     mmdx_lock = threading.Lock()
 
     def mmdx():

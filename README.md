@@ -361,7 +361,8 @@ railway domain                                # URL publik *.up.railway.app
 |---|---|---|
 | `FF_PRO_AUTH` | – | `user:pass` untuk halaman `/login` (sesi cookie 7 hari, maks 5 gagal/IP/15 menit, keluar via `/logout`); **wajib** diisi bila URL publik |
 | `FF_PRO_SECRET` | acak, disimpan di `data/.session_key` | Kunci tanda tangan cookie sesi; ganti untuk memaksa semua sesi logout |
-| `STOCKBIT_TOKEN_B64` | – | `token.json` lokal dalam base64 (JSON mentah rusak lewat PowerShell); ditulis ke volume bila token di sana belum ada/rusak, lalu di-refresh otomatis via API |
+| `STOCKBIT_TOKEN_B64` | – | `token.json` lokal dalam base64 (JSON mentah rusak lewat PowerShell); ditulis ke volume bila token di sana belum ada/rusak/**access token expired**, lalu di-refresh otomatis via API. Token volume yang masih VALID tidak ditimpa secret (hasil auto-refresh menang). |
+| `IDX_HTTP_PROXY` | – | Proxy HTTP(S) residensial untuk API Ringkasan Saham IDX (`curl_cffi`). **Wajib di Fly/cloud**: IP datacenter biasanya kena Cloudflare 403 tanpa proxy. Fallback: `HTTPS_PROXY`. Tanpa ini, EOD IDX di server bisa macet meski broker Stockbit jalan. |
 | `FF_PRO_RESTART_AT` | `06:30,17:30` | Jam restart (WIB) untuk memuat data EOD baru |
 | `FF_PRO_DAYS` | `120` | Hari data IDX saat start |
 | `FF_PRO_STOCKBIT` | `on` (lokal via `start_server.ps1`: `off`) | `on` ambil + refresh token; `readonly` pakai token valid tanpa refresh; `off` tanpa Stockbit. Refresh token Stockbit berotasi, jadi **hanya satu mesin** (prod) yang boleh `on` |
@@ -377,9 +378,12 @@ Server memakai RAM ±500 MB–1 GB; di paket Hobby biaya kira-kira $5–10/bulan
 fly auth login
 fly apps create idx-foreign-flow-pro           # ganti nama bila sudah dipakai orang (ubah juga `app` di fly.toml)
 fly secrets set "FF_PRO_AUTH=user:passwordkuat" "STOCKBIT_TOKEN_B64=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\stockbit-agent\token.json")))"
+fly secrets set "IDX_HTTP_PROXY=http://user:pass@host:port"   # proxy residensial — tanpa ini IDX di Fly sering 403 Cloudflare
 fly deploy                                     # volume ffdata dibuat otomatis
 fly logs
 ```
+
+Prod mandiri (tanpa sync dari laptop): setelah `IDX_HTTP_PROXY` valid, worker EOD di server (~17:05 WIB hari kerja) mengisi `idx_*.json` hari ini + gap terbaru, lalu restart memuat data; `FF_PRO_BROKER_BF=on` mengisi broker. Hanya Fly yang `FF_PRO_STOCKBIT=on` (lokal `off`) supaya refresh token tidak saling invalidasi.
 
 URL: `https://<app>.fly.dev`. Perkiraan biaya ±$6–7/bulan (VM 1 GB + volume 3 GB).
 
