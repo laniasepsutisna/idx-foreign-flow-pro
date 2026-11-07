@@ -61,6 +61,25 @@ def test_day_ready():
     assert bf.day_ready(D, Path("/no/such")) is False
 
 
+def test_latest_asof_and_sync_manual(tmp_path, monkeypatch):
+    monkeypatch.delenv("IDX_HTTP_PROXY", raising=False)
+    monkeypatch.delenv("HTTPS_PROXY", raising=False)
+    old = dt.date(2026, 11, 4)
+    new = dt.date(2026, 11, 6)
+    (tmp_path / f"idx_{old:%Y%m%d}.json").write_text('[{"StockCode":"MAPA"}]')
+    assert bf.latest_asof(tmp_path) == "2026-11-04"
+    fake = FakeIdx(tmp_path, holiday=set(), broken=set())
+    # Pastikan gap Nov 5–6 ikut di-fetch (hari kerja)
+    r = bf.sync_manual(asof_memory="2026-11-04", idx=fake, cache=tmp_path, limit=5,
+                       pause=0, sleep=lambda s: None, now=dt.datetime(2026, 11, 7, 9, 0))
+    assert r["ok"] and r["restart"] and r["asof"] >= "2026-11-05"
+    assert r["asof_before"] == "2026-11-04"
+    # Sudah terbaru → tidak restart
+    r2 = bf.sync_manual(asof_memory=r["asof"], idx=fake, cache=tmp_path, limit=2,
+                        pause=0, sleep=lambda s: None, now=dt.datetime(2026, 11, 7, 9, 0))
+    assert r2["ok"] and not r2["restart"]
+
+
 def test_eod_once_wait_before_start(tmp_path):
     # Senin 16:00 — sebelum IDX_EOD_START
     now = dt.datetime(2026, 11, 2, 16, 0)  # Senin

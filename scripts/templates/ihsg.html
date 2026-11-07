@@ -50,6 +50,10 @@ tbody tr:hover td{background:color-mix(in srgb,var(--panel) 80%,var(--txt) 5%)}
 .chip{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--mut);margin-left:4px}
 .seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 .seg button.on{background:color-mix(in srgb,var(--blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
+.sync{display:inline-flex;align-items:center;gap:5px;background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+.sync:hover{border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
+.sync:disabled{opacity:.55;cursor:wait}.sync svg{width:14px;height:14px;flex:none}.sync.spin svg{animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .empty{color:var(--mut);text-align:center;padding:36px 10px}
 .warn{background:#3b2a12;border:1px solid #b45309;color:#fbbf24;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px}
 body.light .warn{background:#fffbeb;color:#92400e}
@@ -205,6 +209,9 @@ main .mtg{display:block}
     <div><h1>IHSG FLOW <span class="pro">KONDISI PASAR</span></h1>
       <div class="sub" id="meta">Foreign Flow &amp; Pahlawan Bursa agregat seluruh pasar — IDX Ringkasan Saham (EOD) + broker Stockbit</div></div>
     <div class="srch">
+      <button type="button" class="sync" id="idxSync" title="Ambil ulang EOD IDX yang hilang, lalu muat ulang halaman bila ada tanggal baru">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        <span>Sync IDX</span></button>
       <div class="seg" id="uni"></div>
       <div class="seg" id="rng"><button data-r="20">20H</button><button data-r="60">60H</button><button data-r="120">120H</button><button data-r="1T" data-long>1T</button><button data-r="3T" data-long>3T</button><button data-r="5T" data-long>5T</button></div>
     </div>
@@ -567,6 +574,22 @@ async function poll(){if(document.hidden||!R||!((R.live&&R.live.active)||mkt()))
 $('uni').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&b.dataset.u!==u){u=localStorage.ihU=b.dataset.u;if(isLong()&&u!=='ihsg')rng=localStorage.ihR='120';segs();load()}};
 $('rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){rng=localStorage.ihR=b.dataset.r;if(isLong()&&!H)loadHist();render()}};
 $('nav').onclick=e=>{const t=e.target.dataset?.t;if(t){e.preventDefault();tab=t;history.replaceState(null,'','#'+t);render()}};
+$('idxSync').onclick=async()=>{
+  const b=$('idxSync');if(b.disabled)return;b.disabled=true;b.classList.add('spin');
+  const lab=b.querySelector('span');const old=lab.textContent;lab.textContent='Sync…';
+  try{
+    const r=await fetch('/idxsync',{method:'POST',cache:'no-store'});
+    const j=await r.json().catch(()=>({ok:false,error:'Balasan bukan JSON'}));
+    const msg=j.msg||j.error||(r.ok?'Selesai.':'Gagal sync.');
+    if(j.restart){
+      $('warn').innerHTML=`<div class="warn">${esc(msg)} Halaman dimuat ulang sebentar…</div>`;
+      setTimeout(()=>location.reload(),4500);return;
+    }
+    $('warn').innerHTML=`<div class="warn">${esc(msg)}</div>`;
+    if(j.ok&&!j.busy)setTimeout(()=>{if($('warn').textContent.includes(msg.slice(0,24)))$('warn').innerHTML='';},8000);
+  }catch(e){$('warn').innerHTML=`<div class="warn">Sync gagal: ${esc(e.message||e)}</div>`;}
+  finally{b.disabled=false;b.classList.remove('spin');lab.textContent=old}
+};
 document.addEventListener('change',e=>{const k=e.target.dataset?.s;if(k){on[k]=e.target.checked?1:0;localStorage.ihOn=JSON.stringify(on);render()}});
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0';render()}
 $('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));

@@ -8,11 +8,14 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import threading
 import time
 from pathlib import Path
 
 import thresholds as TH
-from ff_pro import CACHE, Idx
+from ff_pro import CACHE, Idx, idx_proxy_url
+
+_SYNC_LOCK = threading.Lock()
 
 
 def weekdays(end: dt.date, years: int) -> list[dt.date]:
@@ -89,6 +92,71 @@ def eod_once(now: dt.datetime | None = None, idx=None, cache: Path | None = None
         return {"status": "give_up", "fail_streak": streak, "today_ok": False, "bf": bf}
     print(f"[idx-eod] belum siap ({today}) gagal={streak}/{TH.IDX_EOD_FAIL_MAX} bf={bf}", flush=True)
     return {"status": "retry", "fail_streak": streak, "today_ok": False, "bf": bf}
+
+
+def latest_asof(cache: Path | None = None) -> str | None:
+    """Tanggal EOD terbaru di cache yang berisi baris (bukan libur kosong)."""
+    cache = cache or CACHE
+    best = None
+    for f in cache.glob("idx_*.json"):
+        name = f.stem  # idx_YYYYMMDD
+        if len(name) != 12 or not name[4:].isdigit():
+            continue
+        try:
+            d = dt.datetime.strptime(name[4:], "%Y%m%d").date()
+        except ValueError:
+            continue
+        if day_ready(d, cache) and (best is None or d > best):
+            best = d
+    return f"{best:%Y-%m-%d}" if best else None
+
+
+def sync_manual(asof_memory: str | None = None, idx=None, cache: Path | None = None,
+                limit: int | None = None, pause: float | None = None,
+                sleep=time.sleep, now: dt.datetime | None = None) -> dict:
+    """Tombol Sync IDX: isi gap terbaru (+ hari ini bila sudah jam EOD), status untuk UI.
+
+    restart=True bila asof cache lebih baru dari yang sedang dimuat di memori server.
+    """
+    if not _SYNC_LOCK.acquire(blocking=False):
+        return {"ok": False, "busy": True, "error": "Sync sedang berjalan — tunggu selesai."}
+    try:
+        cache = cache or CACHE
+        now = now or dt.datetime.now()
+        before = asof_memory or latest_asof(cache) or ""
+        idx = idx or Idx()
+        lim = TH.IDX_EOD_LIMIT if limit is None else limit
+        pau = 0.5 if pause is None else pause
+        bf = run(1, pau, lim, idx=idx, sleep=sleep, cache=cache, today=now.date())
+        today_ok = False
+        if now.weekday() < 5 and (now.hour, now.minute) >= (TH.IDX_EOD_START_H, TH.IDX_EOD_START_M):
+            if not day_ready(now.date(), cache):
+                rows = idx.day(now.date())
+                today_ok = bool(rows) or day_ready(now.date(), cache)
+            else:
+                today_ok = True
+        after = latest_asof(cache) or before
+        restart = bool(after and after > (before or ""))
+        proxy = bool(idx_proxy_url())
+        gagal = int(bf.get("gagal") or 0)
+        if restart:
+            msg = f"EOD baru {after} (sebelumnya {before or '—'}) — server memuat ulang."
+            return {"ok": True, "restart": True, "asof": after, "asof_before": before or None,
+                    "bf": bf, "today_ok": today_ok, "proxy": proxy, "msg": msg}
+        if gagal:
+            hint = ("Server tidak bisa unduh IDX (kemungkinan Cloudflare). "
+                    "Set secret IDX_HTTP_PROXY atau jalankan Sync IDX ke Fly dari laptop.")
+            if proxy:
+                hint = "Gagal mengunduh beberapa hari IDX — coba lagi nanti atau cek proxy."
+            return {"ok": False, "restart": False, "asof": after or before or None,
+                    "asof_before": before or None, "bf": bf, "today_ok": today_ok,
+                    "proxy": proxy, "error": hint, "msg": hint}
+        msg = f"Sudah terbaru s/d {after or before or '—'}."
+        return {"ok": True, "restart": False, "asof": after or before or None,
+                "asof_before": before or None, "bf": bf, "today_ok": today_ok,
+                "proxy": proxy, "msg": msg}
+    finally:
+        _SYNC_LOCK.release()
 
 
 def main() -> None:

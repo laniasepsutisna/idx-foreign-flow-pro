@@ -1806,12 +1806,29 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
             print(f"[serve] portfolio {body.get('op')} oleh {user[:32]!r}", flush=True)
             return self.send(200, json.dumps(res), js)
 
+        def _idx_sync(self):
+            """POST /idxsync — tombol Sync IDX: isi gap EOD lalu restart bila asof lebih baru."""
+            import backfill_idx as bf
+            js = "application/json"
+            r = bf.sync_manual(asof_memory=dates[-1] if dates else None)
+            print(f"[idx-sync] {r.get('msg') or r.get('error')} restart={r.get('restart')}", flush=True)
+            self.send(200 if r.get("ok") or r.get("busy") else 502, json.dumps(r), js)
+            if r.get("restart"):
+                def _bye():
+                    time.sleep(1.5)
+                    print("[idx-sync] restart untuk memuat EOD baru", flush=True)
+                    os._exit(3)
+                threading.Thread(target=_bye, daemon=True).start()
+
         def do_POST(self):
             try:
                 if gate(self):
                     return
-                if self.path.split("?")[0].strip("/") == "pfapi":
+                path = self.path.split("?")[0].strip("/")
+                if path == "pfapi":
                     return self._pf_post()
+                if path == "idxsync":
+                    return self._idx_sync()
                 self.fail(404, "Halaman tidak ditemukan", "Alamat ini tidak menerima pengiriman data.")
             except (BrokenPipeError, ConnectionResetError):
                 pass

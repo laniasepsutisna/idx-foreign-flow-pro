@@ -234,7 +234,7 @@ Saat start, server membaca data IDX EOD (rilis ±17:00 WIB) dan **daftar tanggal
 
 - Pre-Market, Explorer, dan chart tetap memakai tanggal terakhir saat server start.
 - Antrean broker tidak pernah mengambil tanggal baru, karena server belum tahu tanggal itu ada.
-- Tombol ⟳ di rail hanya memuat ulang data KSEI/IDX kepemilikan (BEI 1 Persen/Konglo), **bukan** data harga harian.
+- Tombol **Sync IDX** di header BEI 1 Persen (`/own`) memuat ulang data KSEI/IDX kepemilikan (bulan + feed ≥5%), **bukan** data harga harian EOD (itu tombol Sync IDX di IHSG Flow / `POST /idxsync`).
 
 Karena itu server perlu di-restart tiap hari setelah EOD rilis (lihat [Autostart dan restart harian](#autostart-dan-restart-harian-task-scheduler)).
 
@@ -385,6 +385,8 @@ fly logs
 
 Prod mandiri (tanpa sync dari laptop): setelah `IDX_HTTP_PROXY` valid, worker EOD di server (~17:05 WIB hari kerja) mengisi `idx_*.json` hari ini + gap terbaru, lalu restart memuat data; `FF_PRO_BROKER_BF=on` mengisi broker. Hanya Fly yang `FF_PRO_STOCKBIT=on` (lokal `off`) supaya refresh token tidak saling invalidasi.
 
+**Tombol Sync IDX (UI):** di header IHSG Flow (`/`), tombol **Sync IDX** memanggil `POST /idxsync` (login) untuk mengisi gap EOD di server lalu restart bila tanggal baru. Di Fly tanpa `IDX_HTTP_PROXY` unduh tetap 403 — pakai cadangan laptop di bawah.
+
 **Cadangan tanpa proxy (laptop pagi):** bila Fly kena Cloudflare 403, unduh EOD dari PC lalu unggah volume. Skrip `scripts/sync_idx_fly.ps1` mengisi gap lokal → `fly sftp put` ke `/data/ff/` → restart mesin. Log: `%LOCALAPPDATA%\ff-pro\sync_idx_fly.log`.
 
 ```powershell
@@ -443,7 +445,7 @@ Bandarmologi dari broker summary Stockbit per hari. Periode dipilih lewat tangga
 
 ### BEI 1 Persen
 
-Kepemilikan saham dari IDX *Pemegang Saham di Atas 1%* (bulanan), KSEI *Balancepos* (bulanan), dan IDX *Pemegang Saham di Atas 5%* (harian). Halaman: Ringkasan IHSG, Konglomerasi, Emiten, Investor, Orang Terkaya, Screener Kepemilikan, Transaksi Big Player ≥5%. Rumus (% saham scripless): Foreign Hidden = asing total − asing ≥1%; Retail = individu lokal − individu lokal ≥1%; Free Float = 100 − Σ pemegang ≥5%. Run pertama ±3 menit; tombol ⟳ di rail = cek bulan baru.
+Kepemilikan saham dari IDX *Pemegang Saham di Atas 1%* (bulanan), KSEI *Balancepos* (bulanan), dan IDX *Pemegang Saham di Atas 5%* (harian). Halaman: Ringkasan IHSG, Konglomerasi, Emiten, Investor, Orang Terkaya, Screener Kepemilikan, Transaksi Big Player ≥5%. Rumus (% saham scripless): Foreign Hidden = asing total − asing ≥1%; Retail = individu lokal − individu lokal ≥1%; Free Float = 100 − Σ pemegang ≥5%. Run pertama ±3 menit; tombol **Sync IDX** di header = sync manual (`/ownapi/reload`); job latar tiap 30 menit tetap cek bulan baru.
 
 ### Konglo Screener
 
