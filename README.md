@@ -385,6 +385,18 @@ fly logs
 
 Prod mandiri (tanpa sync dari laptop): setelah `IDX_HTTP_PROXY` valid, worker EOD di server (~17:05 WIB hari kerja) mengisi `idx_*.json` hari ini + gap terbaru, lalu restart memuat data; `FF_PRO_BROKER_BF=on` mengisi broker. Hanya Fly yang `FF_PRO_STOCKBIT=on` (lokal `off`) supaya refresh token tidak saling invalidasi.
 
+**Cadangan tanpa proxy (laptop pagi):** bila Fly kena Cloudflare 403, unduh EOD dari PC lalu unggah volume. Skrip `scripts/sync_idx_fly.ps1` mengisi gap lokal → `fly sftp put` ke `/data/ff/` → restart mesin. Log: `%LOCALAPPDATA%\ff-pro\sync_idx_fly.log`.
+
+```powershell
+# sekali: daftar Task Scheduler AtLogon (+3 menit) + shortcut Desktop "Sync IDX ke Fly"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.cursor\skills\idx-foreign-flow-pro\scripts\sync_idx_fly.ps1" -RegisterTask
+
+# manual kapan saja: klik shortcut Desktop, atau Sync-IDX-Fly.cmd, atau:
+powershell -NoProfile -ExecutionPolicy Bypass -File "...\scripts\sync_idx_fly.ps1" -Interactive
+```
+
+Cocok jika laptop hidup pagi (~07:00) setelah EOD kemarin sudah rilis. Tidak menggantikan analisa after market malam (butuh proxy atau PC nyala lewat ±17:30).
+
 URL: `https://<app>.fly.dev`. Perkiraan biaya ±$6–7/bulan (VM 1 GB + volume 3 GB).
 
 Deploy rutin (tanpa GitHub Actions): commit dulu, lalu jalankan
