@@ -234,6 +234,7 @@ class Own:
         self.bpd: dict[str, dict] = {}
         self.feed: list[dict] = []
         self.cache: dict = {}
+        self._syncing = False
         self._prices(df)
 
     # --- harga (IDX Ringkasan Saham dari server) ---
@@ -430,10 +431,35 @@ class Own:
         return self.px(code)
 
     # --- API ---
+    def reload(self) -> dict:
+        """Tombol Sync IDX di /own: paksa cek index KSEI/IDX + muat ulang (bulan baru & feed ≥5%)."""
+        if self._syncing or self.state == "loading":
+            return {"ok": True, "busy": True, "state": self.state,
+                    "msg": self.msg or "Sedang menyinkronkan data kepemilikan…",
+                    "feed": self.feed_state, "feed_msg": self.feed_msg}
+        self._syncing = True
+        self.state = "loading"
+        self.msg = "Menyinkronkan data kepemilikan KSEI/IDX…"
+
+        def _run():
+            try:
+                print("[own] sync manual — memuat ulang KSEI/IDX", flush=True)
+                self.load(True)
+                print(f"[own] sync selesai state={self.state} "
+                      f"bulan={self.months[-1] if self.months else '—'} feed={self.feed_state}", flush=True)
+            finally:
+                self._syncing = False
+
+        threading.Thread(target=_run, daemon=True).start()
+        return {"ok": True, "busy": True, "state": "loading", "msg": self.msg,
+                "feed": self.feed_state, "feed_msg": self.feed_msg}
+
     def api(self, kind: str, p: dict) -> dict:
         if kind == "status":
             return {"state": self.state, "msg": self.msg, "feed": self.feed_state, "feed_msg": self.feed_msg,
                     "months": [mlabel(m) for m in self.months], "asof": self.asof.strftime("%Y-%m-%d") if self.asof else None}
+        if kind == "reload":
+            return self.reload()
         if self.state != "ready":
             return {"state": self.state, "msg": self.msg}
         key = (kind, tuple(sorted(p.items())), self.feed_state)

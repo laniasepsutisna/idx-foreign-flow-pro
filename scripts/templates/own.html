@@ -25,8 +25,12 @@ h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:12px;margin:2px 0 0}
 .nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
 .nav a{color:var(--mut);padding:7px 11px;text-decoration:none;font-weight:600;letter-spacing:.04em;border-bottom:2px solid transparent;text-transform:uppercase;font-size:11px;white-space:nowrap}
 .nav a.on{color:var(--txt);border-color:var(--acc)}.nav a:hover{color:var(--txt)}
-.srch{position:relative;margin-left:auto;width:320px}
-.srch input{width:100%}
+.srch{position:relative;margin-left:auto;width:auto;max-width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srch input{width:320px;max-width:100%}
+.sync{display:inline-flex;align-items:center;gap:5px;background:var(--in);border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+.sync:hover{border-color:color-mix(in srgb,var(--blue,#2563eb) 55%,transparent);color:color-mix(in srgb,var(--blue,#2563eb) 75%,var(--txt))}
+.sync:disabled{opacity:.55;cursor:wait}.sync svg{width:14px;height:14px;flex:none}.sync.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 body:has(#sq,#iq) .top .srch{display:none}
 .dd{position:absolute;top:100%;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-top:4px;z-index:20;max-height:420px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .dd .it{padding:7px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
@@ -134,8 +138,14 @@ body.light .warn{background:#fffbeb;color:#92400e}
   <div class="top">
     <div><h1>BEI 1 PERSEN <span class="pro">KEPEMILIKAN</span></h1>
       <div class="sub" id="meta">Struktur &amp; perubahan kepemilikan saham — data KSEI (bulanan) &amp; pemegang ≥5% (harian)</div></div>
-    <div class="srch"><input id="q" placeholder="Cari kode saham atau nama investor…" autocomplete="off"><div class="dd" id="dd"></div></div>
+    <div class="srch">
+      <button type="button" class="sync" id="ownSync" title="Ambil ulang daftar KSEI/IDX (bulan baru + feed pemegang ≥5%), lalu muat ulang halaman">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        <span>Sync IDX</span></button>
+      <div style="position:relative;flex:1;min-width:180px"><input id="q" placeholder="Cari kode saham atau nama investor…" autocomplete="off"><div class="dd" id="dd"></div></div>
+    </div>
   </div>
+  <div id="warn"></div>
   <div class="nav" id="nav">
     <a data-r="" href="#/">Ringkasan IHSG</a><a data-r="konglo" href="#/konglo">Konglomerasi</a><a data-r="stock" href="#/stock">Emiten</a>
     <a data-r="investor" href="#/investor">Investor</a><a data-r="rich" href="#/rich">Orang Terkaya</a>
@@ -411,6 +421,28 @@ $('q').addEventListener('keydown',e=>{const its=[...$('dd').querySelectorAll('.i
   if(e.key==='Escape')$('dd').style.display='none'});
 document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('dd').style.display='none'});
 
+$('ownSync').onclick=async()=>{
+  const b=$('ownSync');if(b.disabled)return;b.disabled=true;b.classList.add('spin');
+  const lab=b.querySelector('span');const old=lab.textContent;lab.textContent='Sync…';
+  const setWarn=m=>{$('warn').innerHTML=m?`<div class="warn">${esc(m)}</div>`:''};
+  try{
+    const j=await api('reload');
+    setWarn(j.msg||'Menyinkronkan data kepemilikan KSEI/IDX…');
+    for(;;){
+      await new Promise(r=>setTimeout(r,2000));
+      const s=await api('status');
+      if(s.msg)setWarn(s.msg);
+      if(s.state==='ready'){
+        setWarn(`Sync selesai · KSEI ${s.months[0]} – ${s.months.at(-1)} · feed ≥5%: ${s.feed==='ready'?'siap':s.feed_msg||s.feed}`);
+        await route();
+        setTimeout(()=>{if(($('warn').textContent||'').startsWith('Sync selesai'))$('warn').innerHTML=''},10000);
+        break;
+      }
+      if(s.state==='error'){setWarn('Sync gagal: '+(s.msg||'error'));break}
+    }
+  }catch(e){if(e.message!=='__stale')setWarn('Sync gagal: '+(e.message||e))}
+  finally{b.disabled=false;b.classList.remove('spin');lab.textContent=old}
+};
 function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
 $('theme').onclick=()=>applyTheme(document.body.classList.contains('light'));
 $('navMMD').href='/mmd/'+(localStorage.mmdLast||'BBRI');
