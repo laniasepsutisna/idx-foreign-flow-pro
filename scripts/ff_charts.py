@@ -159,6 +159,10 @@ def _login_page(h, code: int, nxt: str, err: str = "") -> None:
     _reply(h, code, html_of("login.html", {"next": nxt, "err": err}))
 
 
+def _guest_page(h, nxt: str) -> None:
+    _reply(h, 200, html_of("guest.html", {"next": nxt}))
+
+
 def _login_post(h) -> None:
     from urllib.parse import parse_qs
     n = int(h.headers.get("Content-Length") or 0)
@@ -194,21 +198,28 @@ def gate(h) -> bool:
     from urllib.parse import parse_qs, quote
     path, _, qs = h.path.partition("?")
     path = "/" + path.strip("/")
+    nxt = _safe_next(parse_qs(qs).get("next", ["/"])[0])
+    if path == "/guest":
+        if _session_ok(h):
+            _reply(h, 303, headers=(("Location", nxt),))
+        else:
+            _guest_page(h, nxt)
+        return True
     if path == "/login":
         if h.command == "POST":
             _login_post(h)
         elif _session_ok(h):
-            _reply(h, 303, headers=(("Location", _safe_next(parse_qs(qs).get("next", ["/"])[0])),))
+            _reply(h, 303, headers=(("Location", nxt),))
         else:
-            _login_page(h, 200, _safe_next(parse_qs(qs).get("next", ["/"])[0]))
+            _login_page(h, 200, nxt)
         return True
     if path == "/logout":
-        _reply(h, 303, headers=(("Location", "/login"), ("Set-Cookie", "ffs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")))
+        _reply(h, 303, headers=(("Location", "/guest"), ("Set-Cookie", "ffs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")))
         return True
     if _session_ok(h):
         return False
     if "text/html" in h.headers.get("Accept", ""):
-        _reply(h, 303, headers=(("Location", "/login?next=" + quote(h.path, safe="/")),))
+        _reply(h, 303, headers=(("Location", "/guest?next=" + quote(h.path, safe="/")),))
     else:
         _reply(h, 401, json.dumps({"error": "login diperlukan"}), "application/json")
     return True
@@ -1675,6 +1686,10 @@ def serve(df: pd.DataFrame, broker_days: int, port: int, open_it: bool) -> None:
                 from urllib.parse import parse_qsl
                 p = dict(parse_qsl(self.path.partition("?")[2]))
                 return self.send(200, json.dumps(konglo_api(p), default=float), "application/json")
+            if path == "guest":
+                from urllib.parse import parse_qs
+                nxt = _safe_next(parse_qs(self.path.partition("?")[2]).get("next", ["/"])[0])
+                return self.send(200, html_of("guest.html", {"next": nxt}))
             if path in ("", "ihsg"):
                 return self.send(200, html_of("ihsg.html", {"universes": ih.UNIVERSES}))
             if path == "ihsgctx":

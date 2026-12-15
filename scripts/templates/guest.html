@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Foreign Flow Pro — Analisis Aliran Asing IDX</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='12' y='34' width='8' height='18' rx='2' fill='%23fff'/%3E%3Crect x='26' y='26' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='40' y='18' width='8' height='34' rx='2' fill='%23fff'/%3E%3Cpath d='M10 30 L28 18 L38 22 L54 10' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M46 9 L55 9 L55 18' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#0f1115;--line:#252a33;--txt:#d6dae1;--mut:#8a93a3;--up:#22c55e;--dn:#ef4444;--acc:#f97316;--blue:#2563eb;--in:#0f1115;color-scheme:dark}
+body.light{--bg:#ffffff;--panel:#f5f6f8;--panel2:#ffffff;--line:#e2e5ea;--txt:#1f2937;--mut:#6b7280;--in:#ffffff;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 system-ui,Segoe UI,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:6px;background:var(--acc);display:grid;place-items:center;flex-shrink:0}.logo svg{width:22px;height:22px}
+.brand{font-size:16px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;margin:0}
+.pro{font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle;margin-left:6px}
+.bar .sp{flex:1}
+.ri{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--mut);border:1px solid var(--line);background:none;cursor:pointer}
+.ri:hover{color:var(--txt)}.ri svg{width:17px;height:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--blue);border:1px solid var(--blue);color:#fff;border-radius:5px;padding:9px 16px;font:inherit;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:12px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--txt)}
+.btn.ghost:hover{border-color:var(--mut)}
+.btn svg{width:15px;height:15px}
+.hero{position:relative;min-height:calc(100vh - 58px);display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center;padding:36px 20px 48px;max-width:1120px;margin:0 auto;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto auto;width:55%;height:70%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--blue) 18%,transparent),transparent 70%);pointer-events:none;z-index:0}
+.hero-copy,.hero-viz{position:relative;z-index:1}
+.eyebrow{color:var(--mut);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;margin:0 0 12px}
+h1{font-size:clamp(28px,4.2vw,42px);line-height:1.15;font-weight:800;margin:0 0 14px;letter-spacing:-.02em}
+.lead{color:var(--mut);font-size:15px;line-height:1.55;margin:0 0 22px;max-width:42ch}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.cta .hint{color:var(--mut);font-size:12px}
+.cta .hint a{color:var(--blue);border-bottom:1px dashed color-mix(in srgb,var(--blue) 50%,transparent)}
+.cta .hint a:hover{border-bottom-style:solid}
+.viz{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,var(--blue) 8%),var(--panel));border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;box-shadow:0 20px 50px color-mix(in srgb,#000 28%,transparent)}
+.viz-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-family:Consolas,monospace}
+.viz-hd b{color:var(--up);font-weight:700}
+.viz svg{width:100%;height:auto;display:block}
+.flow-line{stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.6s ease-out .35s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:no-preference){
+  .hero-copy{animation:rise .7s ease .05s both}
+  .hero-viz{animation:rise .8s ease .2s both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.flow-line{stroke-dasharray:none;stroke-dashoffset:0;animation:none}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 48px}
+.sec{margin-top:28px}
+.sec h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+.uline{width:48px;height:3px;background:var(--blue);border-radius:2px;margin:8px 0 16px}
+.proofs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.proof{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);transition:border-color .15s,transform .15s}
+.proof:hover{border-color:color-mix(in srgb,var(--blue) 45%,var(--line));transform:translateY(-2px)}
+.proof svg{width:18px;height:18px;color:var(--acc);margin-bottom:8px}
+.proof h3{margin:0 0 6px;font-size:14px;font-weight:700}
+.proof p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.45}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feat{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel2);transition:border-color .15s,background .15s}
+.feat:hover{border-color:var(--mut);background:var(--panel)}
+.feat .ic{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;margin-bottom:10px;color:var(--blue)}
+.feat .ic svg{width:17px;height:17px}
+.feat h3{margin:0 0 6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.feat p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.45}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:st}
+.step{position:relative;border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px 16px;background:var(--panel);padding-left:52px}
+.step::before{counter-increment:st;content:counter(st);position:absolute;left:14px;top:16px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 18%,transparent);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);color:color-mix(in srgb,var(--blue) 80%,var(--txt));display:grid;place-items:center;font-size:12px;font-weight:800;font-family:Consolas,monospace}
+.step h3{margin:0 0 6px;font-size:14px;font-weight:700}
+.step p{margin:0;color:var(--mut);font-size:12.5px}
+.foot{border-top:1px solid var(--line);margin-top:36px;padding:20px 0 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;color:var(--mut);font-size:11.5px}
+.foot a{color:var(--blue)}
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;min-height:auto;padding-top:24px}
+  .proofs,.feats,.steps{grid-template-columns:1fr}
+  .bar .btn.ghost{display:none}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="12" y="34" width="8" height="18" rx="2" fill="#fff"/><rect x="26" y="26" width="8" height="26" rx="2" fill="#fff"/><rect x="40" y="18" width="8" height="34" rx="2" fill="#fff"/><path d="M10 30 L28 18 L38 22 L54 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 9 L55 9 L55 18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <p class="brand">Foreign Flow<span class="pro">PRO</span></p>
+  <span class="sp"></span>
+  <button class="ri" id="theme" type="button" title="Tema terang/gelap" aria-label="Tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+  <a class="btn ghost" id="loginTop" href="/login">Masuk</a>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Analisis foreign flow &amp; bandarmologi IDX</p>
+    <h1>Lihat siapa yang benar-benar menggerakkan saham IDX</h1>
+    <p class="lead">Pantau aliran asing, jejak broker bandar, dan rencana entry pra-pasar dalam satu layar — sebelum harga sudah terlambat.</p>
+    <div class="cta">
+      <a class="btn" id="loginCta" href="/login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Masuk
+      </a>
+      <span class="hint">Sudah punya akun? <a id="loginHint" href="/login">Masuk di sini</a></span>
+    </div>
+  </div>
+  <div class="hero-viz">
+    <div class="viz" aria-hidden="true">
+      <div class="viz-hd"><span>Foreign Flow · kumulatif</span><b>+NF</b></div>
+      <svg viewBox="0 0 440 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="24" y1="20" x2="24" y2="190" stroke="currentColor" stroke-opacity=".12"/>
+        <line x1="24" y1="190" x2="420" y2="190" stroke="currentColor" stroke-opacity=".12"/>
+        <g fill="#22c55e" fill-opacity=".55"><rect x="48" y="120" width="10" height="40"/><rect x="48" y="108" width="10" height="12"/></g>
+        <g fill="#ef4444" fill-opacity=".5"><rect x="78" y="100" width="10" height="55"/><rect x="78" y="155" width="10" height="12"/></g>
+        <g fill="#22c55e" fill-opacity=".55"><rect x="108" y="95" width="10" height="48"/><rect x="108" y="82" width="10" height="13"/></g>
+        <g fill="#ef4444" fill-opacity=".45"><rect x="138" y="88" width="10" height="62"/><rect x="138" y="150" width="10" height="10"/></g>
+        <g fill="#22c55e" fill-opacity=".6"><rect x="168" y="78" width="10" height="55"/><rect x="168" y="66" width="10" height="12"/></g>
+        <g fill="#22c55e" fill-opacity=".55"><rect x="198" y="70" width="10" height="52"/><rect x="198" y="58" width="10" height="12"/></g>
+        <g fill="#ef4444" fill-opacity=".45"><rect x="228" y="62" width="10" height="70"/><rect x="228" y="132" width="10" height="12"/></g>
+        <g fill="#22c55e" fill-opacity=".65"><rect x="258" y="55" width="10" height="58"/><rect x="258" y="42" width="10" height="13"/></g>
+        <g fill="#22c55e" fill-opacity=".6"><rect x="288" y="48" width="10" height="54"/><rect x="288" y="36" width="10" height="12"/></g>
+        <g fill="#ef4444" fill-opacity=".4"><rect x="318" y="44" width="10" height="68"/><rect x="318" y="112" width="10" height="10"/></g>
+        <g fill="#22c55e" fill-opacity=".7"><rect x="348" y="38" width="10" height="52"/><rect x="348" y="26" width="10" height="12"/></g>
+        <g fill="#22c55e" fill-opacity=".65"><rect x="378" y="32" width="10" height="50"/><rect x="378" y="20" width="10" height="12"/></g>
+        <path class="flow-line" d="M40 168 C 90 160, 110 145, 140 138 S 200 120, 230 105 S 290 78, 330 62 S 390 40, 410 28" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="410" cy="28" r="3.5" fill="#f97316"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="sec">
+    <h2>Mengapa ini penting</h2>
+    <div class="uline"></div>
+    <div class="proofs">
+      <article class="proof">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg>
+        <h3>Aliran asing harian</h3>
+        <p>Net buy/sell asing dan partisipasi di seluruh IDX — siapa yang menyerap, siapa yang melepas.</p>
+      </article>
+      <article class="proof">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg>
+        <h3>Jejak broker bandar</h3>
+        <p>Pisahkan akumulasi bandar dari distribusi ke ritel — jangan ikut tangkap pisau.</p>
+      </article>
+      <article class="proof">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <h3>Rencana entry pra-pasar</h3>
+        <p>Watchlist terkurasi: zona entry, stop, target, dan checklist IEP sebelum bel berbunyi.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Fitur di dalam</h2>
+    <div class="uline"></div>
+    <div class="feats">
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></div>
+        <h3>IHSG Flow</h3>
+        <p>Kondisi pasar: candle IHSG, aliran agregat, vonis, dan highlight hari ini.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-8"/></svg></div>
+        <h3>Chart Foreign Flow</h3>
+        <p>Lilin + garis FF &amp; kelompok broker, indikator, serta Why &amp; How.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3M7 15v5"/><rect x="5" y="7" width="4" height="8" rx="1"/><path d="M17 3v5M17 16v5"/><rect x="15" y="8" width="4" height="8" rx="1"/></svg></div>
+        <h3>MM Detector</h3>
+        <p>Bandarmologi per periode: Buyer×Seller, pengendali, aksi ritel, AI Score.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></div>
+        <h3>Watchlist</h3>
+        <p>Dari rencana malam sampai checklist pagi dan monitor intraday.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/></svg></div>
+        <h3>Konglo Screener</h3>
+        <p>Rotasi grup konglomerasi, sympathy play, dan risiko ARA/ARB.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
+        <h3>BEI 1 Persen</h3>
+        <p>Kepemilikan KSEI: asing named/hidden, ritel, big player, investor.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Cara kerja</h2>
+    <div class="uline"></div>
+    <div class="steps">
+      <article class="step">
+        <h3>Pantau aliran</h3>
+        <p>Mulai dari IHSG Flow dan Explorer — saring saham dengan inflow asing yang relevan.</p>
+      </article>
+      <article class="step">
+        <h3>Baca mekanisme bandar</h3>
+        <p>Buka Chart &amp; MM Detector: asing, Foreign&amp;Co, Korban, dan ritel — searah atau berlawanan?</p>
+      </article>
+      <article class="step">
+        <h3>Siapkan rencana</h3>
+        <p>Masukkan ke Watchlist: zona, stop, lot, lalu eksekusi lewat checklist pagi.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Alat bantu analisis pribadi — <b>bukan</b> rekomendasi beli/jual. Kelola risiko sendiri.</p>
+    <p><a id="loginFoot" href="/login">Masuk ke aplikasi</a></p>
+  </footer>
+</main>
+
+<script>
+const D = /*__DATA__*/null || {};
+const nxt = D.next || '/';
+const q = '/login?next=' + encodeURIComponent(nxt);
+['loginTop','loginCta','loginHint','loginFoot'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.setAttribute('href', q);
+});
+function applyTheme(dark){document.body.classList.toggle('light',!dark);localStorage.ffDark=dark?'1':'0'}
+applyTheme(localStorage.ffDark!=='0');
+document.getElementById('theme').onclick = () => applyTheme(document.body.classList.contains('light'));
+</script>
+</body>
+</html>
